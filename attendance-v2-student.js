@@ -36,7 +36,7 @@
     var hist = $(".av2-hist", box), live = $("#av2-sl", box); OLD.render(b, hist, c); EXT.studentTabs.attendance.st = OLD.st;
     var mob = mobile(c); if (!mob) return;
     live.innerHTML = '<div class="av2-sempty">Live attendance check ho rahi hai…</div>';
-    var ref = c.bref(c.A.inst, b.id)   /* purani student tab bhi yahi use karti hai */;
+    var ref = c.bref(c.A.inst || (c.S && c.S.inst), b.id)   /* purani student tab bhi yahi use karti hai */;
     try {
       W.unsub = ref.collection("attendanceLive").where("status", "==", "active").onSnapshot(function (q) {
         if (!document.body.contains(live)) { unsub(); return; }

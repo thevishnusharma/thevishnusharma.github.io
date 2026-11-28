@@ -23,8 +23,8 @@
   function tm(t) { return new Date(t).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }); }
   function dd(t) { return new Date(t).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }); }
   function dayStart(t) { var d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
-  function bsub(c, b, n) { return c.bref(c.A.inst, b).collection(n); }
-  function inst(c) { return c.A.inst; }
+  function bsub(c, b, n) { return c.bref(c.A.inst || (c.S && c.S.inst), b).collection(n); }   /* student side par A.inst khali hota hai — wahan S.inst */
+  function inst(c) { return c.A.inst || (c.S && c.S.inst); }
   function bname(c, id) { try { return c.batchName(id) || id; } catch (x) { return id; } }
   function flat(a) { return a.reduce(function (s, x) { return s.concat(x); }, []); }
   function digits(s) { return String(s || "").replace(/\D/g, ""); }
