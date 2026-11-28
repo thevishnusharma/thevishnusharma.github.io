@@ -1,8 +1,8 @@
 {
   "apk": {
-    "build": 30,
-    "name": "1.0.30",
-    "url": "https://github.com/thevishnusharma/thevishnusharma.github.io/releases/download/app-b30/The-Vishnu-Sharma.apk",
+    "build": 31,
+    "name": "1.0.31",
+    "url": "https://github.com/thevishnusharma/thevishnusharma.github.io/releases/download/app-b31/The-Vishnu-Sharma.apk",
     "notes": "App ka naya version aaya hai.",
     "force": true
   }
