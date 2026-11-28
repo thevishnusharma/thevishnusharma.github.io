@@ -1,0 +1,127 @@
+package __PKG__;
+
+import android.app.AlarmManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
+
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+
+import com.google.android.gms.location.Geofence;
+import com.google.android.gms.location.GeofencingEvent;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/* Geofence transition / boot / alarm — teeno yahin. Notification phone khud dikhata hai (internet ya app khula hona zaroori nahi). */
+public class AttGeofenceReceiver extends BroadcastReceiver {
+    static final String ACTION_ALARM = "__PKG__.ATT_WINDOW_ALARM";
+    static final String CHANNEL = "snap_attendance";
+
+    @Override
+    public void onReceive(Context ctx, Intent intent) {
+        try {
+            String action = intent == null ? null : intent.getAction();
+            if (action == null) return;
+            if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {   /* reboot par geofence mit jate hain */
+                AttGeo.prefs(ctx).edit().putBoolean("inside", false).apply();
+                AttGeo.register(ctx);
+                return;
+            }
+            SharedPreferences p = AttGeo.prefs(ctx);
+            if (!p.getBoolean("on", false)) return;
+            if (ACTION_ALARM.equals(action)) {
+                if (p.getBoolean("inside", false)) evaluate(ctx, p);
+                return;
+            }
+            GeofencingEvent ev = GeofencingEvent.fromIntent(intent);
+            if (ev == null || ev.hasError()) return;
+            int t = ev.getGeofenceTransition();
+            if (t == Geofence.GEOFENCE_TRANSITION_ENTER) {
+                p.edit().putBoolean("inside", true).apply();
+                evaluate(ctx, p);
+            } else if (t == Geofence.GEOFENCE_TRANSITION_EXIT) {
+                p.edit().putBoolean("inside", false).apply();
+            }
+        } catch (Exception ignored) {
+            /* receiver kabhi crash nahi hona chahiye */
+        }
+    }
+
+    /* Student campus me hai: khuli window ho to abhi notification, thodi der me khulne wali ho to us samay ke liye alarm */
+    private void evaluate(Context ctx, SharedPreferences p) throws Exception {
+        long now = System.currentTimeMillis();
+        JSONArray arr = new JSONArray(p.getString("windows", "[]"));
+        StringBuilder names = new StringBuilder();
+        int open = 0;
+        long soon = Long.MAX_VALUE;
+        SharedPreferences.Editor ed = p.edit();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject w = arr.getJSONObject(i);
+            long o = w.optLong("openMs"), c = w.optLong("closeMs");
+            String sid = w.optString("sid");
+            if (p.getBoolean("done_" + sid, false) || p.getBoolean("notified_" + sid, false)) continue;
+            if (now >= o && now <= c) {
+                if (open == 0) names.append(w.optString("title", "Class"));
+                open++;
+                ed.putBoolean("notified_" + sid, true);
+            } else if (o > now && o - now <= 360L * 60000L && o < soon) {
+                soon = o;   /* agli class ki window (6 ghante ke andar) */
+            }
+        }
+        ed.apply();
+        if (open > 0) {
+            String cls = names.toString() + (open > 1 ? " aur " + (open - 1) + " aur" : "");
+            show(ctx, p.getString("title", "Welcome"), p.getString("body", "").replace("{class}", cls));
+        }
+        if (soon != Long.MAX_VALUE) schedule(ctx, soon);   /* campus me rukne par agli class ke liye bhi reminder */
+    }
+
+    private void schedule(Context ctx, long at) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        Intent i = new Intent(ctx, AttGeofenceReceiver.class);
+        i.setAction(ACTION_ALARM);
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, 4102, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        else am.set(AlarmManager.RTC_WAKEUP, at, pi);
+    }
+
+    private void show(Context ctx, String title, String body) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "Attendance", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("Campus me aate hi attendance reminder");
+            nm.createNotificationChannel(ch);
+        }
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return;
+        Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+        if (launch == null) return;
+        launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        launch.putExtra("att_action", "scan");
+        PendingIntent tap = PendingIntent.getActivity(ctx, 4103, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        int icon = ctx.getResources().getIdentifier("ic_stat_attendance", "drawable", ctx.getPackageName());
+        if (icon == 0) icon = android.R.drawable.ic_dialog_info;
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(icon)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .setContentIntent(tap)
+            .addAction(0, "Attendance lagayein", tap);
+        try {
+            nm.notify(4104, b.build());
+        } catch (SecurityException ignored) {
+        }
+    }
+}

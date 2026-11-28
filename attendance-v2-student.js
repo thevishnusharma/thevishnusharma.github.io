@@ -9,7 +9,7 @@
   if ((window.SNAP_CONFIG || {}).attendance === false) return;
   var EXT = SB.ext, OLD = EXT.studentTabs.attendance, W = { unsub: null, unsubR: null, flow: null, cfg: {} };
   var REASON = { gps_missing: "Location nahi mili", gps_denied: "Location permission nahi di", gps_accuracy: "GPS accuracy kam thi", gps_stale: "Location purani thi", outside: "School area se bahar", geo_not_configured: "School location set nahi", camera: "Camera nahi chala", qr_failed: "QR scan nahi hua", other: "Technical problem" };
-  var ERR = { qr_invalid: "Ye QR sahi nahi hai. Teacher ke screen ka QR scan karein.", qr_expired: "QR expire ho gaya. Naya QR scan karein.", not_member: "Aap is batch ke student nahi hain.", session_closed: "Ye session ab band ho chuka hai.", time_window: "Abhi attendance ka time nahi hai.", outside: "Aap school area ke bahar hain.", rate_limited: "Bahut zyada koshish. Thodi der baad try karein." };
+  var ERR = { qr_invalid: "Ye QR sahi nahi hai. Teacher ke screen ka QR scan karein.", qr_expired: "QR expire ho gaya. Naya QR scan karein.", not_member: "Aap is batch ke student nahi hain.", session_closed: "Ye session ab band ho chuka hai.", time_window: "Abhi attendance ka time nahi hai.", no_class: "Abhi kisi class ka attendance time nahi hai.", auto_off: "Gate QR attendance abhi chalu nahi hai.", outside: "Aap school area ke bahar hain.", rate_limited: "Bahut zyada koshish. Thodi der baad try karein." };
 
   function e(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (x) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[x]; }); }
   function tm(t) { return t ? new Date(t).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }) : ""; }
@@ -30,7 +30,8 @@
   EXT.studentTabs.attendance = { label: OLD.label || "Attendance", st: OLD.st, render: function (b, box, c) {
     if (box.classList && box.classList.contains("av2-hist")) return OLD.render(b, box, c);          /* purani history khud ko dobara render karti hai */
     unsub();
-    box.innerHTML = '<div class="av2-s"><div id="av2-sl"></div><div class="av2-hist"></div></div>';
+    box.innerHTML = '<div class="av2-s"><div id="av2-gc"></div><div id="av2-sl"></div><div class="av2-hist"></div></div>';
+    gateCard($("#av2-gc", box));
     OLD.st = EXT.studentTabs.attendance.st;
     var hist = $(".av2-hist", box), live = $("#av2-sl", box); OLD.render(b, hist, c); EXT.studentTabs.attendance.st = OLD.st;
     var mob = mobile(c); if (!mob) return;
@@ -72,7 +73,7 @@
   }
   function step_gps() {
     var F = W.flow; if (!F) return; var cfg = W.cfg || {};
-    if (cfg.geoEnabled === false || cfg.locPolicy === "off") { F.geo = null; return step_qr(); }
+    if (F.mode === "gate" ? cfg.gateGeo === false : (cfg.geoEnabled === false || cfg.locPolicy === "off")) { F.geo = null; return step_qr(); }
     frame(1, "Location check", '<div class="av2-ic">📍</div><h3>Aapki location jaanch rahe hain…</h3><p>Browser location permission maange to <b>Allow</b> dabayein. Aapki exact location dusre students ko nahi dikhti.</p>');
     if (!navigator.geolocation) { return gpsFail("gps_missing", "Is device me location available nahi hai."); }
     navigator.geolocation.getCurrentPosition(function (p) {
@@ -92,10 +93,10 @@
   }
   function step_qr() {
     var F = W.flow; if (!F || F.closed) return;
-    frame(2, "QR Scan", '<div class="av2-vid" id="av2-vid"></div><div id="av2-rd" style="display:none"></div><p id="av2-qm">Camera chal raha hai… teacher ke screen ka QR frame me rakhein.</p><button class="av2-b ghost" data-x2>Cancel</button>');
+    frame(2, "QR Scan", '<div class="av2-vid" id="av2-vid"></div><div id="av2-rd" style="display:none"></div><p id="av2-qm">' + (F.mode === "gate" ? "Camera chal raha hai… institute ke gate par lage QR ko frame me rakhein." : "Camera chal raha hai… teacher ke screen ka QR frame me rakhein.") + '</p><button class="av2-b ghost" data-x2>Cancel</button>');
     $("[data-x2]", F.o).onclick = closeFlow;
     var done = false;
-    function got(txt) { if (done) return; txt = String(txt || ""); if (txt.indexOf("SA1.") !== 0) { var m = $("#av2-qm", F.o); m && (m.textContent = "Ye attendance QR nahi hai. Dobara koshish karein."); return; } done = true; stopCam(); submit(txt); }
+    function got(txt) { if (done) return; txt = String(txt || ""); var want = F.mode === "gate" ? "SG1." : "SA1."; if (txt.indexOf(want) !== 0) { var m = $("#av2-qm", F.o); m && (m.textContent = F.mode === "gate" ? "Ye gate ka attendance QR nahi hai. Institute ke gate par lage QR ko scan karein." : "Ye attendance QR nahi hai. Dobara koshish karein."); return; } done = true; stopCam(); submit(txt); }
     function fallback(why) {
       if (done) return; stopCam(); var vid = $("#av2-vid", F.o), rd = $("#av2-rd", F.o); if (!vid) return; vid.style.display = "none"; rd.style.display = "block";
       function lib() { return window.Html5Qrcode ? Promise.resolve() : new Promise(function (res, rej) { var s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
@@ -117,7 +118,13 @@
     var F = W.flow; if (!F) return; stopCam();
     frame(3, "Verify ho raha hai", '<div class="av2-ic">⏳</div><h3>Attendance verify ho rahi hai…</h3>');
     var req;
-    if (!token) req = api("pending", { batchId: F.bid, sessionId: F.s.id, reason: "camera" });   /* QR scan nahi hua: teacher review (Pending) */
+    if (F.mode === "gate") {
+      if (!token) { frame(3, "Attendance nahi lagi", '<div class="av2-ic r">✖</div><h3>Camera ke bina attendance nahi lag sakti</h3><p>Gate QR scan karna zaroori hai. Camera permission dekhein ya teacher se manual attendance lagwayein.</p><button class="av2-b ghost" data-x2>Band karein</button>'); $("[data-x2]", W.flow.o).onclick = closeFlow; return; }
+      var gb = { token: token, batchIds: mineIds() };
+      if (F.geo) { gb.lat = F.geo.lat; gb.lng = F.geo.lng; gb.accuracy = F.geo.accuracy; gb.locTs = F.geo.ts; } else if (F.pendingReason === "gps_denied") gb.gpsDenied = true;
+      req = api("scan", gb).then(function (g) { return { __gate: g }; });
+    }
+    else if (!token) req = api("pending", { batchId: F.bid, sessionId: F.s.id, reason: "camera" });   /* QR scan nahi hua: teacher review (Pending) */
     else {
       var body = { batchId: F.bid, sessionId: F.s.id, token: token };
       if (F.geo) { body.lat = F.geo.lat; body.lng = F.geo.lng; body.accuracy = F.geo.accuracy; body.locTs = F.geo.ts; }
@@ -125,6 +132,7 @@
       req = api("verify", body);
     }
     req.then(function (r) {
+      if (r.__gate) return renderGate(r.__gate);
       var st = r.status;
       if (r.already && st !== "pending") { frame(3, "Pehle se lagi hai", '<div class="av2-ic g">✔</div><h3>Attendance pehle se lagi hai</h3><p><b>' + (st === "late" ? "Late" : "Present") + '</b></p><button class="av2-b" data-d>Theek hai</button>'); return void ($("[data-d]", W.flow.o).onclick = closeFlow); }
       if (st === "pending") return frame(3, "Pending", '<div class="av2-ic y">⏳</div><h3>Teacher review ke liye bheja gaya</h3><p>' + e(REASON[r.reason || r.pendingReason] || "Verification poori nahi hui") + ". Aapko Absent nahi gina gaya. Teacher confirm karenge.</p><button class=\"av2-b\" data-d>Theek hai</button>"), $("[data-d]", W.flow.o).onclick = closeFlow;
@@ -137,5 +145,92 @@
       var r = $("[data-r]", F2.o); r && (r.onclick = step_qr); $("[data-x2]", F2.o).onclick = closeFlow;
     });
   }
-  window.SnapAttV2Student = { start: startFlow };
+
+  /* =====================================================================
+     v401 — GATE QR + AUTO ATTENDANCE (student side)
+     ===================================================================== */
+  function mineIds() { try { var l = window.SnapV169 && window.SnapV169.mineList ? window.SnapV169.mineList() : []; return Array.isArray(l) ? l.filter(Boolean) : []; } catch (x) { return []; } }
+  var GC = { auto: null, at: 0 };
+  function gateCard(host) {
+    if (!host) return;
+    function paint() { host.innerHTML = GC.auto ? '<div class="av2-slive" style="margin-bottom:12px"><span class="av2-pill live">🚪 GATE ATTENDANCE</span><h3>Campus me aakar gate ka QR scan karein</h3><small>Class se thoda pehle se class shuru hone ke kuch der baad tak attendance khulti hai.</small><button class="av2-b" data-gate>📷 Gate QR scan karein</button></div>' : ""; var b = $("[data-gate]", host); b && (b.onclick = startGate); }
+    if (GC.auto !== null && Date.now() - GC.at < 300000) return paint();
+    api("config", {}).then(function (r) { var c = r.config || {}; GC.auto = !!c.autoMode; GC.at = Date.now(); if (document.body.contains(host)) paint(); }).catch(function () {});
+  }
+  function startGate() {
+    closeFlow();
+    var o = document.createElement("div"); o.className = "av2-flow"; document.body.appendChild(o);
+    W.flow = { o: o, c: null, b: null, s: null, geo: null, bid: "", pendingReason: "", mode: "gate" };
+    api("config", {}).then(function (r) { W.cfg = r.config || r.settings || r || {}; step_gps(); }).catch(function () { W.cfg = {}; step_gps(); });
+  }
+  function renderGate(g) {
+    var F = W.flow; if (!F) return; var rs = g.results || [], okr = rs.filter(function (x) { return x.status === "present" || x.status === "late"; }), pen = rs.filter(function (x) { return x.status === "pending"; });
+    var done = okr.map(function (x) { return x.sessionId; }); if (done.length) geoDone(done);
+    function row(x) { var late = x.status === "late"; return '<div class="av2-kv" style="text-align:left"><div><b>' + e(x.title) + "</b><small>" + e(x.subject || "") + '</small></div><span class="av2-pill ' + (late ? "l" : "p") + '">' + (late ? "Late" : "Present") + "</span></div>"; }
+    if (okr.length) {
+      var fresh = okr.filter(function (x) { return !x.already; }), late = okr.some(function (x) { return x.status === "late" && !x.already; });
+      return frame(3, "Done", '<div class="av2-ic g">✔</div><h3>' + (fresh.length ? "Attendance lag gayi ✅" : "Attendance pehle se lagi hai") + "</h3>" + okr.map(row).join("") + "<p>" + (fresh.length ? tm(g.markedMs || Date.now()) : "") + (late ? "<br>Class shuru ho chuki thi isliye Late." : "") + (g.distanceM != null ? "<br>Campus se doori: " + g.distanceM + " m" : "") + '</p><button class="av2-b" data-d>Theek hai</button>'), $("[data-d]", W.flow.o).onclick = closeFlow;
+    }
+    if (pen.length) return frame(3, "Pending", '<div class="av2-ic y">⏳</div><h3>Teacher review ke liye bheja gaya</h3><p>' + e(REASON[g.reason] || "Verification poori nahi hui") + ". Aapko Absent nahi gina gaya. " + (g.retry ? "Campus ke andar khule me aakar dobara scan kar sakte hain." : "") + '</p>' + (g.retry ? '<button class="av2-b" data-r>↻ Dobara scan karein</button>' : "") + '<button class="av2-b ghost" data-d>Theek hai</button>'), (function () { var r = $("[data-r]", W.flow.o); r && (r.onclick = step_gps); $("[data-d]", W.flow.o).onclick = closeFlow; })();
+    frame(3, "Band", '<div class="av2-ic y">⏹</div><h3>Attendance band ho chuki hai</h3><p>Is class ka attendance ab final ho gaya hai. Zaroorat ho to teacher se manual attendance lagwayein.</p><button class="av2-b" data-d>Theek hai</button>'); $("[data-d]", W.flow.o).onclick = closeFlow;
+  }
+
+  /* ---------- Welcome notification (sirf Android app): campus me aate hi phone khud notification dikhata hai ---------- */
+  var GK = "snap_attgeo_v1";
+  function capObj() {
+    var w = []; try { if (window.top) w.push(window.top); } catch (x) {} try { if (window.parent && window.parent !== window.top) w.push(window.parent); } catch (x) {} w.push(window);
+    for (var i = 0; i < w.length; i++) { try { var c = w[i].Capacitor; if (c && typeof c.nativePromise === "function") return c; } catch (x) {} }
+    return null;
+  }
+  function nat(method, opts) { var C = capObj(); return C ? C.nativePromise("AttGeofence", method, opts || {}) : Promise.reject(new Error("no plugin")); }
+  function sess() { try { return typeof getStudentSession === "function" ? getStudentSession() : null; } catch (x) { return null; } }
+  function geoDone(sids) { if (capObj()) nat("markDone", { sids: sids }).catch(function () {}); }
+  function ask(title, html, yes, no) {
+    return new Promise(function (res) {
+      var o = document.createElement("div"); o.className = "av2-modal"; o.innerHTML = '<div class="av2-sheet"><h3>' + e(title) + "</h3>" + html + '<div class="av2-acts"><button class="av2-b ghost" data-n>' + e(no) + '</button><button class="av2-b" data-y>' + e(yes) + "</button></div></div>"; document.body.appendChild(o);
+      function end(v) { o.remove(); res(v); }
+      o.querySelector("[data-n]").onclick = function () { end(false); }; o.querySelector("[data-y]").onclick = function () { end(true); };
+    });
+  }
+  async function ensurePerms() {
+    var st = await nat("status");
+    if (st.fine && st.bg) return true;
+    var last = +localStorage.getItem(GK + "_ask") || 0; if (Date.now() - last < 7 * 86400000) return false;   /* baar-baar tang nahi karte */
+    localStorage.setItem(GK + "_ask", String(Date.now()));
+    var go = await ask("Campus me aate hi attendance reminder", "<p>Class ke samay jaise hi aap campus me pahunchenge, phone aapko <b>Welcome</b> notification dega aur uspar tap karte hi attendance scanner khul jayega.</p><p>Iske liye agle screen par Location ko <b>“Hamesha allow karein” (Allow all the time)</b> chunein. Aapki location kisi ko dikhayi nahi jati; sirf campus ke paas hone par hi use hoti hai.</p>", "Aage badhein", "Abhi nahi");
+    if (!go) return false;
+    if (!st.fine) { await nat("requestLocation"); st = await nat("status"); if (!st.fine) return false; }
+    if (!st.bg) { await nat("requestBackground"); st = await nat("status"); if (!st.bg) { var op = await ask("Ek aakhri step", "<p>Phone Settings me <b>Location → Allow all the time</b> chunein, tabhi app band hone par bhi campus ka pata chalega.</p>", "Settings kholein", "Baad me"); if (op) nat("openSettings").catch(function () {}); return false; } }
+    return true;
+  }
+  var gBusy = false;
+  async function geoSync(force) {
+    if (gBusy || !capObj()) return; var s = sess();
+    if (!s || !s.instituteId) { if (localStorage.getItem(GK + "_on")) { try { await nat("clear"); } catch (x) {} localStorage.removeItem(GK + "_on"); } return; }
+    if (!force && Date.now() - (+localStorage.getItem(GK + "_t") || 0) < 6 * 3600000) return;
+    var ids = mineIds(); if (!ids.length) return;
+    gBusy = true;
+    try {
+      var r = await api("geo", { batchIds: ids });
+      if (!r.autoMode || !r.geo || r.welcome === false) { await nat("clear"); localStorage.removeItem(GK + "_on"); localStorage.setItem(GK + "_t", String(Date.now())); return; }
+      if (!(await ensurePerms())) { if (localStorage.getItem(GK + "_on")) { /* permission wapas li gayi — purana setup rehne dete hain */ } return; }
+      await nat("setup", { lat: r.geo.lat, lng: r.geo.lng, radiusM: r.geo.radiusM, title: r.title, body: r.body, windows: r.windows || [] });
+      localStorage.setItem(GK + "_on", "1"); localStorage.setItem(GK + "_t", String(Date.now()));
+    } catch (x) { console.warn("[attgeo]", x && x.message); }
+    finally { gBusy = false; }
+  }
+  function whenReady(fn, tries) { var s = sess(); if (s && s.instituteId) return fn(); if ((tries || 0) < 30) setTimeout(function () { whenReady(fn, (tries || 0) + 1); }, 1000); }
+  (function boot() {
+    var tries = 0; (function go() {
+      var C = capObj(); if (!C) { if (++tries < 40) setTimeout(go, 500); return; }
+      if (window.top !== window) return;
+      try { C.nativeCallback("AttGeofence", "addListener", { eventName: "attendanceTap" }, function () { whenReady(startGate); }); } catch (x) {}
+      setTimeout(function () { nat("consumeLaunch").then(function (r) { if (r && r.tap) whenReady(startGate); }).catch(function () {}); }, 2500);
+      setTimeout(function () { geoSync(false); }, 6000);
+      setInterval(function () { if (!document.hidden) geoSync(false); }, 30 * 60000);
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) geoSync(false); });
+    })();
+  })();
+
+  window.SnapAttV2Student = { start: startFlow, startGate: startGate, geoSync: geoSync };
 })();

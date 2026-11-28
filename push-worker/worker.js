@@ -1961,6 +1961,7 @@ const ATT_DEF = {
   geoEnabled: true, lat: 0, lng: 0, radiusM: 150, maxAccM: 50, locPolicy: 'pending', retry: true,
   qrEnabled: true, qrRotateSec: 30, qrValiditySec: 30, qrGraceSec: 10,
   startTime: '00:00', endTime: '23:59', lateMin: 10, autoMin: 15,
+  autoMode: false, preMin: 10, postMin: 10, welcome: true, welcomeText: '', gateEpoch: 0,
   manualEnabled: true, teacherCorrection: true, pendingPolicy: 'review', dupPrevent: true,
   notify: { enabled: true, present: false, absent: true, late: false }
 };
@@ -2063,7 +2064,7 @@ async function attStudent(request, env) {
 async function attSettings(env, inst) {
   const d = (await attGet(env, attBase(inst) + '/batchSettings/attendance')) || {};
   const out = { ...ATT_DEF, ...d, notify: { ...ATT_DEF.notify, ...(d.notify || {}) } };
-  ['lat', 'lng', 'radiusM', 'maxAccM', 'qrRotateSec', 'qrValiditySec', 'qrGraceSec', 'lateMin', 'autoMin'].forEach((k) => { out[k] = Number(out[k]); if (!Number.isFinite(out[k])) out[k] = ATT_DEF[k]; });
+  ['lat', 'lng', 'radiusM', 'maxAccM', 'qrRotateSec', 'qrValiditySec', 'qrGraceSec', 'lateMin', 'autoMin', 'preMin', 'postMin', 'gateEpoch'].forEach((k) => { out[k] = Number(out[k]); if (!Number.isFinite(out[k])) out[k] = ATT_DEF[k]; });
   return out;
 }
 
@@ -2128,7 +2129,7 @@ function attSessionInput(o) {
   return { date, startMs, endMs, title: attStr(o.title || 'Class', 120) || 'Class', subject: attStr(o.subject, 80), teacher: attStr(o.teacher, 80), period: attStr(o.period, 20), classId: o.classId ? attId(o.classId, 'classId') : '' };
 }
 const attPublic = (s) => ({ sessionId: s.sessionId, batchId: s.batchId, instituteId: s.instituteId, title: s.title, subject: s.subject || '', teacher: s.teacher || '', period: s.period || '', date: s.date, startMs: s.startMs, status: s.liveStatus, qrOn: !!s.qrOn, startedAtMs: s.startedAtMs || 0, endedAtMs: s.endedAtMs || 0, updatedAt: new Date() });
-const attPubCfg = (c) => ({ geoEnabled: c.geoEnabled && c.locPolicy !== 'off', maxAccM: c.maxAccM, radiusM: c.radiusM, retry: c.retry, qrEnabled: c.qrEnabled, qrRotateSec: c.qrRotateSec });
+const attPubCfg = (c) => ({ geoEnabled: c.geoEnabled && c.locPolicy !== 'off', maxAccM: c.maxAccM, radiusM: c.radiusM, retry: c.retry, qrEnabled: c.qrEnabled, qrRotateSec: c.qrRotateSec, autoMode: !!c.autoMode, gateGeo: !!c.geoEnabled });
 
 async function attBody(request) {
   const txt = await request.text();
@@ -2142,6 +2143,7 @@ async function attOpSettings(request, env, body) {
   if (body.get) return { ok: true, settings: await attSettings(env, inst) };
   attRate('attset:' + a.email, 30, 60000);
   const s = body.settings || {}, bool = (v) => v === true || v === 'true';
+  const prev = (await attGet(env, attBase(inst) + '/batchSettings/attendance')) || {};
   const out = {
     geoEnabled: bool(s.geoEnabled), lat: attNum(s.lat, -90, 90, 'Latitude'), lng: attNum(s.lng, -180, 180, 'Longitude'),
     radiusM: attNum(s.radiusM, 20, 2000, 'Radius (m)'), maxAccM: attNum(s.maxAccM, 5, 500, 'GPS accuracy (m)'),
@@ -2149,13 +2151,18 @@ async function attOpSettings(request, env, body) {
     qrEnabled: bool(s.qrEnabled), qrRotateSec: attNum(s.qrRotateSec, 10, 120, 'QR rotation (sec)'), qrValiditySec: attNum(s.qrValiditySec, 10, 300, 'QR validity (sec)'), qrGraceSec: attNum(s.qrGraceSec, 0, 60, 'Grace (sec)'),
     startTime: attHM(s.startTime, 'Start time'), endTime: attHM(s.endTime, 'End time'), lateMin: attNum(s.lateMin, 0, 240, 'Late (min)'), autoMin: attNum(s.autoMin == null ? ATT_DEF.autoMin : s.autoMin, 1, 600, 'Auto (min)'),
     manualEnabled: bool(s.manualEnabled), teacherCorrection: bool(s.teacherCorrection), dupPrevent: true,
+    autoMode: s.autoMode === undefined ? !!prev.autoMode : bool(s.autoMode),
+    preMin: attNum(s.preMin == null ? (prev.preMin == null ? ATT_DEF.preMin : prev.preMin) : s.preMin, 0, 120, 'Pehle kholne ka samay (min)'),
+    postMin: attNum(s.postMin == null ? (prev.postMin == null ? ATT_DEF.postMin : prev.postMin) : s.postMin, 1, 180, 'Baad tak chalne ka samay (min)'),
+    welcome: s.welcome === undefined ? prev.welcome !== false : bool(s.welcome),
+    welcomeText: attStr(s.welcomeText == null ? (prev.welcomeText || '') : s.welcomeText, 140),
     pendingPolicy: ['review', 'auto_absent_24h'].includes(s.pendingPolicy) ? s.pendingPolicy : (() => { throw new HttpErr(400, 'Pending policy galat hai'); })(),
     notify: { enabled: bool((s.notify || {}).enabled), present: bool((s.notify || {}).present), absent: bool((s.notify || {}).absent), late: bool((s.notify || {}).late) }
   };
   if (out.qrValiditySec < out.qrRotateSec) throw new HttpErr(400, 'QR validity, rotation se kam nahi ho sakti');
   if (out.startTime >= out.endTime) throw new HttpErr(400, 'Attendance start time, end time se pehle hona chahiye');
-  const prev = (await attGet(env, attBase(inst) + '/batchSettings/attendance')) || {};
-  await attCommit(env, [attMerge(env, attBase(inst) + '/batchSettings/attendance', { ...out, updatedBy: a.email, updatedAt: new Date() }), attAuditW(env, inst, { action: 'settings.update', by: a.email, reason: '', prevStatus: '', newStatus: '', detail: attStr(JSON.stringify({ from: { r: prev.radiusM, a: prev.maxAccM, q: prev.qrRotateSec }, to: { r: out.radiusM, a: out.maxAccM, q: out.qrRotateSec } }), 300) })]);
+  if (out.autoMode && out.geoEnabled && out.lat === 0 && out.lng === 0) throw new HttpErr(400, 'Auto attendance ke liye pehle school ki location set karein.');
+  await attCommit(env, [attSet(env, 'attAutoInst/' + attP(inst), { inst, on: out.autoMode, updatedBy: a.email, updatedAt: new Date() }), attMerge(env, attBase(inst) + '/batchSettings/attendance', { ...out, updatedBy: a.email, updatedAt: new Date() }), attAuditW(env, inst, { action: 'settings.update', by: a.email, reason: '', prevStatus: '', newStatus: '', detail: attStr(JSON.stringify({ from: { r: prev.radiusM, a: prev.maxAccM, q: prev.qrRotateSec }, to: { r: out.radiusM, a: out.maxAccM, q: out.qrRotateSec } }), 300) })]);
   return { ok: true, settings: await attSettings(env, inst) };
 }
 
@@ -2283,6 +2290,10 @@ async function attNotify(env, inst, b, sid, s, items, cfg) {
 async function attOpFinalize(request, env, body) {
   const a = await attAdmin(request, env), inst = a.instituteId, b = attId(body.batchId, 'batchId'), sid = attId(body.sessionId, 'sessionId');
   attRate('attfin:' + a.email, 20, 60000);
+  return await attFinalizeCore(env, inst, b, sid, a.email, !!body.force);
+}
+async function attFinalizeCore(env, inst, b, sid, byEmail, force) {
+  const a = { email: byEmail }, body = { force }, isAuto = byEmail === 'auto@system';
   const [s, cfg, members, recs] = await Promise.all([attLoadSession(env, inst, b, sid), attSettings(env, inst), attMembers(env, inst, b), attQuery(env, attBase(inst, b), 'attendanceRecords', 'sessionId', sid, 1000)]);
   if (s.status === 'submitted' || s.status === 'auto') throw new HttpErr(409, 'Ye session pehle hi final ho chuka hai');
   const pend = recs.filter((r) => r.status === 'pending');
@@ -2299,11 +2310,11 @@ async function attOpFinalize(request, env, body) {
       r = { ...r, status: 'absent' };
     }
     if (r.status === 'present') marks[m.mobile] = 'P'; else if (r.status === 'late') marks[m.mobile] = 'L'; else if (r.status === 'absent') marks[m.mobile] = 'A';
-    if (marks[m.mobile]) via[m.mobile] = r.method === 'gps_qr' ? 'qr' : r.method === 'nfc' ? 'nfc' : 'manual';
+    if (marks[m.mobile]) via[m.mobile] = (r.method === 'gps_qr' || r.method === 'gate_qr') ? 'qr' : r.method === 'nfc' ? 'nfc' : 'manual';
     if (r.status === 'present' || r.status === 'late' || r.status === 'absent') notes.push({ mobile: m.mobile, name: m.name, type: r.status });
   }
   const cn = { p: 0, a: 0, l: 0, total: members.length }; Object.values(marks).forEach((v) => { cn[v.toLowerCase()]++; });
-  const done = { ...s, status: 'submitted', liveStatus: 'completed', endedAtMs: s.endedAtMs || Date.now(), marks, via, counts: cn, submittedBy: a.email, submittedAt: new Date(), updatedAt: new Date(), pendingLeft: pend.length && !autoAbs ? pend.length : 0 };
+  const done = { ...s, status: isAuto ? 'auto' : 'submitted', liveStatus: 'completed', endedAtMs: s.endedAtMs || Date.now(), marks, via, counts: cn, submittedBy: a.email, submittedAt: new Date(), updatedAt: new Date(), pendingLeft: pend.length && !autoAbs ? pend.length : 0 };
   writes.push(attSet(env, attBase(inst, b) + '/attendanceSessions/' + attP(sid), done), attSet(env, attBase(inst, b) + '/attendanceLive/' + attP(sid), attPublic(done)), attAuditW(env, inst, { action: 'session.finalize', by: a.email, batchId: b, sessionId: sid, prevStatus: s.liveStatus || '', newStatus: 'final', reason: pend.length ? pend.length + ' pending rakhe gaye' : '' }));
   await attCommit(env, writes);
   let nt = { queued: 0 }; try { nt = await attNotify(env, inst, b, sid, s, notes, cfg); } catch (e) { nt = { queued: 0, error: true }; }
@@ -2374,6 +2385,190 @@ async function attOpPending(request, env, body) {
   return { ok: true, status: 'pending', reason, message: ATT_REASONS[reason] };
 }
 
+/* =====================================================================
+   v401 — AUTO ATTENDANCE + GATE QR
+     Admin  : /attendance/gate   (gate QR token + "naya QR banao")
+     Student: /attendance/scan   (gate QR scan -> aaj ki khuli class(on) me attendance)
+              /attendance/geo    (campus location + aane wali class windows — phone ke geofence ke liye)
+     Cron   : attAutoTick        (class window ke baad session band + final submit, apne aap)
+   Class window = [class shuru - preMin , class shuru + postMin]. Shuru hone tak = Present, uske baad Late, window ke baad band.
+   Window ka hisaab har scan par server ke samay se hota hai — cron late chale tab bhi koi galat attendance nahi lagti.
+   ===================================================================== */
+const attIstDate = (ms) => { const d = new Date(ms + 5.5 * 3600 * 1000); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
+const attSid = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 100);
+const attWinOf = (cfg, startMs) => ({ openMs: startMs - cfg.preMin * 60000, closeMs: startMs + cfg.postMin * 60000 });
+const attIsFinal = (s) => !!s && (s.status === 'submitted' || s.status === 'auto' || s.liveStatus === 'completed');
+
+async function attGateSig(env, inst, epoch) { return b64u(await crypto.subtle.sign('HMAC', await attKey(env), te.encode(['gate', inst, Number(epoch) || 0].join('|')))).slice(0, 22); }
+async function attGateToken(env, inst, epoch) { return 'SG1.' + await attGateSig(env, inst, epoch); }
+async function attGateCheck(env, inst, cfg, token) {
+  const p = String(token || '').trim().split('.');
+  if (p.length !== 2 || p[0] !== 'SG1' || p[1].length !== 22) return false;
+  const want = await attGateSig(env, inst, cfg.gateEpoch); let diff = 0;
+  for (let i = 0; i < 22; i++) diff |= want.charCodeAt(i) ^ p[1].charCodeAt(i);
+  return diff === 0;
+}
+
+/* class items (batches/{b}/items, kind=class) jinki shuruaat [fromMs, toMs] me hai */
+async function attClassesBetween(env, inst, b, fromMs, toMs, limit) {
+  const f = (op, ms) => ({ fieldFilter: { field: { fieldPath: 'scheduledAt' }, op, value: { timestampValue: new Date(ms).toISOString() } } });
+  const r = await attFetch(env, '/' + attBase(inst, b) + ':runQuery', { structuredQuery: { from: [{ collectionId: 'items' }], limit: limit || 40, where: { compositeFilter: { op: 'AND', filters: [f('GREATER_THAN_OR_EQUAL', fromMs), f('LESS_THAN_OR_EQUAL', toMs)] } } } });
+  if (!r.ok) throw new HttpErr(502, 'Class schedule padh nahi paaye (' + r.status + ')');
+  const rows = await r.json();
+  return rows.filter((x) => x.document).map((x) => {
+    const nm = x.document.name, o = aiCallUnwrap(x.document.fields || {});
+    return { ...o, id: decodeURIComponent(nm.slice(nm.lastIndexOf('/') + 1)), startMs: Date.parse(o.scheduledAt) };
+  }).filter((i) => i.kind === 'class' && i.status !== 'cancelled' && Number.isFinite(i.startMs));
+}
+
+/* class ke liye apne aap session banao (agar abhi tak nahi bana). Doosra student pehle bana de to 409 ko chhod dete hain. */
+async function attAutoCreate(env, inst, b, it, cfg) {
+  const sid = attSid(it.id), w = attWinOf(cfg, it.startMs);
+  const full = {
+    ...attSessionBody(env, inst, b, sid, { classId: it.id, title: it.title || 'Class', subject: it.subject || '', teacher: it.teacher || '', period: '', date: attIstDate(it.startMs), startMs: it.startMs, endMs: it.startMs + (Number(it.durationMin) || 60) * 60000 }, 'auto@system', false),
+    auto: true, autoOpenMs: w.openMs, autoCloseMs: w.closeMs
+  };
+  try { await attCommit(env, [attSet(env, attBase(inst, b) + '/attendanceSessions/' + attP(sid), full, { create: true }), attSet(env, attBase(inst, b) + '/attendanceLive/' + attP(sid), attPublic(full), { create: true })]); }
+  catch (e) { if (e.status !== 409) throw e; const cur = await attGet(env, attBase(inst, b) + '/attendanceSessions/' + attP(sid)); return cur || full; }
+  return full;
+}
+
+/* GPS jaanch (verify jaisi hi), gate scan ke liye locPolicy 'off' ko 'pending' maana jata hai (static QR ki suraksha GPS se hi hai) */
+function attGeoCheck(cfg, body, nowMs) {
+  const out = { reason: '', dist: null, acc: null, locAge: null, on: !!cfg.geoEnabled };
+  if (!cfg.geoEnabled) return out;
+  const lat = Number(body.lat), lng = Number(body.lng), has = body.lat != null && body.lng != null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  out.acc = Number(body.accuracy); if (!Number.isFinite(out.acc) || out.acc < 0) out.acc = null;
+  const ts = Number(body.locTs); out.locAge = Number.isFinite(ts) ? nowMs - ts : null;
+  if (cfg.lat === 0 && cfg.lng === 0) out.reason = 'geo_not_configured';
+  else if (!has) out.reason = body.gpsDenied ? 'gps_denied' : 'gps_missing';
+  else {
+    out.dist = Math.round(attHav(lat, lng, cfg.lat, cfg.lng));
+    if (out.acc == null || out.acc > cfg.maxAccM) out.reason = 'gps_accuracy';
+    else if (out.locAge == null || out.locAge > 180000 || out.locAge < -60000) out.reason = 'gps_stale';
+    else if (out.dist > cfg.radiusM) out.reason = 'outside';
+  }
+  return out;
+}
+
+async function attOpGate(request, env, body) {
+  const a = await attAdmin(request, env), inst = a.instituteId;
+  attRate('attgate:' + a.email, 20, 60000);
+  const cfg = await attSettings(env, inst);
+  if (body.rotate) {
+    cfg.gateEpoch = (Number(cfg.gateEpoch) || 0) + 1;
+    await attCommit(env, [attMerge(env, attBase(inst) + '/batchSettings/attendance', { gateEpoch: cfg.gateEpoch, updatedBy: a.email, updatedAt: new Date() }), attAuditW(env, inst, { action: 'gate.rotate', by: a.email, reason: '', prevStatus: '', newStatus: '', detail: 'Gate QR badla gaya (purana band)' })]);
+  }
+  const inf = (await attGet(env, 'institutes/' + encodeURIComponent(inst))) || {};
+  return { ok: true, token: await attGateToken(env, inst, cfg.gateEpoch), epoch: cfg.gateEpoch, instName: attStr(inf.name || '', 80), autoMode: !!cfg.autoMode, geoOk: !(cfg.lat === 0 && cfg.lng === 0), geoEnabled: !!cfg.geoEnabled };
+}
+
+async function attMyBatches(env, inst, st, rawIds) {
+  const ids = [...new Set((Array.isArray(rawIds) ? rawIds : []).map((x) => attId(x, 'batchId')))].slice(0, 12);
+  if (!ids.length) throw new HttpErr(400, 'Aapka batch nahi mila. App update karke dobara login karein.');
+  const paths = ids.map((b) => attBase(inst, b) + '/members/' + attP(st.mobile)), got = await attBatchGet(env, paths);
+  const mine = ids.filter((b, i) => got[paths[i]]);
+  if (!mine.length) throw new HttpErr(403, 'Aap kisi batch me enrolled nahi hain.');
+  return mine;
+}
+
+async function attOpScan(request, env, body) {
+  const st = await attStudent(request, env), inst = st.instituteId;
+  attRate('attscan:' + inst + ':' + st.mobile, 15, 60000);
+  const cfg = await attSettings(env, inst);
+  if (!cfg.autoMode) { const e = new HttpErr(409, 'Gate QR attendance abhi chalu nahi hai. Teacher ke screen ke QR se attendance lagayein.'); e.code = 'auto_off'; throw e; }
+  if (!(await attGateCheck(env, inst, cfg, body.token))) { const e = new HttpErr(400, 'Ye QR aapke institute ka sahi gate QR nahi hai (ya badal diya gaya hai). Gate par lage naye QR ko scan karein.'); e.code = 'qr_invalid'; throw e; }
+  const nowMs = Date.now(), mine = await attMyBatches(env, inst, st, body.batchIds);
+  const g = attGeoCheck(cfg, body, nowMs), pol = cfg.locPolicy === 'off' ? 'pending' : cfg.locPolicy;
+  if (g.reason && pol === 'reject' && g.reason !== 'geo_not_configured') { const e = new HttpErr(403, ATT_REASONS[g.reason]); e.code = g.reason; e.distanceM = g.dist; e.retry = !!cfg.retry; throw e; }
+  const cands = [];
+  for (const b of mine) {
+    for (const it of await attClassesBetween(env, inst, b, nowMs - cfg.postMin * 60000 - 120000, nowMs + cfg.preMin * 60000 + 120000, 30)) {
+      const w = attWinOf(cfg, it.startMs);
+      if (nowMs >= w.openMs && nowMs <= w.closeMs) cands.push({ b, it, w, sid: attSid(it.id) });
+    }
+  }
+  if (!cands.length) {
+    let next = null;
+    for (const b of mine) for (const it of await attClassesBetween(env, inst, b, nowMs, nowMs + 12 * 3600000, 10)) { const o = attWinOf(cfg, it.startMs).openMs; if (!next || o < next.openMs) next = { openMs: o, title: it.title || 'Class' }; }
+    const e = new HttpErr(409, next ? 'Abhi kisi class ka attendance time nahi hai. Agli class "' + next.title + '" ka attendance ' + attIstHM(next.openMs) + ' baje khulega.' : 'Abhi kisi class ka attendance time nahi hai.'); e.code = 'no_class'; e.next = next; throw e;
+  }
+  const sp = cands.map((c) => attBase(inst, c.b) + '/attendanceSessions/' + attP(c.sid)), rp = cands.map((c) => attRecPath(inst, c.b, c.sid, st.mobile));
+  const got = await attBatchGet(env, sp.concat(rp)), results = [], writes = [];
+  for (let i = 0; i < cands.length; i++) {
+    const c = cands[i], it = c.it, prior = got[rp[i]], info = { batchId: c.b, sessionId: c.sid, title: it.title || 'Class', subject: it.subject || '' };
+    let s = got[sp[i]];
+    if (attIsFinal(s)) { results.push({ ...info, closed: true }); continue; }
+    if (prior && (prior.status === 'present' || prior.status === 'late')) { results.push({ ...info, already: true, status: prior.status, markedMs: prior.markedMs }); continue; }
+    if (prior && prior.status === 'absent') { results.push({ ...info, closed: true, teacherSet: true }); continue; }
+    if (!s) s = await attAutoCreate(env, inst, c.b, it, cfg);
+    if (attIsFinal(s)) { results.push({ ...info, closed: true }); continue; }
+    const status = g.reason ? 'pending' : (nowMs > it.startMs ? 'late' : 'present');
+    const extra = { accuracy: g.acc, distanceM: g.dist, locAgeMs: g.locAge, verificationResult: g.reason || 'ok', via: 'gate', ...(g.reason ? { pendingReason: g.reason } : {}) };
+    const rec = prior ? { ...prior, status, method: 'gate_qr', ...extra, markedMs: nowMs, markedAt: new Date(), updatedAt: new Date() } : attRecBody(inst, c.b, c.sid, s, st.mobile, st.name, status, 'gate_qr', extra);
+    writes.push({ w: [attSet(env, rp[i], rec, prior ? { mustExist: true } : { create: true }), attLegacy(env, inst, c.b, st.mobile, c.sid, status, { date: s.date, startMs: s.startMs, title: s.title, subject: s.subject })], info, status });
+  }
+  for (const x of writes) {
+    try { await attCommit(env, x.w); results.push({ ...x.info, status: x.status, reason: g.reason || '', markedMs: nowMs }); }
+    catch (e) { if (e.status === 409) results.push({ ...x.info, already: true, status: 'present' }); else throw e; }
+  }
+  return { ok: true, results, markedMs: nowMs, distanceM: g.dist, accuracy: g.acc, reason: g.reason, message: g.reason ? ATT_REASONS[g.reason] : '', retry: !!(g.reason && cfg.retry), student: { name: st.name } };
+}
+
+async function attOpGeo(request, env, body) {
+  const st = await attStudent(request, env), inst = st.instituteId;
+  attRate('attgeo:' + inst + ':' + st.mobile, 20, 60000);
+  const cfg = await attSettings(env, inst);
+  if (!cfg.autoMode) return { ok: true, autoMode: false };
+  const hasGeo = !(cfg.lat === 0 && cfg.lng === 0), nowMs = Date.now(), mine = await attMyBatches(env, inst, st, body.batchIds);
+  const windows = [];
+  for (const b of mine) {
+    for (const it of await attClassesBetween(env, inst, b, nowMs - cfg.postMin * 60000, nowMs + 3 * 86400000, 40)) {
+      const w = attWinOf(cfg, it.startMs);
+      windows.push({ b, sid: attSid(it.id), title: attStr(it.title || 'Class', 60), subject: attStr(it.subject || '', 40), openMs: w.openMs, startMs: it.startMs, closeMs: w.closeMs });
+    }
+  }
+  windows.sort((x, y) => x.openMs - y.openMs);
+  const inf = (await attGet(env, 'institutes/' + encodeURIComponent(inst))) || {}, nm = attStr(inf.name || '', 60) || 'Institute';
+  return {
+    ok: true, autoMode: true, welcome: cfg.welcome !== false, geo: hasGeo ? { lat: cfg.lat, lng: cfg.lng, radiusM: cfg.radiusM } : null, preMin: cfg.preMin, postMin: cfg.postMin,
+    title: nm + ' me aapka swagat hai', body: cfg.welcomeText || 'Aapki "{class}" class ka attendance khul gaya hai. Yahin tap karke gate ka QR scan karein aur attendance lagayein.',
+    instName: nm, windows: windows.slice(0, 60), now: nowMs
+  };
+}
+
+/* ---- cron: window ke baad session band + final submit (sirf un institutes ke liye jinhone Auto Mode chalu kiya) ---- */
+async function attAutoTick(env, attOnly) {
+  const now = Date.now(), hh = Number(attIstHM(now).slice(0, 2));
+  if (hh < 5 || hh >= 23) return { skipped: 'raat' };
+  const maxBatches = attOnly ? 14 : 4, maxFinals = attOnly ? 5 : 1, out = { sessions: 0, finalized: 0 };
+  let nb = 0, nf = 0;
+  const insts = await attQuery(env, '', 'attAutoInst', 'on', true, 25);
+  for (const row of insts) {
+    const inst = row.id, cfg = await attSettings(env, inst);
+    if (!cfg.autoMode) continue;
+    const batches = await attQuery(env, attBase(inst), 'batches', null, null, 60);
+    for (const bt of batches) {
+      if (nb >= maxBatches) return { ...out, more: true };
+      nb++;
+      const b = bt.id, items = await attClassesBetween(env, inst, b, now - 8 * 3600000, now + cfg.preMin * 60000 + 60000, 30);
+      if (!items.length) continue;
+      const paths = items.map((it) => attBase(inst, b) + '/attendanceSessions/' + attP(attSid(it.id))), got = await attBatchGet(env, paths);
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i], w = attWinOf(cfg, it.startMs), s = got[paths[i]];
+        if (attIsFinal(s)) continue;
+        if (now <= w.closeMs) { if (now >= w.openMs && !s) { await attAutoCreate(env, inst, b, it, cfg); out.sessions++; } continue; }
+        if (nf >= maxFinals) continue;
+        nf++;
+        if (!s) await attAutoCreate(env, inst, b, it, cfg);
+        try { await attFinalizeCore(env, inst, b, attSid(it.id), 'auto@system', true); out.finalized++; }
+        catch (e) { console.log('att auto-final fail', inst, b, e && e.message); }
+      }
+    }
+  }
+  return out;
+}
+
 async function handleAttendance(request, env, pathname) {
   if (request.method !== 'POST') throw new HttpErr(405, 'POST chahiye');
   if (!env.SERVICE_ACCOUNT_JSON) throw new HttpErr(500, 'SERVICE_ACCOUNT_JSON secret set nahi hai');
@@ -2390,10 +2585,13 @@ async function handleAttendance(request, env, pathname) {
       case 'config': return json(await attOpConfig(request, env));
       case 'verify': return json(await attOpVerify(request, env, body));
       case 'pending': return json(await attOpPending(request, env, body));
+      case 'gate': return json(await attOpGate(request, env, body));
+      case 'scan': return json(await attOpScan(request, env, body));
+      case 'geo': return json(await attOpGeo(request, env, body));
       default: throw new HttpErr(404, 'Unknown attendance endpoint');
     }
   } catch (e) {
-    if (e instanceof HttpErr || e.status) { const o = { ok: false, error: e.message }; ['code', 'retry', 'pending', 'distanceM'].forEach((k) => { if (e[k] !== undefined) o[k] = e[k]; }); return json(o, e.status || 500); }
+    if (e instanceof HttpErr || e.status) { const o = { ok: false, error: e.message }; ['code', 'retry', 'pending', 'distanceM', 'next'].forEach((k) => { if (e[k] !== undefined) o[k] = e[k]; }); return json(o, e.status || 500); }
     throw e;
   }
 }
@@ -2402,7 +2600,9 @@ const worker = {
   async scheduled(event, env, ctx) {
     ctx.waitUntil((async () => {   // v236: ek ke baad ek, taaki Firestore reads ka label (kaun sa cron) sahi aaye
       const job = async (label, fn) => { RD.label = 'cron:' + label; try { await fn(env); } catch (e) { console.log(label + ' fail', e && e.message); } };
-      await job('reminders', sendReminders); await job('ai-calls', aiCallDue); await job('recount', nightlyRecount); await job('digest', dailyExpiryDigest);
+      const attOnly = !!(event && event.cron === '*/5 * * * *');   // v401: alag 5-minute cron lagao to sirf attendance chalegi
+      await job('attendance', (e) => attAutoTick(e, attOnly));
+      if (!attOnly) { await job('reminders', sendReminders); await job('ai-calls', aiCallDue); await job('recount', nightlyRecount); await job('digest', dailyExpiryDigest); }
       try { if (env.READS_DB) { await rdEnsure(env); const old = Math.floor(Date.now() / 60000) - 14 * 1440; await env.READS_DB.prepare('DELETE FROM reads_min WHERE bucket < ?').bind(old).run(); await env.READS_DB.prepare('DELETE FROM reads_user WHERE b5 < ?').bind(old).run(); } } catch (e) {}
       await rdFlush(env);
     })());
