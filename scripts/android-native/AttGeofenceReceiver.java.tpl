@@ -37,7 +37,10 @@ public class AttGeofenceReceiver extends BroadcastReceiver {
             SharedPreferences p = AttGeo.prefs(ctx);
             if (!p.getBoolean("on", false)) return;
             if (ACTION_ALARM.equals(action)) {
-                if (p.getBoolean("inside", false)) evaluate(ctx, p);
+                /* Window abhi khuli: student pehle se campus ke andar ho sakta hai (ENTER pehle ho chuka). Geofence dobara register karne se
+                   Google ENTER phir bhejta hai agar phone andar hai — isi se notification aati hai. Backup: inside flag. */
+                AttGeo.register(ctx);
+                evaluate(ctx, p, p.getBoolean("inside", false));
                 return;
             }
             GeofencingEvent ev = GeofencingEvent.fromIntent(intent);
@@ -45,7 +48,7 @@ public class AttGeofenceReceiver extends BroadcastReceiver {
             int t = ev.getGeofenceTransition();
             if (t == Geofence.GEOFENCE_TRANSITION_ENTER) {
                 p.edit().putBoolean("inside", true).apply();
-                evaluate(ctx, p);
+                evaluate(ctx, p, true);
             } else if (t == Geofence.GEOFENCE_TRANSITION_EXIT) {
                 p.edit().putBoolean("inside", false).apply();
             }
@@ -55,7 +58,7 @@ public class AttGeofenceReceiver extends BroadcastReceiver {
     }
 
     /* Student campus me hai: khuli window ho to abhi notification, thodi der me khulne wali ho to us samay ke liye alarm */
-    private void evaluate(Context ctx, SharedPreferences p) throws Exception {
+    private void evaluate(Context ctx, SharedPreferences p, boolean notify) throws Exception {
         long now = System.currentTimeMillis();
         JSONArray arr = new JSONArray(p.getString("windows", "[]"));
         StringBuilder names = new StringBuilder();
@@ -75,7 +78,7 @@ public class AttGeofenceReceiver extends BroadcastReceiver {
                 soon = o;   /* agli class ki window (6 ghante ke andar) */
             }
         }
-        if (open > 0) {
+        if (notify && open > 0) {
             String cls = names.toString() + (open > 1 ? " aur " + (open - 1) + " aur" : "");
             if (show(ctx, p.getString("title", "Welcome"), p.getString("body", "").replace("{class}", cls))) {
                 SharedPreferences.Editor ed = p.edit();   /* sirf notification sach me dikhne par "ho gaya" mark karte hain */
