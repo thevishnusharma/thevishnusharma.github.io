@@ -207,7 +207,7 @@
   async function geoSync(force) {
     if (gBusy || !capObj()) return; var s = sess();
     if (!s || !s.instituteId) { if (localStorage.getItem(GK + "_on")) { try { await nat("clear"); } catch (x) {} localStorage.removeItem(GK + "_on"); } return; }
-    if (!force && Date.now() - (+localStorage.getItem(GK + "_t") || 0) < 6 * 3600000) return;
+    if (!force && Date.now() - (+localStorage.getItem(GK + "_t") || 0) < 2 * 60000) return;   /* naya schedule jaldi mile */
     var ids = mineIds(); if (!ids.length) return;
     gBusy = true;
     try {
@@ -226,8 +226,8 @@
       if (window.top !== window) return;
       try { C.nativeCallback("AttGeofence", "addListener", { eventName: "attendanceTap" }, function () { whenReady(startGate); }); } catch (x) {}
       setTimeout(function () { nat("consumeLaunch").then(function (r) { if (r && r.tap) whenReady(startGate); }).catch(function () {}); }, 2500);
-      setTimeout(function () { geoSync(false); }, 6000);
-      setInterval(function () { if (!document.hidden) geoSync(false); }, 30 * 60000);
+      setTimeout(function () { geoSync(true); }, 6000);   /* app khulte hi har baar taza schedule + geofence dobara */
+      setInterval(function () { if (!document.hidden) geoSync(false); }, 2 * 60000);
       document.addEventListener("visibilitychange", function () { if (!document.hidden) geoSync(false); });
     })();
   })();

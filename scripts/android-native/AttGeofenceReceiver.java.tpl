@@ -61,7 +61,7 @@ public class AttGeofenceReceiver extends BroadcastReceiver {
         StringBuilder names = new StringBuilder();
         int open = 0;
         long soon = Long.MAX_VALUE;
-        SharedPreferences.Editor ed = p.edit();
+        java.util.ArrayList<String> openSids = new java.util.ArrayList<String>();
         for (int i = 0; i < arr.length(); i++) {
             JSONObject w = arr.getJSONObject(i);
             long o = w.optLong("openMs"), c = w.optLong("closeMs");
@@ -70,15 +70,18 @@ public class AttGeofenceReceiver extends BroadcastReceiver {
             if (now >= o && now <= c) {
                 if (open == 0) names.append(w.optString("title", "Class"));
                 open++;
-                ed.putBoolean("notified_" + sid, true);
+                openSids.add(sid);
             } else if (o > now && o - now <= 360L * 60000L && o < soon) {
                 soon = o;   /* agli class ki window (6 ghante ke andar) */
             }
         }
-        ed.apply();
         if (open > 0) {
             String cls = names.toString() + (open > 1 ? " aur " + (open - 1) + " aur" : "");
-            show(ctx, p.getString("title", "Welcome"), p.getString("body", "").replace("{class}", cls));
+            if (show(ctx, p.getString("title", "Welcome"), p.getString("body", "").replace("{class}", cls))) {
+                SharedPreferences.Editor ed = p.edit();   /* sirf notification sach me dikhne par "ho gaya" mark karte hain */
+                for (String sd : openSids) ed.putBoolean("notified_" + sd, true);
+                ed.apply();
+            }
         }
         if (soon != Long.MAX_VALUE) schedule(ctx, soon);   /* campus me rukne par agli class ke liye bhi reminder */
     }
@@ -93,17 +96,17 @@ public class AttGeofenceReceiver extends BroadcastReceiver {
         else am.set(AlarmManager.RTC_WAKEUP, at, pi);
     }
 
-    private void show(Context ctx, String title, String body) {
+    private boolean show(Context ctx, String title, String body) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null) return;
+        if (nm == null) return false;
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, "Attendance", NotificationManager.IMPORTANCE_HIGH);
             ch.setDescription("Campus me aate hi attendance reminder");
             nm.createNotificationChannel(ch);
         }
-        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return;
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false;
         Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
-        if (launch == null) return;
+        if (launch == null) return false;
         launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         launch.putExtra("att_action", "scan");
         PendingIntent tap = PendingIntent.getActivity(ctx, 4103, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -121,7 +124,9 @@ public class AttGeofenceReceiver extends BroadcastReceiver {
             .addAction(0, "Attendance lagayein", tap);
         try {
             nm.notify(4104, b.build());
+            return true;
         } catch (SecurityException ignored) {
+            return false;
         }
     }
 }
