@@ -30,7 +30,8 @@
   EXT.studentTabs.attendance = { label: OLD.label || "Attendance", st: OLD.st, render: function (b, box, c) {
     if (box.classList && box.classList.contains("av2-hist")) return OLD.render(b, box, c);          /* purani history khud ko dobara render karti hai */
     unsub();
-    box.innerHTML = '<div class="av2-s"><div id="av2-gc"></div><div id="av2-sl"></div><div class="av2-hist"></div></div>';
+    box.innerHTML = '<div class="av2-s"><div id="av2-wc"></div><div id="av2-gc"></div><div id="av2-sl"></div><div class="av2-hist"></div></div>';
+    welcomeCard($("#av2-wc", box));
     gateCard($("#av2-gc", box));
     OLD.st = EXT.studentTabs.attendance.st;
     var hist = $(".av2-hist", box), live = $("#av2-sl", box); OLD.render(b, hist, c); EXT.studentTabs.attendance.st = OLD.st;
@@ -165,7 +166,7 @@
   }
   function renderGate(g) {
     var F = W.flow; if (!F) return; var rs = g.results || [], okr = rs.filter(function (x) { return x.status === "present" || x.status === "late"; }), pen = rs.filter(function (x) { return x.status === "pending"; });
-    var done = okr.map(function (x) { return x.sessionId; }); if (done.length) geoDone(done);
+    var done = okr.map(function (x) { return x.sessionId; }); if (done.length) geoDone(done); done.forEach(function (k) { WL.done[k] = 1; }); try { barRender(); } catch (x) {}
     function row(x) { var late = x.status === "late"; return '<div class="av2-kv" style="text-align:left"><div><b>' + e(x.title) + "</b><small>" + e(x.subject || "") + '</small></div><span class="av2-pill ' + (late ? "l" : "p") + '">' + (late ? "Late" : "Present") + "</span></div>"; }
     if (okr.length) {
       var fresh = okr.filter(function (x) { return !x.already; }), late = okr.some(function (x) { return x.status === "late" && !x.already; });
@@ -192,33 +193,137 @@
       o.querySelector("[data-n]").onclick = function () { end(false); }; o.querySelector("[data-y]").onclick = function () { end(true); };
     });
   }
-  async function ensurePerms() {
-    var st = await nat("status");
-    if (st.fine && st.bg) return true;
-    var last = +localStorage.getItem(GK + "_ask") || 0; if (Date.now() - last < 7 * 86400000) return false;   /* baar-baar tang nahi karte */
-    localStorage.setItem(GK + "_ask", String(Date.now()));
-    var go = await ask("Campus me aate hi attendance reminder", "<p>Class ke samay jaise hi aap campus me pahunchenge, phone aapko <b>Welcome</b> notification dega aur uspar tap karte hi attendance scanner khul jayega.</p><p>Iske liye agle screen par Location ko <b>“Hamesha allow karein” (Allow all the time)</b> chunein. Aapki location kisi ko dikhayi nahi jati; sirf campus ke paas hone par hi use hoti hai.</p>", "Aage badhein", "Abhi nahi");
+  /* ===== v2 FIX: permission + diagnostics + in-app alert =====
+     Pehle: Location "Hamesha allow" na milne par geofence setup hi nahi hota tha (welcome kabhi nahi aata), aur
+     notification permission kabhi check nahi hoti thi. Ab: Location milte hi geofence set hota hai, baaki permissions
+     alag se maangi jati hain, aur Attendance tab me saaf dikhta hai ki kya kam hai. */
+  var DK = "snap_attgeo_diag";
+  function diag(o) { try { var d = JSON.parse(localStorage.getItem(DK) || "{}"); for (var k in o) d[k] = o[k]; d.at = Date.now(); localStorage.setItem(DK, JSON.stringify(d)); window.dispatchEvent(new Event("snap-attgeo-diag")); } catch (x) {} }
+  function withT(p, ms) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error("server ne jawab nahi diya")); }, ms); })]); }
+  function askGap(key, hrs) { var last = +localStorage.getItem(GK + key) || 0; if (Date.now() - last < hrs * 3600000) return false; localStorage.setItem(GK + key, String(Date.now())); return true; }
+  async function ensureNotif(st) {
+    if (st && st.notif !== false) return true;
+    var C = capObj(); if (!C) return false;
+    try { var p = await C.nativePromise("FirebaseMessaging", "checkPermissions", {}); if (p.receive !== "granted") await C.nativePromise("FirebaseMessaging", "requestPermissions", {}); } catch (x) {}
+    var s2 = {}; try { s2 = await nat("status"); } catch (x) {}
+    return s2.notif !== false;
+  }
+  async function ensureLocation(st, force) {
+    if (st.fine) return true;
+    if (!force && !askGap("_ask_loc", 12)) return false;
+    var go = await ask("Campus me aate hi attendance reminder", "<p>Class ke samay jaise hi aap campus me pahunchenge, phone aapko <b>Welcome</b> notification dega aur tap karte hi attendance scanner khul jayega.</p><p>Iske liye agle screen par Location <b>Allow</b> karein. Aapki location kisi ko dikhayi nahi jati.</p>", "Aage badhein", "Abhi nahi");
     if (!go) return false;
-    if (!st.fine) { await nat("requestLocation"); st = await nat("status"); if (!st.fine) return false; }
-    if (!st.bg) { await nat("requestBackground"); st = await nat("status"); if (!st.bg) { var op = await ask("Ek aakhri step", "<p>Phone Settings me <b>Location → Allow all the time</b> chunein, tabhi app band hone par bhi campus ka pata chalega.</p>", "Settings kholein", "Baad me"); if (op) nat("openSettings").catch(function () {}); return false; } }
-    return true;
+    try { await nat("requestLocation"); } catch (x) {}
+    var s2 = {}; try { s2 = await nat("status"); } catch (x) {}
+    return !!s2.fine;
+  }
+  async function askAlways(st, force) {
+    if (st.bg) return true;
+    if (!force && !askGap("_ask_bg", 24)) return false;
+    var go = await ask("Ek zaroori setting", "<p>App band hone par bhi Welcome notification aaye, iske liye Location ko <b>“Hamesha allow karein” (Allow all the time)</b> chunein.</p>", "Settings kholein", "Baad me");
+    if (!go) return false;
+    try { await nat("requestBackground"); } catch (x) {}
+    var s2 = {}; try { s2 = await nat("status"); } catch (x) {}
+    if (!s2.bg) { try { await nat("openSettings"); } catch (x) {} }
+    return !!s2.bg;
   }
   var gBusy = false;
-  async function geoSync(force) {
+  async function geoSync(force, userTap) {
     if (gBusy || !capObj()) return; var s = sess();
     if (!s || !s.instituteId) { if (localStorage.getItem(GK + "_on")) { try { await nat("clear"); } catch (x) {} localStorage.removeItem(GK + "_on"); } return; }
     if (!force && Date.now() - (+localStorage.getItem(GK + "_t") || 0) < 2 * 60000) return;   /* naya schedule jaldi mile */
-    var ids = mineIds(); if (!ids.length) return;
+    var ids = mineIds(); if (!ids.length) { diag({ err: "Aap kisi batch me nahi hain" }); return; }
     gBusy = true;
     try {
-      var r = await api("geo", { batchIds: ids });
+      var r = await withT(api("geo", { batchIds: ids }), 25000);
+      var wins = (r.windows || []).filter(function (w) { return w && (+w.closeMs || 0) > Date.now(); });
+      diag({ api: true, autoMode: !!r.autoMode, geo: !!(r.geo && (+r.geo.lat || +r.geo.lng)), welcome: r.welcome !== false, wins: wins.length, err: "" });
       if (!r.autoMode || !r.geo || r.welcome === false) { await nat("clear"); localStorage.removeItem(GK + "_on"); localStorage.setItem(GK + "_t", String(Date.now())); return; }
-      if (!(await ensurePerms())) { if (localStorage.getItem(GK + "_on")) { /* permission wapas li gayi — purana setup rehne dete hain */ } return; }
-      await nat("setup", { lat: r.geo.lat, lng: r.geo.lng, radiusM: r.geo.radiusM, title: r.title, body: r.body, windows: r.windows || [] });
+      var st = await nat("status");
+      if (!(await ensureLocation(st, userTap))) { diag({ fine: false }); return; }
+      /* Har 2 min setup dohrane se geofence baar-baar re-register hota tha (ENTER dobara bajta tha). Ab sirf badlav par ya 6 ghante baad. */
+      var sig = JSON.stringify([r.geo.lat, r.geo.lng, r.geo.radiusM, r.title, r.body, r.idle, wins.map(function (w) { return [w.sid, w.openMs, w.closeMs]; })]);
+      var fresh = localStorage.getItem(GK + "_sig") === sig && localStorage.getItem(GK + "_on") && Date.now() - (+localStorage.getItem(GK + "_sigAt") || 0) < 6 * 3600000;
+      if (!fresh) { await nat("setup", { lat: r.geo.lat, lng: r.geo.lng, radiusM: r.geo.radiusM, title: r.title, body: r.body, idle: r.idle || "", windows: wins }); localStorage.setItem(GK + "_sig", sig); localStorage.setItem(GK + "_sigAt", String(Date.now())); }   /* bg permission ka intezar nahi */
       localStorage.setItem(GK + "_on", "1"); localStorage.setItem(GK + "_t", String(Date.now()));
-    } catch (x) { console.warn("[attgeo]", x && x.message); }
+      st = await nat("status"); await ensureNotif(st);
+      st = await nat("status"); if (!st.bg) await askAlways(st, userTap);
+      st = await nat("status");
+      diag({ fine: !!st.fine, bg: !!st.bg, notif: st.notif !== false, reg: !!st.registered });
+    } catch (x) { console.warn("[attgeo]", x && x.message); diag({ api: false, err: String((x && x.message) || x).slice(0, 140) }); }
     finally { gBusy = false; }
   }
+  /* Attendance tab me status card: kya kam hai, ek tap me theek karo */
+  async function welcomeCard(host) {
+    if (!host || !capObj()) return;
+    var st = {}; try { st = await nat("status"); } catch (x) { return; }
+    var d = {}; try { d = JSON.parse(localStorage.getItem(DK) || "{}"); } catch (x) {}
+    var bad = [];
+    if (d.autoMode === false) bad.push("Admin ne Auto Attendance ON nahi kiya (Settings → Attendance → Auto)");
+    else if (d.welcome === false) bad.push("Welcome notification ki setting OFF hai");
+    else if (d.geo === false) bad.push("Campus ki location Admin settings me set nahi hai");
+    else if (d.wins === 0) bad.push("Aaj ya aage ki koi class window nahi mili (batch me class schedule karein)");
+    if (!st.fine) bad.push("Location permission nahi di"); else if (!st.bg) bad.push("Location “Hamesha allow” nahi hai (app band hone par welcome nahi aayega)");
+    if (st.notif === false) bad.push("Phone me app ki Notification band hai");
+    if (d.err) bad.push("Sync error: " + e(d.err));
+    if (!d.at && !bad.length) bad.push("Abhi check ho raha hai…");
+    var ok = !bad.length;
+    host.innerHTML = '<div class="av2-slive" style="margin-bottom:12px;' + (ok ? "" : "border:1px solid #f59e0b;") + '"><b>' + (ok ? "🔔 Welcome alert chalu hai ✅" : "🔔 Welcome alert abhi kaam nahi karega") + "</b>" +
+      (ok ? "<small style=\"display:block;margin-top:4px\">Campus me aate hi notification aayegi" + (d.wins ? " · " + d.wins + " class window" : "") + "</small>" : '<ul style="margin:8px 0 0 18px;padding:0;font-size:13px;line-height:1.5">' + bad.map(function (x) { return "<li>" + x + "</li>"; }).join("") + '</ul><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="av2-b" data-wfix>Theek karein</button><button class="av2-b ghost" data-wset>Phone Settings</button></div>') + "</div>";
+    var f = host.querySelector("[data-wfix]"), g = host.querySelector("[data-wset]");
+    if (f) f.onclick = async function () { f.disabled = true; f.textContent = "Ho raha hai…"; try { await geoSync(true, true); var s2 = await nat("status"); if (s2.notif === false) await nat("openSettings"); } catch (x) {} welcomeCard(host); };
+    if (g) g.onclick = function () { nat("openSettings").catch(function () {}); };
+  }
+  window.addEventListener("snap-attgeo-diag", function () { var h = document.getElementById("av2-wc"); if (h) welcomeCard(h); });
+
+  /* App khula ho to: attendance shuru hote hi screen par banner (push na bhi aaye to bhi pata chale) */
+  var WL = { subs: [], key: "", act: {}, actB: {}, refs: {}, done: {}, dis: {}, bar: null, auto: null, mob: "" };
+  function barHide() { if (WL.bar) { try { WL.bar.remove(); } catch (x) {} WL.bar = null; } }
+  function barGo(d) {
+    var run = function () {
+      if (WL.auto) return startGate();
+      var m = WL.bar && WL.bar.querySelector("[data-lt]"); if (m) m.textContent = "Batch kholkar Attendance tab me teacher ka QR scan karein";
+    };
+    if (WL.auto === null) api("config", {}).then(function (r) { WL.auto = !!((r.config || r).autoMode); run(); }).catch(function () { WL.auto = false; run(); }); else run();
+  }
+  /* Student dashboard par sticky bar: jab tak attendance chalu hai aur student ne lagayi nahi, dikhti rahegi */
+  function barRender() {
+    var ids = Object.keys(WL.act).filter(function (k) { return !WL.done[k] && !WL.dis[k]; });
+    if (!ids.length) return barHide();
+    var k = ids[0], d = WL.act[k];
+    if (!WL.bar) {
+      var b = document.createElement("div"); b.id = "av2-livebar";
+      b.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;right:10px;margin:0 auto;max-width:440px;z-index:2147483300;background:linear-gradient(135deg,#065f46,#0f766e);color:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 10px 28px rgba(0,0,0,.4);font-size:14px;line-height:1.35;display:flex;gap:8px;align-items:center";
+      document.body.appendChild(b); WL.bar = b;
+    }
+    WL.bar.innerHTML = '<div style="flex:1;min-width:0"><b>📍 Attendance chalu hai</b><br><span data-lt style="opacity:.92;font-size:12px">' + e(d.subject || d.title || "Class") + " — abhi attendance laga lein</span></div>" +
+      '<button data-lb style="border:0;border-radius:12px;padding:9px 12px;font-weight:700;background:#fff;color:#065f46">Attendance lagayein</button><button data-lx aria-label="Band" style="border:0;background:transparent;color:#fff;font-size:18px;padding:4px 6px">✕</button>';
+    WL.bar.querySelector("[data-lb]").onclick = function () { barGo(d); };
+    WL.bar.querySelector("[data-lx]").onclick = function () { WL.dis[k] = 1; barRender(); };
+  }
+  function checkMine(k) {
+    var ref = WL.refs[k]; if (!ref || !WL.mob) return;
+    ref.collection("attendanceRecords").doc(k + "_" + WL.mob).get().then(function (r) { var st = r.exists && r.data().status; if (st === "present" || st === "late" || st === "absent") { WL.done[k] = 1; barRender(); } }).catch(function () {});
+  }
+  function watchLive() {
+    var s = sess(), ids = mineIds().slice(0, 6), db = window.vishnuFirebase && window.vishnuFirebase.db;
+    if (!s || !s.instituteId || !ids.length || !db) return;
+    var key = s.instituteId + "|" + ids.join(","); if (WL.key === key) return;
+    WL.subs.forEach(function (u) { try { u(); } catch (x) {} }); WL.subs = []; WL.key = key; WL.mob = s.mobile ? String(s.mobile) : "";
+    ids.forEach(function (bid) {
+      var ref = db.collection("institutes").doc(s.instituteId).collection("batches").doc(bid);
+      try {
+        WL.subs.push(ref.collection("attendanceLive").where("status", "==", "active").onSnapshot(function (q) {
+          var cur = {};
+          q.docs.forEach(function (dd) { var d = dd.data() || {}; if (Date.now() - (d.startedAtMs || 0) > 8 * 3600000) return; cur[dd.id] = d; });
+          Object.keys(WL.act).forEach(function (k) { if (WL.actB[k] === bid && !cur[k]) { delete WL.act[k]; delete WL.refs[k]; } });
+          Object.keys(cur).forEach(function (k) { WL.act[k] = cur[k]; WL.actB[k] = bid; WL.refs[k] = ref; if (!WL.done[k]) checkMine(k); });
+          barRender();
+        }, function () {}));
+      } catch (x) {}
+    });
+  }
+  setInterval(function () { Object.keys(WL.act).forEach(function (k) { if (!WL.done[k]) checkMine(k); }); }, 30000);
   function whenReady(fn, tries) { var s = sess(); if (s && s.instituteId) return fn(); if ((tries || 0) < 30) setTimeout(function () { whenReady(fn, (tries || 0) + 1); }, 1000); }
   (function boot() {
     var tries = 0; (function go() {
@@ -227,10 +332,11 @@
       try { C.nativeCallback("AttGeofence", "addListener", { eventName: "attendanceTap" }, function () { whenReady(startGate); }); } catch (x) {}
       setTimeout(function () { nat("consumeLaunch").then(function (r) { if (r && r.tap) whenReady(startGate); }).catch(function () {}); }, 2500);
       setTimeout(function () { geoSync(true); }, 6000);   /* app khulte hi har baar taza schedule + geofence dobara */
+      setTimeout(watchLive, 7000); setInterval(watchLive, 2 * 60000);
       setInterval(function () { if (!document.hidden) geoSync(false); }, 2 * 60000);
       document.addEventListener("visibilitychange", function () { if (!document.hidden) geoSync(false); });
     })();
   })();
 
-  window.SnapAttV2Student = { start: startFlow, startGate: startGate, geoSync: geoSync };
+  window.SnapAttV2Student = { start: startFlow, startGate: startGate, geoSync: geoSync, watchLive: watchLive };
 })();

@@ -2533,8 +2533,27 @@ async function attOpGeo(request, env, body) {
   return {
     ok: true, autoMode: true, welcome: cfg.welcome !== false, geo: hasGeo ? { lat: cfg.lat, lng: cfg.lng, radiusM: cfg.radiusM } : null, preMin: cfg.preMin, postMin: cfg.postMin,
     title: nm + ' me aapka swagat hai', body: cfg.welcomeText || 'Aapki "{class}" class ka attendance khul gaya hai. Yahin tap karke gate ka QR scan karein aur attendance lagayein.',
+    idle: 'Aapka swagat hai! Class ke attendance time par yahin notification aayegi — tap karke gate ka QR scan karein.',
     instName: nm, windows: windows.slice(0, 60), now: nowMs
   };
+}
+
+/* v402: attendance window khulte hi batch ke students ko push (app band ho tab bhi). Duplicate roke: notification doc id = attopen_<class>_<batch> */
+async function attOpenPush(env, inst, b, it) {
+  try {
+    const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), projectId = env.PROJECT_ID || sa.project_id, at = await googleAccessToken(sa);
+    const base = 'https://firestore.googleapis.com/v1/projects/' + projectId + '/databases/(default)/documents';
+    const nid = 'attopen_' + attSid(it.id) + '_' + attSid(b), sid = attSid(it.id);
+    const title = '📍 Attendance shuru ho gayi';
+    const body = (it.title || 'Class') + (it.subject ? ' (' + it.subject + ')' : '') + ' ka attendance abhi khula hai. App kholkar attendance laga lein.';
+    const now = new Date().toISOString();
+    const fields = { type: { stringValue: 'attendance' }, title: { stringValue: title }, body: { stringValue: body.slice(0, 300) }, batchId: { stringValue: b }, sessionId: { stringValue: sid },
+      createdAt: { timestampValue: now }, createdBy: { stringValue: 'system' }, pushedAt: { timestampValue: now } };
+    const cr = await fetch(base + '/institutes/' + encodeURIComponent(inst) + '/notifications?documentId=' + encodeURIComponent(nid), { method: 'POST', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
+    if (!cr.ok) return false;   // 409 = pehle bhej chuke
+    await fetch(base + '/institutes/' + encodeURIComponent(inst) + '/ver/main?updateMask.fieldPaths=notifs', { method: 'PATCH', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { notifs: { integerValue: String(Date.now()) } } }) }).catch(() => {});
+    return await fcmTopicSend(at, projectId, batchTopic(inst, b), title, body, { instituteId: inst, notifId: nid, type: 'attendance', auto: '1', batchId: b, sessionId: sid });
+  } catch (e) { console.log('att open push fail', inst, b, e && e.message); return false; }
 }
 
 /* ---- cron: window ke baad session band + final submit (sirf un institutes ke liye jinhone Auto Mode chalu kiya) ---- */
@@ -2557,7 +2576,7 @@ async function attAutoTick(env, attOnly) {
       for (let i = 0; i < items.length; i++) {
         const it = items[i], w = attWinOf(cfg, it.startMs), s = got[paths[i]];
         if (attIsFinal(s)) continue;
-        if (now <= w.closeMs) { if (now >= w.openMs && !s) { await attAutoCreate(env, inst, b, it, cfg); out.sessions++; } continue; }
+        if (now <= w.closeMs) { if (now >= w.openMs && !s) { await attAutoCreate(env, inst, b, it, cfg); out.sessions++; await attOpenPush(env, inst, b, it); } continue; }
         if (nf >= maxFinals) continue;
         nf++;
         if (!s) await attAutoCreate(env, inst, b, it, cfg);

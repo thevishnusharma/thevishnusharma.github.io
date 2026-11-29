@@ -208,13 +208,24 @@
       }
       $("[data-go]", m).onclick = function () { runStart(c, sb.value, pick(), this); };
       $("[data-man]", m).onclick = function () { var s = pick(); V.pre = { b: sb.value, sid: s.sid, date: s.date, meta: s, classId: scl.value === "__x" ? "" : scl.value }; go(c, "att_manual"); };
-      $$("[data-res]", m).forEach(function (b) { b.onclick = function () { var s = act.filter(function (x) { return x.id === b.dataset.res; })[0]; runStart(c, b.dataset.bb, { sid: s.id, classId: s.classId || "", title: s.title, subject: s.subject, teacher: s.teacher, startMs: s.startMs, endMs: s.endMs, date: s.date, period: s.period || "" }, b); }; });
+      $$("[data-res]", m).forEach(function (b) { b.onclick = function () { var s = act.filter(function (x) { return x.id === b.dataset.res; })[0]; runStart(c, b.dataset.bb, { sid: s.id, classId: s.classId || "", title: s.title, subject: s.subject, teacher: s.teacher, startMs: s.startMs, endMs: s.endMs, date: s.date, period: s.period || "" }, b, true); }; });
       if (F.go) $("[data-go]", m).click();
     });
   } };
-  function runStart(c, b, s, btn) {
+  /* v2 FIX: session shuru hote hi batch ke students ko push (pehle sirf Final Submit par push jata tha) */
+  function startPush(b, s) {
+    try {
+      if ((window.SNAP_CONFIG || {}).attendanceStartPush === false) return;
+      var V9 = window.SnapV169; if (!V9 || !V9.notifyBatch) return;
+      var k = "snap_attstart_push_" + (s.sid || b), last = +localStorage.getItem(k) || 0; if (Date.now() - last < 10 * 60000) return;   /* dobara dabane par double push nahi */
+      localStorage.setItem(k, String(Date.now()));
+      V9.notifyBatch(b, "attendance", "📍 Attendance shuru ho gayi", (s.subject || s.title || "Class") + " — app kholkar abhi attendance lagayein");
+    } catch (x) { console.warn("[av2] startPush", x); }
+  }
+  function runStart(c, b, s, btn, quiet) {
     btn && (btn.disabled = true);
     api("start", sessBody(b, s)).then(function (r) {
+      if (!quiet) startPush(b, s);
       stopLive(true); V.live = { b: b, sid: s.sid, meta: s, s: r.session, cfg: r.settings, token: r.token, at: Date.now(), recs: {}, ro: [], feed: [], first: true };
       return H.roster(c, b, true).then(function (ro) { V.live.ro = ro; go(c, "att_live"); });
     }).catch(function (x) { btn && (btn.disabled = false); toast(c, "❌ " + (x.message || x)); });

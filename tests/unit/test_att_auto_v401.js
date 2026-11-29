@@ -17,7 +17,7 @@ function match(fields, f) {
   return f.op === 'EQUAL' ? a === b : f.op === 'GREATER_THAN_OR_EQUAL' ? a >= b : f.op === 'LESS_THAN_OR_EQUAL' ? a <= b : false;
 }
 const R = (o, st = 200) => new Response(JSON.stringify(o), { status: st });
-let commits = 0;
+let commits = 0; const fcmSent = [];
 global.fetch = async (url, init = {}) => {
   url = String(url);
   if (url.startsWith('https://oauth2.googleapis.com/token')) return R({ access_token: 'tok', expires_in: 3600 });
@@ -56,6 +56,13 @@ global.fetch = async (url, init = {}) => {
     }
     return R({});
   }
+  if (url.includes('/notifications?documentId=')) {   // v402: attendance-open push log (duplicate = 409)
+    const id = decodeURIComponent(url.split('documentId=')[1]), base = decodeURIComponent(url.split('/documents/')[1].split('?')[0]), p = base + '/' + id;
+    if (store.has(p)) return R({ error: { status: 'ALREADY_EXISTS' } }, 409);
+    store.set(p, body.fields); return R({});
+  }
+  if (url.includes('/ver/main')) return R({});
+  if (url.startsWith('https://fcm.googleapis.com/')) { fcmSent.push(body.message); return R({ name: 'm' }); }
   if (init.method === undefined || init.method === 'GET') { const p = dp(url); return store.has(p) ? R({ name: p, fields: store.get(p) }) : R({}, 404); }
   throw new Error('unmocked ' + url);
 };
@@ -157,6 +164,17 @@ global.fetch = async (url, init = {}) => {
   t = await W.attAutoTick(ENV, true); assert.strictEqual(t.finalized, 1);
   const ab = [...store].filter(([p, f]) => p.includes('/attendanceRecords/c3_') && f.status.stringValue === 'absent'); assert.strictEqual(ab.length, 4); ok('nobody scanned -> all 4 Absent via auto final');
   const nots = [...store].filter(([p]) => p.includes('/attendanceNotifications/c3_')); assert.strictEqual(nots.length, 4); ok('absent parent-notification log queued');
+
+  // 8b) v402: window khulte hi cron batch ko push bhejta hai (ek hi baar)
+  seed(`institutes/${I}/batches/${B}/items/c4`, { kind: 'class', title: 'Chemistry', subject: 'Chem', scheduledAt: new Date(START + min(240)), durationMin: 60, status: 'upcoming' });
+  NOW = START + min(240) - min(15); fcmSent.length = 0;
+  t = await W.attAutoTick(ENV, true); assert.strictEqual(fcmSent.length, 0); ok('before window opens: no push');
+  NOW = START + min(240) - min(5);
+  t = await W.attAutoTick(ENV, true); assert.strictEqual(fcmSent.length, 1);
+  const pm = fcmSent[0]; assert.ok(/bat_/.test(pm.topic) && pm.data.type === 'attendance' && pm.data.auto === '1' && /Chemistry/.test(pm.notification.body));
+  assert.ok(store.has(`institutes/${I}/notifications/attopen_c4_${B}`)); ok('window open: push sent to batch topic + bell notification saved');
+  t = await W.attAutoTick(ENV, true); assert.strictEqual(fcmSent.length, 1); ok('next cron run: no duplicate push');
+  const geo2 = await W.attOpGeo(stu('9000000001'), ENV, { batchIds: [B] }); assert.ok(/swagat/i.test(geo2.idle)); ok('geo: idle welcome text for campus entry outside class window');
 
   // 9) night: cron sleeps (05:00-23:00 IST only)
   NOW = Date.UTC(2026, 11, 1, 20, 0); assert.ok((await W.attAutoTick(ENV, true)).skipped); ok('cron skips night hours');

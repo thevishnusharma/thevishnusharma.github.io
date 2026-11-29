@@ -120,6 +120,7 @@
         return;
       }
       if (d.type === "ai_call") { if (window.SnapAICall && window.SnapAICall.openIncoming) window.SnapAICall.openIncoming(d); return; }
+      if (d.type === "attendance" && d.auto === "1" && window.SnapAttV2Student && window.SnapAttV2Student.startGate) { window.SnapAttV2Student.startGate(); return; }   /* auto attendance push: seedha gate QR scanner */
       if (typeof getStudentSession === "function" && getStudentSession() && typeof window.snShowPage === "function") { refreshBell(); window.snShowPage("notifs", "home"); }
     } catch (e) {}
   }

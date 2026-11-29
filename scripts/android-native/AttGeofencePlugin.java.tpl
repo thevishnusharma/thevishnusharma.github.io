@@ -100,6 +100,7 @@ public class AttGeofencePlugin extends Plugin {
         ed.putInt("radius", radius == null ? 150 : radius);
         ed.putString("title", call.getString("title", ""));
         ed.putString("body", call.getString("body", ""));
+        ed.putString("idle", call.getString("idle", ""));
         ed.putString("windows", windows == null ? "[]" : windows.toString());
         ed.apply();
         try {

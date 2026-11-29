@@ -80,10 +80,18 @@ public class AttGeofenceReceiver extends BroadcastReceiver {
         }
         if (notify && open > 0) {
             String cls = names.toString() + (open > 1 ? " aur " + (open - 1) + " aur" : "");
-            if (show(ctx, p.getString("title", "Welcome"), p.getString("body", "").replace("{class}", cls))) {
+            if (show(ctx, p.getString("title", "Welcome"), p.getString("body", "").replace("{class}", cls), true)) {
                 SharedPreferences.Editor ed = p.edit();   /* sirf notification sach me dikhne par "ho gaya" mark karte hain */
                 for (String sd : openSids) ed.putBoolean("notified_" + sd, true);
+                ed.putLong("lastWelcome", now);
                 ed.apply();
+            }
+        } else if (notify) {
+            /* Koi window khuli nahi: phir bhi campus me aate hi swagat (3 ghante me ek baar, taaki baar-baar na bajen) */
+            String idle = p.getString("idle", "");
+            if (idle.length() > 0 && now - p.getLong("lastWelcome", 0L) >= 3L * 3600000L
+                && show(ctx, p.getString("title", "Welcome"), idle, false)) {
+                p.edit().putLong("lastWelcome", now).apply();
             }
         }
         if (soon != Long.MAX_VALUE) schedule(ctx, soon);   /* campus me rukne par agli class ke liye bhi reminder */
@@ -99,7 +107,7 @@ public class AttGeofenceReceiver extends BroadcastReceiver {
         else am.set(AlarmManager.RTC_WAKEUP, at, pi);
     }
 
-    private boolean show(Context ctx, String title, String body) {
+    private boolean show(Context ctx, String title, String body, boolean scan) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return false;
         if (Build.VERSION.SDK_INT >= 26) {
@@ -111,7 +119,7 @@ public class AttGeofenceReceiver extends BroadcastReceiver {
         Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
         if (launch == null) return false;
         launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        launch.putExtra("att_action", "scan");
+        if (scan) launch.putExtra("att_action", "scan");
         PendingIntent tap = PendingIntent.getActivity(ctx, 4103, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         int icon = ctx.getResources().getIdentifier("ic_stat_attendance", "drawable", ctx.getPackageName());
         if (icon == 0) icon = android.R.drawable.ic_dialog_info;
