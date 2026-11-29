@@ -127,6 +127,9 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   await t("Chapter galat subjectId ke saath REJECT", () => assertFails(d(adminA, `${PA}/batches/b1/subjects/s2/chapters/c2`).set({ name: "Ch2", status: "active", instituteId: A, batchId: "b1", subjectId: "WRONG" })));
   await t("Chapter nonexistent subject ke neeche REJECT", () => assertFails(d(adminA, `${PA}/batches/b1/subjects/ghost/chapters/c1`).set({ name: "Ch", status: "active", instituteId: A, batchId: "b1", subjectId: "ghost" })));
   await t("Admin A teacher profile bana sakta hai", () => assertSucceeds(d(adminA, `${PA}/teachers/t1`).set({ name: "Rohit", instituteId: A })));
+  await t("v404: Admin A teachers list/get padh sakta hai (permission denied bug)", async () => { await assertSucceeds(d(adminA, `${PA}/teachers/t1`).get()); await assertSucceeds(col(adminA, `${PA}/teachers`).get()); });
+  await t("v404: Admin B, Institute A ke teachers NAHI padh sakta", () => assertFails(col(adminB, `${PA}/teachers`).get()));
+  await t("v404: Student teachers list NAHI padh sakta", () => assertFails(col(stuA, `${PA}/teachers`).get()));
 
   console.log("\nStudent identity (session) binding");
   await t("Sahi proof se session ban jata hai", () => assertSucceeds(env.authenticatedContext("newdev").firestore().doc("studentSessions/newdev").set({ mobile: "9999", proof: "h9999", at: require("firebase/firestore").serverTimestamp() })));

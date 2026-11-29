@@ -212,41 +212,87 @@
   function byTime(a, b) { return (a.day - b.day) || String(a.start).localeCompare(String(b.start)); }
   function t12(t) { var p = String(t || "").split(":"), h = +p[0]; if (isNaN(h)) return t || ""; return (h % 12 || 12) + ":" + (p[1] || "00") + (h >= 12 ? " PM" : " AM"); }
   EXT.adminViews.timetable = { icon: "🕓", label: "Timetable", render: function (m, c) {
-    var F = X.f.tt = X.f.tt || { b: "" }; if (!F.b || !(c.A.batches || []).some(function (b) { return b.id === F.b; })) F.b = (c.A.batches[0] || {}).id || "";
+    var F = X.f.tt = X.f.tt || { b: "" }; F.v = F.v || "batch"; if (!F.b || !(c.A.batches || []).some(function (b) { return b.id === F.b; })) F.b = (c.A.batches[0] || {}).id || "";
     if (!F.b) { m.innerHTML = '<div class="bm-empty">Pehle ek batch banayein.</div>'; return; }
     m.innerHTML = '<div class="bm-empty">Loading…</div>';
+    if (F.v === "teacher") { drawTeachers(m, c, F); return; }
     loadTT(c, F.b).then(draw).catch(function (x) { fail(m, x); });
     function draw(slots) {
       var td = new Date().getDay() || 7, sl = slots.slice().sort(byTime);
-      m.innerHTML = '<div class="bm-tools"><select id="im-tb">' + bopts(c, F.b) + '</select><button class="bm-btn sm" id="im-tadd">+ Class jodein</button><button class="bm-btn sec sm" id="im-tprint">🖨️ Print</button></div>' +
+      m.innerHTML = '<div class="bm-tools"><select id="im-tb">' + bopts(c, F.b) + '</select><button class="bm-btn sm" id="im-tadd">+ Class jodein</button><button class="bm-btn sec sm" id="im-tteach">👨‍🏫 Teacher-wise</button><button class="bm-btn sec sm" id="im-tprint">🖨️ Print</button></div>' +
         (sl.length ? [1, 2, 3, 4, 5, 6, 7].map(function (d) {
           var day = sl.filter(function (s) { return s.day === d; }); if (!day.length) return "";
           return '<div class="im-day' + (d === td ? " now" : "") + '"><h4>' + DAYS[d] + (d === td ? " (aaj)" : "") + '</h4><div class="bm-card">' + day.map(function (s) {
-            return '<div class="bm-row"><div class="g"><b>' + e(s.subject) + "</b><small>" + t12(s.start) + " – " + t12(s.end) + (s.teacher ? " · " + e(s.teacher) : "") + '</small></div><button class="bm-btn sec sm" data-ed="' + s.id + '">Badlo</button><button class="bm-btn red sm" data-dl="' + s.id + '">✕</button></div>'; }).join("") + "</div></div>";
+            return '<div class="bm-row"><div class="g"><b>' + e(s.subject) + "</b><small>" + t12(s.start) + " – " + t12(s.end) + (s.teacher ? " · " + e(s.teacher) : "") + modeTxt(s) + '</small></div><button class="bm-btn sec sm" data-ed="' + s.id + '">Badlo</button><button class="bm-btn red sm" data-dl="' + s.id + '">✕</button></div>'; }).join("") + "</div></div>";
         }).join("") : '<div class="bm-empty">Is batch ka timetable abhi khali hai.</div>');
       $("#im-tb", m).onchange = function () { F.b = this.value; EXT.adminViews.timetable.render(m, c); };
+      $("#im-tteach", m).onclick = function () { F.v = "teacher"; EXT.adminViews.timetable.render(m, c); };
       $("#im-tadd", m).onclick = function () { slotForm(c, F.b, null, slots, function () { draw(X.tt[F.b]); }); };
       $("#im-tprint", m).onclick = function () { printOverlay(ttHtml(c, F.b, sl)); };
       $$("[data-ed]", m).forEach(function (b) { b.onclick = function () { slotForm(c, F.b, slots.filter(function (s) { return s.id === b.dataset.ed; })[0], slots, function () { draw(X.tt[F.b]); }); }; });
       $$("[data-dl]", m).forEach(function (b) { b.onclick = function () { if (!c.sure("Ye class hata dein?")) return; saveTT(c, F.b, slots.filter(function (s) { return s.id !== b.dataset.dl; })).then(function () { draw(X.tt[F.b]); }); }; });
     }
   } };
+  /* v404: har class ka tarika — Offline (classroom, room) ya Online (link). Offline institutes ke liye fixed weekly timing + 7-din ek saath. */
+  function modeTxt(s) {
+    if (s.mode === "online") return " · 💻 Online" + (s.link && /^https:\/\//.test(s.link) ? ' · <a href="' + e(s.link) + '" target="_blank" rel="noopener">Link</a>' : "");
+    return " · 🏫 " + (s.room ? e(s.room) : "Offline");
+  }
+  function allTT(c) {
+    return Promise.all((c.A.batches || []).map(function (b) { return loadTT(c, b.id).then(function (s) { return { b: b.id, s: s }; }).catch(function () { return { b: b.id, s: [] }; }); }));
+  }
+  function overlap(a, z) { return a.day === z.day && String(a.start) < String(z.end) && String(z.start) < String(a.end); }
+  function findClash(c, all, b, news, editIds) {   /* ek hi teacher / ek hi room do jagah ek samay par na ho */
+    for (var i = 0; i < news.length; i++) { var n = news[i];
+      for (var j = 0; j < all.length; j++) { var ss = all[j].s || [];
+        for (var k = 0; k < ss.length; k++) { var s = ss[k]; if (editIds.indexOf(s.id) > -1 || !overlap(n, s)) continue;
+          if (n.teacher && s.teacher && String(n.teacher).trim().toLowerCase() === String(s.teacher).trim().toLowerCase())
+            return "⚠️ " + n.teacher + " ki " + DAYS[n.day] + " ko " + t12(s.start) + "–" + t12(s.end) + " par '" + bname(c, all[j].b) + "' me bhi class hai.";
+          if (n.mode !== "online" && s.mode !== "online" && n.room && s.room && String(n.room).trim().toLowerCase() === String(s.room).trim().toLowerCase())
+            return "⚠️ Room '" + n.room + "' " + DAYS[n.day] + " ko " + t12(s.start) + "–" + t12(s.end) + " par '" + bname(c, all[j].b) + "' ke liye bhara hai.";
+        } } }
+    return "";
+  }
   function slotForm(c, b, cur, slots, done) {
     var bt = (c.A.batches || []).filter(function (x) { return x.id === b; })[0] || {}, subj = Array.isArray(bt.subjects) ? bt.subjects : [];
+    var dayOpts = [1, 2, 3, 4, 5, 6, 7].map(function (d) { return [d, DAYS[d]]; });
+    if (!cur) dayOpts = dayOpts.concat([["all7", "🗓️ Roz — poore 7 din (Somvar–Ravivar)"], ["mon_sat", "🗓️ Somvar–Shanivar (6 din)"]]);
     c.form(cur ? "Class badlo" : "Class jodein", [
-      { k: "day", l: "Din", t: "select", o: [1, 2, 3, 4, 5, 6, 7].map(function (d) { return [d, DAYS[d]]; }) },
+      { k: "mode", l: "Class ka tarika", t: "select", o: [["offline", "Offline (Classroom)"], ["online", "Online"]] },
+      { k: "day", l: "Din", t: "select", o: dayOpts, h: cur ? "" : "'Roz' chunne par ek hi timing poore hafte ke liye lag jaati hai." },
       { k: "start", l: "Shuru", t: "time", r: 1 }, { k: "end", l: "Khatam", t: "time", r: 1 },
-      subj.length ? { k: "subject", l: "Subject", t: "select", o: subj } : { k: "subject", l: "Subject", r: 1 }, { k: "teacher", l: "Teacher (optional)" }
-    ], cur || { day: (new Date().getDay() || 7) }, function (v) {
+      subj.length ? { k: "subject", l: "Subject", t: "select", o: subj } : { k: "subject", l: "Subject", r: 1 }, { k: "teacher", l: "Teacher (optional)" },
+      { k: "room", l: "Room / Jagah (offline ke liye)", p: "Room 2 / Hall A" }, { k: "link", l: "Online link (online ke liye, optional)", p: "https://..." }
+    ], cur ? Object.assign({ mode: "offline" }, cur) : { day: (new Date().getDay() || 7), mode: "offline" }, function (v) {
       if (v.end <= v.start) { c.toast("Khatam ka samay shuru se baad ka ho"); return false; }
-      var o = { id: cur ? cur.id : "s" + Date.now().toString(36), day: +v.day, start: v.start, end: v.end, subject: v.subject, teacher: v.teacher };
-      var next = cur ? slots.map(function (s) { return s.id === cur.id ? o : s; }) : slots.concat([o]);
-      return saveTT(c, b, next).then(function () { c.toast("Timetable save ho gaya"); done(); });
+      if (v.link && !/^https:\/\//.test(v.link)) { c.toast("Link https:// se shuru hona chahiye"); return false; }
+      var days = cur ? [+v.day] : v.day === "all7" ? [1, 2, 3, 4, 5, 6, 7] : v.day === "mon_sat" ? [1, 2, 3, 4, 5, 6] : [+v.day], stamp = Date.now().toString(36);
+      var news = days.map(function (d, ix) { return { id: cur ? cur.id : "s" + stamp + (days.length > 1 ? d : ""), day: d, start: v.start, end: v.end, subject: v.subject, teacher: v.teacher, mode: v.mode === "online" ? "online" : "offline", room: v.mode === "online" ? "" : (v.room || ""), link: v.mode === "online" ? (v.link || "") : "" }; });
+      return allTT(c).then(function (all) {
+        var msg = findClash(c, all, b, news, cur ? [cur.id] : []);
+        if (msg && !c.sure(msg + "\n\nPhir bhi save karein?")) return false;
+        var next = cur ? slots.map(function (s) { return s.id === cur.id ? news[0] : s; }) : slots.concat(news);
+        return saveTT(c, b, next).then(function () { c.toast("Timetable save ho gaya" + (news.length > 1 ? " (" + news.length + " din)" : "")); done(); });
+      });
     });
   }
+  /* v404: Teacher-wise — har teacher ki hafte bhar ki fixed timing (sabhi batches milakar) */
+  function drawTeachers(m, c, F) {
+    allTT(c).then(function (all) {
+      var by = {};
+      all.forEach(function (r) { (r.s || []).forEach(function (s) { var k = (s.teacher || "").trim() || "(Teacher nahi likha)"; (by[k] = by[k] || []).push({ b: r.b, s: s }); }); });
+      var names = Object.keys(by).sort(), tools = '<div class="bm-tools"><button class="bm-btn sec sm" id="im-tback">← Batch-wise</button></div>';
+      m.innerHTML = tools + (names.length ? names.map(function (n) {
+        var rows = by[n].sort(function (a, z) { return byTime(a.s, z.s); });
+        return '<div class="bm-card"><h3>👨‍🏫 ' + e(n) + "</h3>" + rows.map(function (x) {
+          return '<div class="bm-row"><div class="g"><b>' + DAYS[x.s.day] + " · " + t12(x.s.start) + " – " + t12(x.s.end) + "</b><small>" + e(x.s.subject) + " · " + e(bname(c, x.b)) + modeTxt(x.s) + "</small></div></div>"; }).join("") + "</div>";
+      }).join("") : '<div class="bm-empty">Abhi kisi batch me timetable nahi hai.</div>');
+      $("#im-tback", m).onclick = function () { F.v = "batch"; EXT.adminViews.timetable.render(m, c); };
+    }).catch(function (x) { fail(m, x); });
+  }
   function ttHtml(c, b, sl) {
-    return '<div class="im-doc"><div class="hd"><h3>' + e(inst()) + "</h3><div>Timetable · " + e(bname(c, b)) + "</div></div><table><tr><th>Din</th><th>Samay</th><th>Subject</th><th>Teacher</th></tr>" +
-      sl.map(function (s) { return "<tr><td>" + DAYS[s.day] + "</td><td>" + t12(s.start) + " – " + t12(s.end) + "</td><td>" + e(s.subject) + "</td><td>" + e(s.teacher || "") + "</td></tr>"; }).join("") + "</table></div>";
+    return '<div class="im-doc"><div class="hd"><h3>' + e(inst()) + "</h3><div>Timetable · " + e(bname(c, b)) + "</div></div><table><tr><th>Din</th><th>Samay</th><th>Subject</th><th>Teacher</th><th>Jagah / Mode</th></tr>" +
+      sl.map(function (s) { return "<tr><td>" + DAYS[s.day] + "</td><td>" + t12(s.start) + " – " + t12(s.end) + "</td><td>" + e(s.subject) + "</td><td>" + e(s.teacher || "") + "</td><td>" + (s.mode === "online" ? "Online" : e(s.room || "Offline")) + "</td></tr>"; }).join("") + "</table></div>";
   }
 
   /* =============================================================
@@ -265,7 +311,7 @@
       var rate = (pr + ab) ? Math.round(100 * pr / (pr + ab)) + "%" : "—", nl = ls.filter(function (l) { return (l.stage || "new") === "new"; }).length;
       var cls = []; batches.forEach(function (b, i) { (tt[i] || []).forEach(function (s) { if (s.day === td) cls.push({ b: b.name, s: s }); }); }); cls.sort(function (a, z) { return String(a.s.start).localeCompare(String(z.s.start)); });
       m.innerHTML = '<div class="im-sum"><div><small>Total students</small><b>' + total + "</b></div><div><small>Aaj ki attendance</small><b>" + rate + '</b></div><div class="r"><small>Fees baaki</small><b>' + inr(due) + "</b></div><div><small>Naye enquiries</small><b>" + nl + "</b></div></div>" +
-        '<div class="bm-card"><h3>Aaj ki classes</h3>' + (cls.length ? cls.map(function (x) { return '<div class="bm-row"><div class="g"><b>' + e(x.s.subject) + "</b><small>" + e(x.b) + (x.s.teacher ? " · " + e(x.s.teacher) : "") + "</small></div><small>" + t12(x.s.start) + "</small></div>"; }).join("") : '<div class="bm-empty">Aaj ke liye timetable me koi class nahi.</div>') + "</div>" +
+        '<div class="bm-card"><h3>Aaj ki classes</h3>' + (cls.length ? cls.map(function (x) { return '<div class="bm-row"><div class="g"><b>' + e(x.s.subject) + "</b><small>" + e(x.b) + (x.s.teacher ? " · " + e(x.s.teacher) : "") + modeTxt(x.s) + "</small></div><small>" + t12(x.s.start) + "</small></div>"; }).join("") : '<div class="bm-empty">Aaj ke liye timetable me koi class nahi.</div>') + "</div>" +
         (dn ? '<div class="im-warn" style="margin-top:10px">💰 ' + dn + " students ki fees baaki hai <button class=\"bm-btn sm\" data-go=\"fees\" style=\"margin-left:auto\">Dekhein</button></div>" : "") +
         (nl ? '<div class="im-warn">📞 ' + nl + ' naye enquiries ka jawab baaki hai <button class="bm-btn sm" data-go="leads" style="margin-left:auto">Dekhein</button></div>' : "");
       $$("[data-go]", m).forEach(function (b) { b.onclick = function () { c.adminGo(b.dataset.go); }; });

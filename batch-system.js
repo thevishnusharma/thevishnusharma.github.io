@@ -501,8 +501,9 @@
   function itemActs(i) {
     var a = function (k, l, c) { return '<button class="bm-btn ' + (c || "sec") + ' sm" data-a="' + k + '" data-b="' + i.batchId + '" data-id="' + i.id + '">' + l + '</button>'; }, h = "";
     if (i.kind === "class") {
-      if (i.status === "upcoming") h += a("golive", "▶ Go Live", "");
-      if (i.status === "live") h += a("rejoin", "Rejoin") + a("end", "■ End Class", "red");
+      var off = i.delivery === "offline";   /* v404: offline (classroom) class — link/YouTube nahi */
+      if (i.status === "upcoming") h += a("golive", off ? "▶ Class shuru" : "▶ Go Live", "");
+      if (i.status === "live") h += (off ? "" : a("rejoin", "Rejoin")) + a("end", "■ End Class", "red");
       if (i.status === "upcoming") h += a("cancel", "Cancel");
     }
     if (hasFile(i)) h += a("view", "View");
@@ -520,10 +521,10 @@
     if (kind === "note" || kind === "material") f.push({ k: "cat", l: "Type", t: "select", o: NOTE_TYPES.map(function (x) { return x[0]; }) });
     if (kind !== "announcement") f.push({ k: "subject", l: "Subject" }, { k: "chapter", l: "Chapter" });
     f.push({ k: "desc", l: kind === "announcement" ? "Message" : "Description", t: "textarea", r: kind === "announcement" });
-    if (kind === "class") f.push({ k: "dt", l: "Date & Time", t: "datetime-local", r: 1, h: "Live class YouTube Live par hogi. 'Go Live' dabate waqt YouTube Live ka link daalein." }, { k: "durationMin", l: "Duration (minutes)", t: "number" }, { k: "teacher", l: "Teacher" });
+    if (kind === "class") f.push({ k: "delivery", l: "Class ka tarika", t: "select", o: [["online", "Online (YouTube Live)"], ["offline", "Offline (Classroom)"]] }, { k: "dt", l: "Date & Time", t: "datetime-local", r: 1, h: "Online class me 'Go Live' dabate waqt YouTube Live ka link daalein. Offline (classroom) class me kisi link ki zaroorat nahi — 'Class shuru' dabayein." }, { k: "durationMin", l: "Duration (minutes)", t: "number" }, { k: "teacher", l: "Teacher" }, { k: "room", l: "Room / Jagah (offline class ke liye)", p: "Room 2 / Hall A" });
     if (kind === "recording") f.push({ k: "durationMin", l: "Duration (minutes)", t: "number" }, { k: "teacher", l: "Teacher" });
     if (upl) f.push({ k: "file", l: it && (it.fileName || hasFile(it)) ? "Nayi File Upload (purani replace hogi)" : "File Upload", t: "file", acc: kind === "recording" ? "video/*,audio/*" : ".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt,.csv,.zip,image/*,audio/*,video/*", h: "Phone/computer se seedhe upload — apna storage (badi file bhi chalegi, koi size limit nahi). Pehle upload poora hone dein." }, { k: "url", l: "YA Link (https)", h: "Google Drive (anyone with link) / YouTube / direct URL. Upload ya link — dono me se ek." + (it && it.fileName ? "<br>Abhi: " + esc(it.fileName) : "") });
-    var vals = it ? Object.assign({ mode: "inapp" }, it, { dt: it.scheduledAt ? new Date(ms(it.scheduledAt) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "" }) : { batchId: A.f.batch || (A.batches[0] || {}).id, cat: "Notes", mode: "external", subject: A.f.subject || "", chapter: A.f.chapter || "" };
+    var vals = it ? Object.assign({ mode: "inapp" }, it, { dt: it.scheduledAt ? new Date(ms(it.scheduledAt) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "" }) : { batchId: A.f.batch || (A.batches[0] || {}).id, cat: "Notes", mode: "external", delivery: "online", subject: A.f.subject || "", chapter: A.f.chapter || "" };
     form((it ? "Edit " : "Add ") + kind, f, vals, function (o) {
       var ve = EXT.validateItem && EXT.validateItem(o, kind); if (ve) { toast(ve); return false; }
       if (o.url && !okUrl(o.url)) { toast("Link https:// se shuru hona chahiye"); return false; }
@@ -543,7 +544,7 @@
           else if (it && !o.url && it.url) data.url = it.url;
         }
         var has = !!(data.url || data.fileId || data.storagePath || (fi && fi.ownFile) || (it && (it.fileId || it.storagePath || it.ownFile) && !fi));
-        if (kind === "class") { data.mode = (it && it.status === "live" && it.mode) ? it.mode : "external";   /* v216: naye/edit class sirf link wali; chalti purani live ka mode na badle */ data.scheduledAt = firebase.firestore.Timestamp.fromDate(new Date(o.dt)); data.durationMin = +o.durationMin || 60; data.teacher = o.teacher || ""; if (!it) { data.status = "upcoming"; data.published = true; } }
+        if (kind === "class") { data.mode = (it && it.status === "live" && it.mode) ? it.mode : "external";   /* v216: naye/edit class sirf link wali; chalti purani live ka mode na badle */ data.scheduledAt = firebase.firestore.Timestamp.fromDate(new Date(o.dt)); data.durationMin = +o.durationMin || 60; data.teacher = o.teacher || ""; data.delivery = o.delivery === "offline" ? "offline" : "online"; data.room = o.room || ""; if (!it) { data.status = "upcoming"; data.published = true; } }
         if (kind === "recording") { data.durationMin = +o.durationMin || 0; data.teacher = o.teacher || ""; if (has && (!it || it.status === "processing" || it.status === "failed")) data.status = "ready"; if (!it) { data.status = has ? "ready" : "processing"; data.published = false; } }
         if (kind === "announcement" && !it) data.published = true;
         if (!it && kind !== "class" && kind !== "recording" && kind !== "announcement") data.published = false;
@@ -564,6 +565,9 @@
     if (a === "fail") return upd({ status: "failed" }).then(done());
     if (a === "retry") return upd({ status: "processing" }).then(done());
     if (a === "cancel") return upd({ status: "cancelled" }).then(done());
+    if (a === "golive" && it.delivery === "offline") {   /* v404: offline class — sirf status badlo, koi link nahi */
+      return upd({ status: "live", mode: "offline", published: true, startedAt: FV().serverTimestamp() }).then(function (r) { nv("live_start", it); return r; }).then(done("✅ Class shuru"));
+    }
     if (a === "golive") {
       /* v217: YouTube Live link form; sirf video ID (ytId) save hoti hai. Kill-switch false ho to Phase 0 wala link-prompt. */
       if (CFG.youtubeLive === false) {
@@ -579,6 +583,7 @@
     if (a === "rejoin") return joinLive(it, "Teacher");
     if (a === "end") {
       if (!sure("Class khatam karein?")) return;
+      if (it.delivery === "offline") return upd({ status: "completed", endedAt: FV().serverTimestamp() }).then(done("Class khatam ✅"));   /* v404: offline me recording nahi banti */
       var has = (A.items[b] || []).some(function (x) { return x.kind === "recording" && x.classId === id; });
       var yid = it.ytId || ytId(it.liveUrl || "");   /* v217: YouTube Live ki recording = wahi video ID */
       return upd({ status: "completed", liveRoom: FV().delete(), liveUrl: FV().delete(), ytId: FV().delete(), endedAt: FV().serverTimestamp() }).then(function () {
@@ -794,7 +799,7 @@ function vTests(m) {
     else {
       var list = its.filter(function (i) { return tab === "note" ? i.kind === "note" : i.kind === tab; }).sort(function (a, c) { return (ms(c.scheduledAt) || ms(c.createdAt)) - (ms(a.scheduledAt) || ms(a.createdAt)); });
       body = '<div class="bm-list">' + (list.length ? list.map(function (i) { var ic = { class: "🔴", recording: "🎬", note: "📄", material: "📚", ppt: "📊", announcement: "📢" }[i.kind];
-        return '<div class="bm-item"><div class="ic">' + ic + '</div><div class="g"><b>' + esc(i.title) + '</b><small>' + esc([i.subject, i.chapter].filter(Boolean).join(" • ") || (i.cat || "")) + (i.kind === "class" ? " • " + fdate(i.scheduledAt) : "") + '</small>' + (i.kind === "announcement" ? '<small style="display:block;margin-top:4px;color:#334155">' + esc(i.desc) + '</small>' : "") + '</div>' +
+        return '<div class="bm-item"><div class="ic">' + ic + '</div><div class="g"><b>' + esc(i.title) + '</b><small>' + esc([i.subject, i.chapter].filter(Boolean).join(" • ") || (i.cat || "")) + (i.kind === "class" ? " • " + fdate(i.scheduledAt) + (i.delivery === "offline" ? " • 🏫 Offline" + (i.room ? " — " + esc(i.room) : "") : "") : "") + '</small>' + (i.kind === "announcement" ? '<small style="display:block;margin-top:4px;color:#334155">' + esc(i.desc) + '</small>' : "") + '</div>' +
           (i.kind === "class" ? (i.status === "live" && (i.liveRoom || i.liveUrl || i.ytId || i._lv) ? '<button class="go" style="background:#ef4444" data-live="' + i.id + '">Join</button>' : '<span class="bm-badge ' + (i.status === "completed" ? "" : "b") + '">' + (i.status === "completed" ? "Done" : i.status === "cancelled" ? "Cancelled" : "Upcoming") + '</span>') : hasFile(i) ? '<button class="go" data-v="' + i.id + '">' + (i.kind === "recording" ? "▶ Play" : "View") + '</button>' : "") + '</div>'; }).join("") : '<div class="bm-empty">Yahan abhi kuch publish nahi hua.</div>') + '</div>';
     }
     o.innerHTML = '<div class="bm-sh"><button data-back>←</button><b>' + esc(b.name) + '</b></div><div class="bm-tabs">' + tabsAll().map(function (t) { return '<button data-tab="' + t[0] + '"' + (t[0] === tab ? ' class="on"' : "") + '>' + t[1] + '</button>'; }).join("") + '</div>' + body;

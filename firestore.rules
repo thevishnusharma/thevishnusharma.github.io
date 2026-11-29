@@ -1189,10 +1189,13 @@ service cloud.firestore {
       }
 
       // ── v168: Teachers (profile + assignments) — sirf us institute ka admin ──
+      // v404 FIX: pehle "read, write" ek hi rule tha aur read par bhi request.resource padhta tha (read me wo hota hi nahi) -> Teachers list "permission denied".
       match /teachers/{tid} {
-        allow read, write: if isAdmin() && instituteId == adminInstituteId() &&
-          (request.method == 'delete' || (request.resource.data.instituteId == instituteId &&
-            request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100));
+        allow read: if isAdmin() && instituteId == adminInstituteId();
+        allow create, update: if isAdmin() && instituteId == adminInstituteId() &&
+          request.resource.data.instituteId == instituteId &&
+          request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100;
+        allow delete: if isAdmin() && instituteId == adminInstituteId();
       }
       match /auditLogs/{logId} {
         allow read: if isAdmin() && instituteId == adminInstituteId();
