@@ -51,7 +51,7 @@ service cloud.firestore {
       return request.auth != null &&
         (
           request.auth.token.get('snapRole', '') == 'owner' ||
-          request.auth.token.email == "thevishnusharmaapp@gmail.com"
+          (request.auth.token.email == "thevishnusharmaapp@gmail.com" && verifiedOwnerOk())
         );
     }
 
@@ -104,9 +104,10 @@ service cloud.firestore {
               "thevishnusharmaapp@gmail.com"
             ]
             && adminDocActive() != false
+            && verifiedAdminOk()
           )
           ||
-          adminDocActive() == true
+          (adminDocActive() == true && verifiedAdminOk())
         );
     }
 
@@ -308,6 +309,24 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // ── v403: naye security switches (config/privacy). DEFAULT OFF => purana behaviour, deploy se kuch nahi badalta.
+    //    ON karne ka tareeka: Owner app -> Security Center. Rollback: switch OFF (ya Firebase Console me field false) — rules dobara deploy nahi.
+    function privFlagOn(k) {
+      return exists(/databases/$(database)/documents/config/privacy) &&
+        get(/databases/$(database)/documents/config/privacy).data.get(k, false) == true;
+    }
+    // Owner/Admin ka email-wala raasta tabhi chale jab email VERIFIED ho (unverified account se pehle se-register karke admin banna band)
+    function verifiedOwnerOk() {
+      return !privFlagOn('requireVerifiedOwner') || request.auth.token.get('email_verified', false) == true;
+    }
+    function verifiedAdminOk() {
+      return !privFlagOn('requireVerifiedAdmin') || request.auth.token.get('email_verified', false) == true;
+    }
+    // Tests + answers: ON hone par sirf Owner / Admin / usi institute ka login-verified student padh sake (anonymous visitor aur doosre institute ke log nahi)
+    function testsLockdown() {
+      return privFlagOn('testsLockdown');
+    }
+
     // ══════════════════════════════════════════════════════════════
     // v168 — STRICT BATCH ACCESS (student identity server-side verify)
     // Pehle students anonymous-auth the, isliye rules "ye student kaun hai / is batch ka member hai?" verify nahi kar paate the.
@@ -396,7 +415,11 @@ service cloud.firestore {
       // dikhne zaroori hain taaki wo attempt kar sakein. Institute-wise
       // isolation sirf ADMIN ke apne management view (Tests list, Edit,
       // Delete) mein hai — write side par.
-      allow read: if isSignedIn();
+      // v403: Security Center me "Tests privacy" ON ho to read bhi institute tak seemit (default OFF = purana).
+      allow read: if isSignedIn() && (
+        !testsLockdown() || isOwner() || isAdmin() ||
+        (sessMobile() != null && resource.data.get('instituteId', null) != null && isInstStudent(resource.data.get('instituteId', null)))
+      );
 
       // Naya test — sirf apne institute ke instituteId ke saath ban
       // sakta hai (ya instituteId field hi na ho, purane app-version
@@ -426,7 +449,12 @@ service cloud.firestore {
       // permissions" ke saath fail ho raha tha aur test 0 questions par
       // atka reh jaata tha.
       match /qchunks/{chunkId} {
-        allow read: if isSignedIn();
+        allow read: if isSignedIn() && (
+          !testsLockdown() || isOwner() || isAdmin() ||
+          (sessMobile() != null && exists(/databases/$(database)/documents/tests/$(docId)) &&
+            get(/databases/$(database)/documents/tests/$(docId)).data.get('instituteId', null) != null &&
+            isInstStudent(get(/databases/$(database)/documents/tests/$(docId)).data.get('instituteId', null)))
+        );
         allow write: if isAdmin() && (
           !exists(/databases/$(database)/documents/tests/$(docId)) ||
           sameInstOf(/databases/$(database)/documents/tests/$(docId))

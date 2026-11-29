@@ -27,7 +27,7 @@
   /* ---------- sanitizer (DOM based, allow-list for rich text) ---------- */
   var RICH_TAGS = { B: 1, I: 1, U: 1, EM: 1, STRONG: 1, SUB: 1, SUP: 1, BR: 1, P: 1, UL: 1, OL: 1, LI: 1, SPAN: 1, DIV: 1, S: 1, SMALL: 1, TABLE: 1, THEAD: 1, TBODY: 1, TR: 1, TD: 1, TH: 1, IMG: 1, BLOCKQUOTE: 1, PRE: 1, CODE: 1, H1: 1, H2: 1, H3: 1, H4: 1 };
   var RICH_ATTRS = { class: 1, style: 1, src: 1, alt: 1, colspan: 1, rowspan: 1, width: 1, height: 1, title: 1 };
-  var CLICK_OK = { onclick: 1, ondblclick: 1, onchange: 1, oninput: 1, onsubmit: 1, onkeydown: 1, onkeyup: 1, onkeypress: 1, onblur: 1, onfocus: 1 };
+  var CLICK_OK = { onclick: 1, ondblclick: 1, onchange: 1, oninput: 1, onsubmit: 1, onkeydown: 1 };   /* v403: onfocus/onblur/onkeyup/onkeypress hataye — <input autofocus onfocus=...> bina click ke chal jata tha; repo me inka koi use nahi */
   var IMG_FALLBACK = /^\s*(this\.style\.display\s*=\s*['"]none['"]|this\.remove\(\)|this\.onerror\s*=\s*null\s*;?\s*this\.src\s*=\s*['"][^'"<>]*['"]|this\.src\s*=\s*['"][^'"<>]*['"])\s*;?\s*$/;
   var ORIG_INNER = root.Element ? Object.getOwnPropertyDescriptor(root.Element.prototype, "innerHTML") : null;
   var BAD_TAGS = /^(script|object|embed|base|meta|applet|frame|frameset)$/i;

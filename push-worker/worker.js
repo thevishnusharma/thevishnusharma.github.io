@@ -1370,7 +1370,7 @@ async function otpSettings(env) {
   otpCfgCache = { at: now, v, env }; return v;
 }
 async function sendOtpEmail(env, to, code, why) {
-  const subject = 'Aapka verification code: ' + code;
+  const subject = 'The Vishnu Sharma — verification code';   /* v403: code subject me nahi (lock screen par dikhta tha); body me hai */
   const text = 'The Vishnu Sharma — aapka ' + why + ' verification code ' + code + ' hai. Ye 10 minute tak chalega. Ye code kisi ko na batayein. Agar aapne ye nahi maanga, is email ko ignore karein.';
   if (env.BREVO_API_KEY && env.OTP_FROM) {
     const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },

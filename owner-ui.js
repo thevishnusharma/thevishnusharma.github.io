@@ -101,7 +101,10 @@
     ["secretsLockdown", "Secrets Worker-only", "Password/PIN hash ab client se kabhi nahi — sirf Worker. ⚠️ serverAuth ON ke BAAD"],
     ["profileLockdown", "Profile lock", "Student ka naam/mobile/photo sirf apna session/admin padh sake. ⚠️ serverAuth ON ke BAAD"],
     ["studentOtp", "Student email OTP", "Naye device / pehle login / password reset par email code (device 30 din yaad). Email service Worker me set ho tabhi chalta hai"],
-    ["adminOtp", "Admin & Owner email OTP", "Har admin/owner login par email code. Email service Worker me set ho tabhi chalta hai"]
+    ["adminOtp", "Admin & Owner email OTP", "Har admin/owner login par email code. Email service Worker me set ho tabhi chalta hai"],
+    ["testsLockdown", "Tests privacy", "Test aur answers sirf usi institute ke student/admin padh sake (bahari aur doosre institute ke nahi). ⚠️ ON karke ek student phone par test khulna check karein; na khule to OFF", false],
+    ["requireVerifiedOwner", "Owner: verified email", "Owner sirf verified email se. ⚠️ Pehle Owner Google se login karke check kare; lockout ho to Firebase Console me ye field false karein", false],
+    ["requireVerifiedAdmin", "Admin: verified email", "Admin ka email-wala raasta sirf verified email par. ⚠️ Pehle sab admins ki email verify karwayein, warna unka login band", false]
   ];
   window.ouiSecurity = function () {
     var db = ownerGetDb(), ref = db.collection("config").doc("privacy"), old = document.getElementById("oa-sec");

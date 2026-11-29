@@ -1,0 +1,7 @@
+GitHub repo se ye files DELETE karein (public repo + GitHub Pages par ye sab internet par dikhti hain):
+
+  sign-apk.bat        -> aapka Windows username (ksonu), folder paths, keystore alias aur debug passwords hain. Koi workflow ise use nahi karta.
+  DELETE_THESE.txt    -> andar ki list purani hai, aur file khud kuch kaam ki nahi.
+  own-live.js, read-meter.js, owner-reads.js  (DELETE_THESE.txt me pehle se likhi hain)
+
+Behtar: .gs (Apps Script) files, NOTES_*.md, AUDIT_RESULT.md, docs/ ko private repo me rakhein. GitHub Pages par sirf wahi files rakhein jo website ko chahiye.
