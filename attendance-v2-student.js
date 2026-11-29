@@ -211,7 +211,7 @@
   async function ensureLocation(st, force) {
     if (st.fine) return true;
     if (!force && !askGap("_ask_loc", 12)) return false;
-    var go = await ask("Campus me aate hi attendance reminder", "<p>Class ke samay jaise hi aap campus me pahunchenge, phone aapko <b>Welcome</b> notification dega aur tap karte hi attendance scanner khul jayega.</p><p>Iske liye agle screen par Location <b>Allow</b> karein. Aapki location kisi ko dikhayi nahi jati.</p>", "Aage badhein", "Abhi nahi");
+    var go = await ask("Campus me aate hi attendance reminder", "<p>Class ke samay jaise hi aap campus me pahunchenge, phone aapko <b>Welcome</b> notification dega aur tap karte hi attendance scanner khul jayega.</p><p>Iske liye Location <b>Allow</b> karein, aur baad me <b>“Allow all the time”</b> chunein taaki app band hone par bhi notification aaye. Aapki location kisi ko dikhayi nahi jati.</p>", "Aage badhein", "Abhi nahi");
     if (!go) return false;
     try { await nat("requestLocation"); } catch (x) {}
     var s2 = {}; try { s2 = await nat("status"); } catch (x) {}
@@ -244,7 +244,7 @@
       /* Har 2 min setup dohrane se geofence baar-baar re-register hota tha (ENTER dobara bajta tha). Ab sirf badlav par ya 6 ghante baad. */
       var sig = JSON.stringify([r.geo.lat, r.geo.lng, r.geo.radiusM, r.title, r.body, r.idle, wins.map(function (w) { return [w.sid, w.openMs, w.closeMs]; })]);
       var fresh = localStorage.getItem(GK + "_sig") === sig && localStorage.getItem(GK + "_on") && Date.now() - (+localStorage.getItem(GK + "_sigAt") || 0) < 6 * 3600000;
-      if (!fresh) { await nat("setup", { lat: r.geo.lat, lng: r.geo.lng, radiusM: r.geo.radiusM, title: r.title, body: r.body, idle: r.idle || "", windows: wins }); localStorage.setItem(GK + "_sig", sig); localStorage.setItem(GK + "_sigAt", String(Date.now())); }   /* bg permission ka intezar nahi */
+      if (!fresh) { await nat("setup", { lat: r.geo.lat, lng: r.geo.lng, radiusM: r.geo.radiusM, title: r.title, body: r.body, idle: r.idle || "", windows: r.windows || [] }); localStorage.setItem(GK + "_sig", sig); localStorage.setItem(GK + "_sigAt", String(Date.now())); }   /* bg permission ka intezar nahi */
       localStorage.setItem(GK + "_on", "1"); localStorage.setItem(GK + "_t", String(Date.now()));
       st = await nat("status"); await ensureNotif(st);
       st = await nat("status"); if (!st.bg) await askAlways(st, userTap);
@@ -323,7 +323,6 @@
       } catch (x) {}
     });
   }
-  setInterval(function () { Object.keys(WL.act).forEach(function (k) { if (!WL.done[k]) checkMine(k); }); }, 30000);
   function whenReady(fn, tries) { var s = sess(); if (s && s.instituteId) return fn(); if ((tries || 0) < 30) setTimeout(function () { whenReady(fn, (tries || 0) + 1); }, 1000); }
   (function boot() {
     var tries = 0; (function go() {
@@ -332,7 +331,7 @@
       try { C.nativeCallback("AttGeofence", "addListener", { eventName: "attendanceTap" }, function () { whenReady(startGate); }); } catch (x) {}
       setTimeout(function () { nat("consumeLaunch").then(function (r) { if (r && r.tap) whenReady(startGate); }).catch(function () {}); }, 2500);
       setTimeout(function () { geoSync(true); }, 6000);   /* app khulte hi har baar taza schedule + geofence dobara */
-      setTimeout(watchLive, 7000); setInterval(watchLive, 2 * 60000);
+      setTimeout(watchLive, 7000); setInterval(watchLive, 2 * 60000); setInterval(function () { Object.keys(WL.act).forEach(function (k) { if (!WL.done[k]) checkMine(k); }); }, 30000);
       setInterval(function () { if (!document.hidden) geoSync(false); }, 2 * 60000);
       document.addEventListener("visibilitychange", function () { if (!document.hidden) geoSync(false); });
     })();
