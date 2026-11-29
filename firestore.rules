@@ -353,14 +353,26 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/institutes/$(instituteId)/batchSettings/security) &&
         get(/databases/$(database)/documents/institutes/$(instituteId)/batchSettings/security).data.get('strict', false) == true;
     }
+    // v404: sessMobile() ek hi baar (let) — pehle har jagah 2-3 baar bulaya jaata tha, jisse har baar 2 extra exists()/get() lagte the
+    //       aur Firestore ki 10 document-access limit paar ho jaati thi (unenrolled student ka batch header deny ho raha tha).
     function isBatchMember(instituteId, batchId) {
-      return sessMobile() != null &&
-        exists(/databases/$(database)/documents/institutes/$(instituteId)/batches/$(batchId)/members/$(sessMobile()));
+      let m = sessMobile();
+      return m != null &&
+        exists(/databases/$(database)/documents/institutes/$(instituteId)/batches/$(batchId)/members/$(m));
     }
     function isInstStudent(instituteId) {
-      return sessMobile() != null &&
-        exists(/databases/$(database)/documents/students/$(sessMobile())) &&
-        get(/databases/$(database)/documents/students/$(sessMobile())).data.instituteId == instituteId;
+      let m = sessMobile();
+      return m != null &&
+        exists(/databases/$(database)/documents/students/$(m)) &&
+        get(/databases/$(database)/documents/students/$(m)).data.instituteId == instituteId;
+    }
+    // v404: batch header ke liye — member YA usi institute ka student; session sirf ek baar padhta hai (kam access calls).
+    function canSeeBatchHeader(instituteId, batchId) {
+      let m = sessMobile();
+      return m != null && (
+        exists(/databases/$(database)/documents/institutes/$(instituteId)/batches/$(batchId)/members/$(m)) ||
+        (exists(/databases/$(database)/documents/students/$(m)) &&
+          get(/databases/$(database)/documents/students/$(m)).data.instituteId == instituteId));
     }
 
     // ── Public/shared content: question bank & tests ─────────────
@@ -969,7 +981,7 @@ service cloud.firestore {
         allow read: if isSignedIn() && (
           (isAdmin() && instituteId == adminInstituteId()) ||
           (resource.data.published == true &&
-            (!instStrict(instituteId) || isBatchMember(instituteId, batchId) || isInstStudent(instituteId))));
+            (!instStrict(instituteId) || canSeeBatchHeader(instituteId, batchId))));
         allow create: if isAdmin() && instituteId == adminInstituteId() &&
           request.resource.data.instituteId == instituteId &&
           request.resource.data.name is string && request.resource.data.name.size() <= 120;
