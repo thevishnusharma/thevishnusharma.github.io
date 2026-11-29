@@ -111,6 +111,10 @@
   }
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function refreshBell() { try { document.dispatchEvent(new Event("visibilitychange")); } catch (e) {} }   // student ki bell list server se turant refresh
+  function openAttGate(k) {   /* v404: attendance push tap -> app ke andar gate flow (location prefetch + QR). App abhi load ho rahi ho to thoda ruk kar dobara */
+    if (window.SnapAttV2Student && window.SnapAttV2Student.startGate) return window.SnapAttV2Student.startGate();
+    if (k < 40) setTimeout(function () { openAttGate(k + 1); }, 500);
+  }
   function route(d) {
     d = d || {};
     try {
@@ -120,7 +124,7 @@
         return;
       }
       if (d.type === "ai_call") { if (window.SnapAICall && window.SnapAICall.openIncoming) window.SnapAICall.openIncoming(d); return; }
-      if (d.type === "attendance" && d.auto === "1" && window.SnapAttV2Student && window.SnapAttV2Student.startGate) { window.SnapAttV2Student.startGate(); return; }   /* auto attendance push: seedha gate QR scanner */
+      if (d.type === "attendance" && d.auto === "1") { openAttGate(0); return; }   /* auto attendance push: seedha gate QR scanner */
       if (typeof getStudentSession === "function" && getStudentSession() && typeof window.snShowPage === "function") { refreshBell(); window.snShowPage("notifs", "home"); }
     } catch (e) {}
   }

@@ -2389,7 +2389,7 @@ async function attOpPending(request, env, body) {
    v401 — AUTO ATTENDANCE + GATE QR
      Admin  : /attendance/gate   (gate QR token + "naya QR banao")
      Student: /attendance/scan   (gate QR scan -> aaj ki khuli class(on) me attendance)
-              /attendance/geo    (campus location + aane wali class windows — phone ke geofence ke liye)
+              /attendance/geo    (v404: band — purane APK ko sirf autoMode:false deta hai)
      Cron   : attAutoTick        (class window ke baad session band + final submit, apne aap)
    Class window = [class shuru - preMin , class shuru + postMin]. Shuru hone tak = Present, uske baad Late, window ke baad band.
    Window ka hisaab har scan par server ke samay se hota hai — cron late chale tab bhi koi galat attendance nahi lagti.
@@ -2409,16 +2409,41 @@ async function attGateCheck(env, inst, cfg, token) {
   return diff === 0;
 }
 
-/* class items (batches/{b}/items, kind=class) jinki shuruaat [fromMs, toMs] me hai */
+/* class items (batches/{b}/items, kind=class) jinki shuruaat [fromMs, toMs] me hai  +  v404: Timetable (hafte ki fixed timing, offline classes) se bhi */
 async function attClassesBetween(env, inst, b, fromMs, toMs, limit) {
   const f = (op, ms) => ({ fieldFilter: { field: { fieldPath: 'scheduledAt' }, op, value: { timestampValue: new Date(ms).toISOString() } } });
   const r = await attFetch(env, '/' + attBase(inst, b) + ':runQuery', { structuredQuery: { from: [{ collectionId: 'items' }], limit: limit || 40, where: { compositeFilter: { op: 'AND', filters: [f('GREATER_THAN_OR_EQUAL', fromMs), f('LESS_THAN_OR_EQUAL', toMs)] } } } });
   if (!r.ok) throw new HttpErr(502, 'Class schedule padh nahi paaye (' + r.status + ')');
   const rows = await r.json();
-  return rows.filter((x) => x.document).map((x) => {
+  const items = rows.filter((x) => x.document).map((x) => {
     const nm = x.document.name, o = aiCallUnwrap(x.document.fields || {});
     return { ...o, id: decodeURIComponent(nm.slice(nm.lastIndexOf('/') + 1)), startMs: Date.parse(o.scheduledAt) };
   }).filter((i) => i.kind === 'class' && i.status !== 'cancelled' && Number.isFinite(i.startMs));
+  let tt = [];
+  try { tt = await attTimetableClasses(env, inst, b, fromMs, toMs); } catch (e) { console.log('att timetable read fail', inst, b, e && e.message); }
+  /* Live class item aur timetable slot ek hi samay ki ho to sirf live class item gino (double attendance nahi) */
+  return items.concat(tt.filter((t) => !items.some((i) => Math.abs(i.startMs - t.startMs) < 20 * 60000)));
+}
+
+/* v404: institutes/{inst}/timetable/{batchId}.slots = [{id, day(1=Somvar..7=Ravivar), start 'HH:MM', end, subject, teacher, mode, room}] -> [fromMs,toMs] ke beech ki asli classes (IST) */
+async function attTimetableClasses(env, inst, b, fromMs, toMs) {
+  const doc = await attGet(env, attBase(inst) + '/timetable/' + encodeURIComponent(b));
+  const slots = doc && Array.isArray(doc.slots) ? doc.slots : [];
+  if (!slots.length) return [];
+  const DAY = 86400000, IST = 19800000, d0 = Math.floor((fromMs + IST) / DAY), d1 = Math.floor((toMs + IST) / DAY), out = [];
+  for (let dn = d0; dn <= d1 && dn - d0 <= 8; dn++) {
+    const wd = new Date(dn * DAY).getUTCDay() || 7;
+    for (const s of slots) {
+      if (!s || Number(s.day) !== wd) continue;
+      const m = /^(\d{1,2}):(\d{2})$/.exec(String(s.start || '')), me = /^(\d{1,2}):(\d{2})$/.exec(String(s.end || ''));
+      if (!m) continue;
+      const startMs = dn * DAY - IST + (Number(m[1]) * 60 + Number(m[2])) * 60000;
+      if (startMs < fromMs || startMs > toMs) continue;
+      const dur = me ? Math.max(15, (Number(me[1]) * 60 + Number(me[2])) - (Number(m[1]) * 60 + Number(m[2]))) : 60;
+      out.push({ id: 'tt_' + String(s.id || 's') + '_' + dn, kind: 'class', status: 'upcoming', title: s.subject || 'Class', subject: s.subject || '', teacher: s.teacher || '', durationMin: dur, scheduledAt: new Date(startMs).toISOString(), startMs, delivery: s.mode === 'online' ? 'online' : 'offline', room: s.room || '' });
+    }
+  }
+  return out;
 }
 
 /* class ke liye apne aap session banao (agar abhi tak nahi bana). Doosra student pehle bana de to 409 ko chhod dete hain. */
@@ -2515,27 +2540,11 @@ async function attOpScan(request, env, body) {
   return { ok: true, results, markedMs: nowMs, distanceM: g.dist, accuracy: g.acc, reason: g.reason, message: g.reason ? ATT_REASONS[g.reason] : '', retry: !!(g.reason && cfg.retry), student: { name: st.name } };
 }
 
+/* v404: campus-entry geofence / "Allow all the time" system HATA diya. Purane APK jab ye endpoint bulate hain to autoMode:false milta hai
+   aur wo apna purana geofence khud clear kar dete hain. Ab sirf class-start se pehle ka push (attOpenPush) chalta hai. */
 async function attOpGeo(request, env, body) {
-  const st = await attStudent(request, env), inst = st.instituteId;
-  attRate('attgeo:' + inst + ':' + st.mobile, 20, 60000);
-  const cfg = await attSettings(env, inst);
-  if (!cfg.autoMode) return { ok: true, autoMode: false };
-  const hasGeo = !(cfg.lat === 0 && cfg.lng === 0), nowMs = Date.now(), mine = await attMyBatches(env, inst, st, body.batchIds);
-  const windows = [];
-  for (const b of mine) {
-    for (const it of await attClassesBetween(env, inst, b, nowMs - cfg.postMin * 60000, nowMs + 3 * 86400000, 40)) {
-      const w = attWinOf(cfg, it.startMs);
-      windows.push({ b, sid: attSid(it.id), title: attStr(it.title || 'Class', 60), subject: attStr(it.subject || '', 40), openMs: w.openMs, startMs: it.startMs, closeMs: w.closeMs });
-    }
-  }
-  windows.sort((x, y) => x.openMs - y.openMs);
-  const inf = (await attGet(env, 'institutes/' + encodeURIComponent(inst))) || {}, nm = attStr(inf.name || '', 60) || 'Institute';
-  return {
-    ok: true, autoMode: true, welcome: cfg.welcome !== false, geo: hasGeo ? { lat: cfg.lat, lng: cfg.lng, radiusM: cfg.radiusM } : null, preMin: cfg.preMin, postMin: cfg.postMin,
-    title: nm + ' me aapka swagat hai', body: cfg.welcomeText || 'Aapki "{class}" class ka attendance khul gaya hai. Yahin tap karke gate ka QR scan karein aur attendance lagayein.',
-    idle: 'Aapka swagat hai! Class ke attendance time par yahin notification aayegi — tap karke gate ka QR scan karein.',
-    instName: nm, windows: windows.slice(0, 60), now: nowMs
-  };
+  await attStudent(request, env);
+  return { ok: true, autoMode: false, welcome: false };
 }
 
 /* v402: attendance window khulte hi batch ke students ko push (app band ho tab bhi). Duplicate roke: notification doc id = attopen_<class>_<batch> */
@@ -2545,7 +2554,7 @@ async function attOpenPush(env, inst, b, it) {
     const base = 'https://firestore.googleapis.com/v1/projects/' + projectId + '/databases/(default)/documents';
     const nid = 'attopen_' + attSid(it.id) + '_' + attSid(b), sid = attSid(it.id);
     const title = '📍 Attendance shuru ho gayi';
-    const body = (it.title || 'Class') + (it.subject ? ' (' + it.subject + ')' : '') + ' ka attendance abhi khula hai. App kholkar attendance laga lein.';
+    const body = (it.title || 'Class') + (it.subject ? ' (' + it.subject + ')' : '') + ' ka attendance abhi khula hai. Tap karke QR scan karein aur attendance lagayein.';
     const now = new Date().toISOString();
     const fields = { type: { stringValue: 'attendance' }, title: { stringValue: title }, body: { stringValue: body.slice(0, 300) }, batchId: { stringValue: b }, sessionId: { stringValue: sid },
       createdAt: { timestampValue: now }, createdBy: { stringValue: 'system' }, pushedAt: { timestampValue: now } };
@@ -2560,7 +2569,7 @@ async function attOpenPush(env, inst, b, it) {
 async function attAutoTick(env, attOnly) {
   const now = Date.now(), hh = Number(attIstHM(now).slice(0, 2));
   if (hh < 5 || hh >= 23) return { skipped: 'raat' };
-  const maxBatches = attOnly ? 14 : 4, maxFinals = attOnly ? 5 : 1, out = { sessions: 0, finalized: 0 };
+  const maxBatches = attOnly ? 10 : 4, maxFinals = attOnly ? 5 : 1, out = { sessions: 0, finalized: 0 };
   let nb = 0, nf = 0;
   const insts = await attQuery(env, '', 'attAutoInst', 'on', true, 25);
   for (const row of insts) {

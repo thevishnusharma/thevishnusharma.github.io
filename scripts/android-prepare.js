@@ -1,8 +1,8 @@
 // `cap add android` ke baad: permissions, app icon, version. (android/ folder har build par naya banta hai)
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), A = path.join(ROOT, 'android', 'app');
-// v401: campus geofence (Welcome notification) — Owner app me nahi; ATT_GEOFENCE=0 se band
-const ATT_GEO = process.env.ATT_GEOFENCE !== '0' && !/\.owner$/i.test(process.env.APP_ID || '');
+// v404: campus geofence / "Allow all the time" HATA diya — ab default band (sirf ATT_GEOFENCE=1 dene par chalega, rakhna nahi hai)
+const ATT_GEO = process.env.ATT_GEOFENCE === '1' && !/\.owner$/i.test(process.env.APP_ID || '');
 if (!fs.existsSync(A)) { console.error('android/ nahi mila — pehle `npx cap add android` chalayein'); process.exit(1); }
 
 // 1) Manifest: camera (OMR scan) + mic permission (sirf AI Call me user voice input dabaye tab); hardware optional

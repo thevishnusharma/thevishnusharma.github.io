@@ -1,4 +1,4 @@
-// v401 — Student side: Gate QR flow + welcome-notification (geofence) bridge. jsdom. Run: node tests/unit/test_att_gate_student_v401.js
+// v401 — Student side: Gate QR flow (geofence/welcome hata diya v404). jsdom. Run: node tests/unit/test_att_gate_student_v401.js
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const { JSDOM } = require('jsdom');
 const SRC = fs.readFileSync(path.join(__dirname, '..', '..', 'attendance-v2-student.js'), 'utf8');
@@ -83,33 +83,15 @@ const txt = (d) => (d.querySelector('.av2-flow') || { textContent: '' }).textCon
   }
   ok('Gate scan card shown only when Auto mode is ON');
 
-  // 6) geofence bridge (Android app only)
-  const win = [{ b: 'b1', sid: 'c1', title: 'Maths', openMs: 1, startMs: 2, closeMs: 3 }];
-  const geoResp = { ok: true, autoMode: true, welcome: true, geo: { lat: 25.5941, lng: 85.1376, radiusM: 150 }, title: 'Vishnu Classes me aapka swagat hai', body: 'Aapki "{class}" class ka attendance khul gaya', windows: win };
-  t = boot({ handlers: { geo: () => geoResp }, native: { status: () => ({ fine: true, bg: true }), consumeLaunch: () => ({ tap: false }) } });
-  await sleep(100); await t.w.SnapAttV2Student.geoSync(true);
-  const setup = t.nativeCalls.find((x) => x.method === 'setup'); assert.ok(setup, 'setup called');
-  assert.strictEqual(setup.o.lat, 25.5941); assert.strictEqual(setup.o.radiusM, 150); assert.deepStrictEqual(setup.o.windows, win); assert.ok(/swagat/.test(setup.o.title)); ok('geofence setup gets campus + class windows + welcome text');
-  assert.deepStrictEqual(t.calls.find((c) => c.op === 'geo').body.batchIds, ['b1', 'b2']); ok('geo request carries the student batches');
+  // 6) v404: geofence / "Allow all the time" / welcome system HATA — app khulne par koi native geofence ya location-permission popup nahi
+  t = boot({ handlers: { geo: () => ({ ok: true, autoMode: true, welcome: true, geo: { lat: 25.5, lng: 85.1, radiusM: 150 }, windows: [] }) }, native: { status: () => ({ fine: false, bg: false }) } });
+  await sleep(7500);
+  assert.ok(!t.calls.some((c) => c.op === 'geo')); assert.ok(!t.nativeCalls.some((x) => x.plugin === 'AttGeofence')); assert.ok(!t.doc.querySelector('.av2-modal')); assert.strictEqual(typeof t.w.SnapAttV2Student.geoSync, 'undefined'); ok('no geofence setup, no background-location prompt, no geo API call');
 
-  t = boot({ handlers: { geo: () => ({ ok: true, autoMode: false }) }, native: { status: () => ({ fine: true, bg: true }) } });
-  await sleep(100); await t.w.SnapAttV2Student.geoSync(true);
-  assert.ok(t.nativeCalls.some((x) => x.method === 'clear') && !t.nativeCalls.some((x) => x.method === 'setup')); ok('auto mode off -> geofence removed from the phone');
-
-  t = boot({ handlers: { geo: () => geoResp }, native: { status: () => ({ fine: false, bg: false }) } });
-  await sleep(100); t.w.SnapAttV2Student.geoSync(true); await sleep(200);
-  assert.ok(t.doc.querySelector('.av2-modal') && /Allow all the time/.test(t.doc.body.textContent)); assert.ok(!t.nativeCalls.some((x) => x.method === 'setup')); ok('no permission: friendly explainer first, nothing registered yet');
-  t.doc.querySelector('[data-n]').click(); await sleep(50);
-  await sleep(50); await t.w.SnapAttV2Student.geoSync(true); assert.ok(!t.doc.querySelector('.av2-modal')); ok('"Abhi nahi" -> not nagged again for 7 days');
-
-  // 7) notification tap (warm + cold start) opens the scanner
-  t = boot({ handlers: { config: () => ({ ok: true, config: { gateGeo: true } }) }, native: { status: () => ({ fine: true, bg: true }), consumeLaunch: () => ({ tap: true }) } });
-  await sleep(3800);
-  assert.ok(t.doc.querySelector('.av2-flow')); ok('cold start from notification tap -> scanner opens');
-  t = boot({ handlers: { config: () => ({ ok: true, config: { gateGeo: true } }) }, native: { status: () => ({ fine: true, bg: true }), consumeLaunch: () => ({ tap: false }) } });
-  await sleep(3000); assert.ok(!t.doc.querySelector('.av2-flow'));
-  t.w.Capacitor.nativeCallback; // listener registered
-  assert.ok(t.nativeCalls.some((x) => x.cb && x.o.eventName === 'attendanceTap')); ok('warm tap listener registered');
+  // 7) push tap (native-push.js startGate bulata hai): scanner kholta hai (location prefetch + QR)
+  t = boot({ handlers: { config: () => ({ ok: true, config: { gateGeo: true } }) }, native: { status: () => ({ fine: true, bg: true }) } });
+  await sleep(300); t.w.SnapAttV2Student.startGate(); await sleep(800);
+  assert.ok(t.doc.querySelector('.av2-flow')); ok('push tap -> startGate() opens the attendance flow inside the app');
 
   // 8) plain browser (no Capacitor): bridge stays silent
   t = boot({ handlers: {} }); await sleep(300); assert.strictEqual(t.nativeCalls.length, 0); ok('browser/website: no native calls at all');

@@ -141,11 +141,10 @@ global.fetch = async (url, init = {}) => {
   await rej(W.attOpScan(other, ENV, { token: g1.token, batchIds: ['bx'], ...good() }), 'qr_invalid', 'other institute token');
   ok('QR of institute 1 does NOT work for institute 2 student');
 
-  // 6) geo endpoint (phone geofence data)
+  // 6) v404: campus geofence / welcome system hata diya -> geo endpoint ab sirf "autoMode:false" deta hai (purane APK apna geofence clear kar lete hain)
   NOW = START - min(30);
   const geo = await W.attOpGeo(stu('9000000001'), ENV, { batchIds: [B, 'not-mine'] });
-  assert.ok(geo.autoMode && geo.geo.radiusM === 150 && geo.windows.length === 1); assert.strictEqual(geo.windows[0].openMs, START - min(10)); assert.strictEqual(geo.windows[0].closeMs, START + min(10));
-  assert.ok(/Vishnu Classes/.test(geo.title) && /\{class\}/.test(geo.body)); ok('geo: campus + class window + welcome text');
+  assert.strictEqual(geo.autoMode, false); assert.ok(!geo.geo && !geo.windows && !geo.title); ok('geo endpoint disabled: no campus/location/windows handed out');
 
   // 7) cron: only after close, finalizes once, marks absent, idempotent
   NOW = START + min(5);
@@ -174,7 +173,18 @@ global.fetch = async (url, init = {}) => {
   const pm = fcmSent[0]; assert.ok(/bat_/.test(pm.topic) && pm.data.type === 'attendance' && pm.data.auto === '1' && /Chemistry/.test(pm.notification.body));
   assert.ok(store.has(`institutes/${I}/notifications/attopen_c4_${B}`)); ok('window open: push sent to batch topic + bell notification saved');
   t = await W.attAutoTick(ENV, true); assert.strictEqual(fcmSent.length, 1); ok('next cron run: no duplicate push');
-  const geo2 = await W.attOpGeo(stu('9000000001'), ENV, { batchIds: [B] }); assert.ok(/swagat/i.test(geo2.idle)); ok('geo: idle welcome text for campus entry outside class window');
+
+  // 8c) v404: Timetable (hafte ki fixed timing, offline class) se bhi window khulte hi push
+  const T0 = START + min(360), hm = (ms) => { const d = new Date(ms + 19800000); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+  seed(`institutes/${I}/timetable/${B}`, { slots: [{ id: 'sx', day: new Date(T0 + 19800000).getUTCDay() || 7, start: hm(T0), end: hm(T0 + min(60)), subject: 'Biology', teacher: 'Rohit', mode: 'offline', room: 'Room 2' }] });
+  NOW = T0 - min(15); fcmSent.length = 0;
+  t = await W.attAutoTick(ENV, true); assert.strictEqual(fcmSent.length, 0); ok('timetable class: before window -> no push');
+  NOW = T0 - min(5);
+  t = await W.attAutoTick(ENV, true); assert.strictEqual(fcmSent.length, 1); assert.ok(fcmSent[0].data.type === 'attendance' && /Biology/.test(fcmSent[0].notification.body)); ok('timetable (offline) class: window open -> push to batch');
+  t = await W.attAutoTick(ENV, true); assert.strictEqual(fcmSent.length, 1); ok('timetable class: push only once');
+  seed(`institutes/${I}/batches/${B}/items/c5`, { kind: 'class', title: 'Biology live', subject: 'Biology', scheduledAt: new Date(T0 + min(1)), durationMin: 60, status: 'upcoming' });
+  NOW = T0 - min(4); fcmSent.length = 0;
+  t = await W.attAutoTick(ENV, true); assert.ok(fcmSent.length <= 1); ok('live class + same-time timetable slot are counted once');
 
   // 9) night: cron sleeps (05:00-23:00 IST only)
   NOW = Date.UTC(2026, 11, 1, 20, 0); assert.ok((await W.attAutoTick(ENV, true)).skipped); ok('cron skips night hours');

@@ -30,8 +30,7 @@
   EXT.studentTabs.attendance = { label: OLD.label || "Attendance", st: OLD.st, render: function (b, box, c) {
     if (box.classList && box.classList.contains("av2-hist")) return OLD.render(b, box, c);          /* purani history khud ko dobara render karti hai */
     unsub();
-    box.innerHTML = '<div class="av2-s"><div id="av2-wc"></div><div id="av2-gc"></div><div id="av2-sl"></div><div class="av2-hist"></div></div>';
-    welcomeCard($("#av2-wc", box));
+    box.innerHTML = '<div class="av2-s"><div id="av2-gc"></div><div id="av2-sl"></div><div class="av2-hist"></div></div>';
     gateCard($("#av2-gc", box));
     OLD.st = EXT.studentTabs.attendance.st;
     var hist = $(".av2-hist", box), live = $("#av2-sl", box); OLD.render(b, hist, c); EXT.studentTabs.attendance.st = OLD.st;
@@ -166,7 +165,7 @@
   }
   function renderGate(g) {
     var F = W.flow; if (!F) return; var rs = g.results || [], okr = rs.filter(function (x) { return x.status === "present" || x.status === "late"; }), pen = rs.filter(function (x) { return x.status === "pending"; });
-    var done = okr.map(function (x) { return x.sessionId; }); if (done.length) geoDone(done); done.forEach(function (k) { WL.done[k] = 1; }); try { barRender(); } catch (x) {}
+    var done = okr.map(function (x) { return x.sessionId; }); done.forEach(function (k) { WL.done[k] = 1; }); try { barRender(); } catch (x) {}
     function row(x) { var late = x.status === "late"; return '<div class="av2-kv" style="text-align:left"><div><b>' + e(x.title) + "</b><small>" + e(x.subject || "") + '</small></div><span class="av2-pill ' + (late ? "l" : "p") + '">' + (late ? "Late" : "Present") + "</span></div>"; }
     if (okr.length) {
       var fresh = okr.filter(function (x) { return !x.already; }), late = okr.some(function (x) { return x.status === "late" && !x.already; });
@@ -176,105 +175,14 @@
     frame(3, "Band", '<div class="av2-ic y">⏹</div><h3>Attendance band ho chuki hai</h3><p>Is class ka attendance ab final ho gaya hai. Zaroorat ho to teacher se manual attendance lagwayein.</p><button class="av2-b" data-d>Theek hai</button>'); $("[data-d]", W.flow.o).onclick = closeFlow;
   }
 
-  /* ---------- Welcome notification (sirf Android app): campus me aate hi phone khud notification dikhata hai ---------- */
-  var GK = "snap_attgeo_v1";
+  /* v404: campus-entry geofence / "Allow all the time" / Welcome notification HATA diya.
+     Ab sirf: class-start se pehle server ka push -> tap -> yahin gate flow (location prefetch -> QR scan). */
   function capObj() {
     var w = []; try { if (window.top) w.push(window.top); } catch (x) {} try { if (window.parent && window.parent !== window.top) w.push(window.parent); } catch (x) {} w.push(window);
     for (var i = 0; i < w.length; i++) { try { var c = w[i].Capacitor; if (c && typeof c.nativePromise === "function") return c; } catch (x) {} }
     return null;
   }
-  function nat(method, opts) { var C = capObj(); return C ? C.nativePromise("AttGeofence", method, opts || {}) : Promise.reject(new Error("no plugin")); }
   function sess() { try { return typeof getStudentSession === "function" ? getStudentSession() : null; } catch (x) { return null; } }
-  function geoDone(sids) { if (capObj()) nat("markDone", { sids: sids }).catch(function () {}); }
-  function ask(title, html, yes, no) {
-    return new Promise(function (res) {
-      var o = document.createElement("div"); o.className = "av2-modal"; o.innerHTML = '<div class="av2-sheet"><h3>' + e(title) + "</h3>" + html + '<div class="av2-acts"><button class="av2-b ghost" data-n>' + e(no) + '</button><button class="av2-b" data-y>' + e(yes) + "</button></div></div>"; document.body.appendChild(o);
-      function end(v) { o.remove(); res(v); }
-      o.querySelector("[data-n]").onclick = function () { end(false); }; o.querySelector("[data-y]").onclick = function () { end(true); };
-    });
-  }
-  /* ===== v2 FIX: permission + diagnostics + in-app alert =====
-     Pehle: Location "Hamesha allow" na milne par geofence setup hi nahi hota tha (welcome kabhi nahi aata), aur
-     notification permission kabhi check nahi hoti thi. Ab: Location milte hi geofence set hota hai, baaki permissions
-     alag se maangi jati hain, aur Attendance tab me saaf dikhta hai ki kya kam hai. */
-  var DK = "snap_attgeo_diag";
-  function diag(o) { try { var d = JSON.parse(localStorage.getItem(DK) || "{}"); for (var k in o) d[k] = o[k]; d.at = Date.now(); localStorage.setItem(DK, JSON.stringify(d)); window.dispatchEvent(new Event("snap-attgeo-diag")); } catch (x) {} }
-  function withT(p, ms) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error("server ne jawab nahi diya")); }, ms); })]); }
-  function askGap(key, hrs) { var last = +localStorage.getItem(GK + key) || 0; if (Date.now() - last < hrs * 3600000) return false; localStorage.setItem(GK + key, String(Date.now())); return true; }
-  async function ensureNotif(st) {
-    if (st && st.notif !== false) return true;
-    var C = capObj(); if (!C) return false;
-    try { var p = await C.nativePromise("FirebaseMessaging", "checkPermissions", {}); if (p.receive !== "granted") await C.nativePromise("FirebaseMessaging", "requestPermissions", {}); } catch (x) {}
-    var s2 = {}; try { s2 = await nat("status"); } catch (x) {}
-    return s2.notif !== false;
-  }
-  async function ensureLocation(st, force) {
-    if (st.fine) return true;
-    if (!force && !askGap("_ask_loc", 12)) return false;
-    var go = await ask("Campus me aate hi attendance reminder", "<p>Class ke samay jaise hi aap campus me pahunchenge, phone aapko <b>Welcome</b> notification dega aur tap karte hi attendance scanner khul jayega.</p><p>Iske liye Location <b>Allow</b> karein, aur baad me <b>“Allow all the time”</b> chunein taaki app band hone par bhi notification aaye. Aapki location kisi ko dikhayi nahi jati.</p>", "Aage badhein", "Abhi nahi");
-    if (!go) return false;
-    try { await nat("requestLocation"); } catch (x) {}
-    var s2 = {}; try { s2 = await nat("status"); } catch (x) {}
-    return !!s2.fine;
-  }
-  async function askAlways(st, force) {
-    if (st.bg) return true;
-    if (!force && !askGap("_ask_bg", 24)) return false;
-    var go = await ask("Ek zaroori setting", "<p>App band hone par bhi Welcome notification aaye, iske liye Location ko <b>“Hamesha allow karein” (Allow all the time)</b> chunein.</p>", "Settings kholein", "Baad me");
-    if (!go) return false;
-    try { await nat("requestBackground"); } catch (x) {}
-    var s2 = {}; try { s2 = await nat("status"); } catch (x) {}
-    if (!s2.bg) { try { await nat("openSettings"); } catch (x) {} }
-    return !!s2.bg;
-  }
-  var gBusy = false;
-  async function geoSync(force, userTap) {
-    if (gBusy || !capObj()) return; var s = sess();
-    if (!s || !s.instituteId) { if (localStorage.getItem(GK + "_on")) { try { await nat("clear"); } catch (x) {} localStorage.removeItem(GK + "_on"); } return; }
-    if (!force && Date.now() - (+localStorage.getItem(GK + "_t") || 0) < 2 * 60000) return;   /* naya schedule jaldi mile */
-    var ids = mineIds(); if (!ids.length) { diag({ err: "Aap kisi batch me nahi hain" }); return; }
-    gBusy = true;
-    try {
-      var r = await withT(api("geo", { batchIds: ids }), 25000);
-      var wins = (r.windows || []).filter(function (w) { return w && (+w.closeMs || 0) > Date.now(); });
-      diag({ api: true, autoMode: !!r.autoMode, geo: !!(r.geo && (+r.geo.lat || +r.geo.lng)), welcome: r.welcome !== false, wins: wins.length, err: "" });
-      if (!r.autoMode || !r.geo || r.welcome === false) { await nat("clear"); localStorage.removeItem(GK + "_on"); localStorage.setItem(GK + "_t", String(Date.now())); return; }
-      var st = await nat("status");
-      if (!(await ensureLocation(st, userTap))) { diag({ fine: false }); return; }
-      /* Har 2 min setup dohrane se geofence baar-baar re-register hota tha (ENTER dobara bajta tha). Ab sirf badlav par ya 6 ghante baad. */
-      var sig = JSON.stringify([r.geo.lat, r.geo.lng, r.geo.radiusM, r.title, r.body, r.idle, wins.map(function (w) { return [w.sid, w.openMs, w.closeMs]; })]);
-      var fresh = localStorage.getItem(GK + "_sig") === sig && localStorage.getItem(GK + "_on") && Date.now() - (+localStorage.getItem(GK + "_sigAt") || 0) < 6 * 3600000;
-      if (!fresh) { await nat("setup", { lat: r.geo.lat, lng: r.geo.lng, radiusM: r.geo.radiusM, title: r.title, body: r.body, idle: r.idle || "", windows: r.windows || [] }); localStorage.setItem(GK + "_sig", sig); localStorage.setItem(GK + "_sigAt", String(Date.now())); }   /* bg permission ka intezar nahi */
-      localStorage.setItem(GK + "_on", "1"); localStorage.setItem(GK + "_t", String(Date.now()));
-      st = await nat("status"); await ensureNotif(st);
-      st = await nat("status"); if (!st.bg) await askAlways(st, userTap);
-      st = await nat("status");
-      diag({ fine: !!st.fine, bg: !!st.bg, notif: st.notif !== false, reg: !!st.registered });
-    } catch (x) { console.warn("[attgeo]", x && x.message); diag({ api: false, err: String((x && x.message) || x).slice(0, 140) }); }
-    finally { gBusy = false; }
-  }
-  /* Attendance tab me status card: kya kam hai, ek tap me theek karo */
-  async function welcomeCard(host) {
-    if (!host || !capObj()) return;
-    var st = {}; try { st = await nat("status"); } catch (x) { return; }
-    var d = {}; try { d = JSON.parse(localStorage.getItem(DK) || "{}"); } catch (x) {}
-    var bad = [];
-    if (d.autoMode === false) bad.push("Admin ne Auto Attendance ON nahi kiya (Settings → Attendance → Auto)");
-    else if (d.welcome === false) bad.push("Welcome notification ki setting OFF hai");
-    else if (d.geo === false) bad.push("Campus ki location Admin settings me set nahi hai");
-    else if (d.wins === 0) bad.push("Aaj ya aage ki koi class window nahi mili (batch me class schedule karein)");
-    if (!st.fine) bad.push("Location permission nahi di"); else if (!st.bg) bad.push("Location “Hamesha allow” nahi hai (app band hone par welcome nahi aayega)");
-    if (st.notif === false) bad.push("Phone me app ki Notification band hai");
-    if (d.err) bad.push("Sync error: " + e(d.err));
-    if (!d.at && !bad.length) bad.push("Abhi check ho raha hai…");
-    var ok = !bad.length;
-    host.innerHTML = '<div class="av2-slive" style="margin-bottom:12px;' + (ok ? "" : "border:1px solid #f59e0b;") + '"><b>' + (ok ? "🔔 Welcome alert chalu hai ✅" : "🔔 Welcome alert abhi kaam nahi karega") + "</b>" +
-      (ok ? "<small style=\"display:block;margin-top:4px\">Campus me aate hi notification aayegi" + (d.wins ? " · " + d.wins + " class window" : "") + "</small>" : '<ul style="margin:8px 0 0 18px;padding:0;font-size:13px;line-height:1.5">' + bad.map(function (x) { return "<li>" + x + "</li>"; }).join("") + '</ul><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="av2-b" data-wfix>Theek karein</button><button class="av2-b ghost" data-wset>Phone Settings</button></div>') + "</div>";
-    var f = host.querySelector("[data-wfix]"), g = host.querySelector("[data-wset]");
-    if (f) f.onclick = async function () { f.disabled = true; f.textContent = "Ho raha hai…"; try { await geoSync(true, true); var s2 = await nat("status"); if (s2.notif === false) await nat("openSettings"); } catch (x) {} welcomeCard(host); };
-    if (g) g.onclick = function () { nat("openSettings").catch(function () {}); };
-  }
-  window.addEventListener("snap-attgeo-diag", function () { var h = document.getElementById("av2-wc"); if (h) welcomeCard(h); });
 
   /* App khula ho to: attendance shuru hote hi screen par banner (push na bhi aaye to bhi pata chale) */
   var WL = { subs: [], key: "", act: {}, actB: {}, refs: {}, done: {}, dis: {}, bar: null, auto: null, mob: "" };
@@ -328,14 +236,9 @@
     var tries = 0; (function go() {
       var C = capObj(); if (!C) { if (++tries < 40) setTimeout(go, 500); return; }
       if (window.top !== window) return;
-      try { C.nativeCallback("AttGeofence", "addListener", { eventName: "attendanceTap" }, function () { whenReady(startGate); }); } catch (x) {}
-      setTimeout(function () { nat("consumeLaunch").then(function (r) { if (r && r.tap) whenReady(startGate); }).catch(function () {}); }, 2500);
-      setTimeout(function () { geoSync(true); }, 6000);   /* app khulte hi har baar taza schedule + geofence dobara */
       setTimeout(watchLive, 7000); setInterval(watchLive, 2 * 60000); setInterval(function () { Object.keys(WL.act).forEach(function (k) { if (!WL.done[k]) checkMine(k); }); }, 30000);
-      setInterval(function () { if (!document.hidden) geoSync(false); }, 2 * 60000);
-      document.addEventListener("visibilitychange", function () { if (!document.hidden) geoSync(false); });
     })();
   })();
 
-  window.SnapAttV2Student = { start: startFlow, startGate: startGate, geoSync: geoSync, watchLive: watchLive };
+  window.SnapAttV2Student = { start: startFlow, startGate: function () { whenReady(startGate); }, watchLive: watchLive };
 })();
