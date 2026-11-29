@@ -2415,14 +2415,16 @@ async function attClassesBetween(env, inst, b, fromMs, toMs, limit) {
   const r = await attFetch(env, '/' + attBase(inst, b) + ':runQuery', { structuredQuery: { from: [{ collectionId: 'items' }], limit: limit || 40, where: { compositeFilter: { op: 'AND', filters: [f('GREATER_THAN_OR_EQUAL', fromMs), f('LESS_THAN_OR_EQUAL', toMs)] } } } });
   if (!r.ok) throw new HttpErr(502, 'Class schedule padh nahi paaye (' + r.status + ')');
   const rows = await r.json();
-  const items = rows.filter((x) => x.document).map((x) => {
+  const all = rows.filter((x) => x.document).map((x) => {
     const nm = x.document.name, o = aiCallUnwrap(x.document.fields || {});
-    return { ...o, id: decodeURIComponent(nm.slice(nm.lastIndexOf('/') + 1)), startMs: Date.parse(o.scheduledAt) };
-  }).filter((i) => i.kind === 'class' && i.status !== 'cancelled' && Number.isFinite(i.startMs));
+    return { ...o, id: decodeURIComponent(nm.slice(nm.lastIndexOf('/') + 1)), startMs: Date.parse(o.scheduledAt), _real: true };
+  }).filter((i) => i.kind === 'class' && Number.isFinite(i.startMs));
+  const taken = new Set(all.map((i) => i.id));   /* cancel kiya hua auto-class dobara na bane */
+  const items = all.filter((i) => i.status !== 'cancelled');
   let tt = [];
   try { tt = await attTimetableClasses(env, inst, b, fromMs, toMs); } catch (e) { console.log('att timetable read fail', inst, b, e && e.message); }
   /* Live class item aur timetable slot ek hi samay ki ho to sirf live class item gino (double attendance nahi) */
-  return items.concat(tt.filter((t) => !items.some((i) => Math.abs(i.startMs - t.startMs) < 20 * 60000)));
+  return items.concat(tt.filter((t) => !taken.has(t.id) && !items.some((i) => Math.abs(i.startMs - t.startMs) < 20 * 60000)));
 }
 
 /* v404: institutes/{inst}/timetable/{batchId}.slots = [{id, day(1=Somvar..7=Ravivar), start 'HH:MM', end, subject, teacher, mode, room}] -> [fromMs,toMs] ke beech ki asli classes (IST) */
@@ -2565,6 +2567,24 @@ async function attOpenPush(env, inst, b, it) {
   } catch (e) { console.log('att open push fail', inst, b, e && e.message); return false; }
 }
 
+/* v404: Timetable ki class ko roz apne aap "class" bana do aur samay par chalu/poori karo (offline: koi link nahi chahiye).
+   Online slot: card ban jata hai, par YouTube link teacher hi deta hai (Go Live) — wo apne aap nahi ho sakta. */
+async function attTtClassSync(env, inst, b, it, now) {
+  const endMs = it.startMs + (Number(it.durationMin) || 60) * 60000, off = it.delivery !== 'online';
+  const want = off ? (now >= endMs ? 'completed' : now >= it.startMs ? 'live' : 'upcoming') : 'upcoming';
+  const path = attBase(inst, b) + '/items/' + attP(it.id);
+  if (!it._real) {
+    const d = new Date();
+    const doc = { batchId: b, instituteId: inst, kind: 'class', title: it.title || 'Class', desc: '', subject: it.subject || '', chapter: '', teacher: it.teacher || '', delivery: off ? 'offline' : 'online', room: it.room || '', mode: off ? 'offline' : 'external', scheduledAt: new Date(it.startMs), durationMin: Number(it.durationMin) || 60, status: want, published: true, auto: true, createdAt: d, createdBy: 'auto@system', updatedAt: d };
+    if (want === 'live') doc.startedAt = d; if (want === 'completed') { doc.startedAt = new Date(it.startMs); doc.endedAt = d; }
+    try { await attCommit(env, [attSet(env, path, doc, { create: true })]); } catch (e) { if (e.status !== 409) throw e; }
+    return;
+  }
+  if (!off || it.status === want || it.status === 'cancelled' || it.status === 'completed') return;
+  const upd = { status: want, updatedAt: new Date() }; if (want === 'live') upd.startedAt = new Date(); if (want === 'completed') upd.endedAt = new Date();
+  await attCommit(env, [attMerge(env, path, upd)]);
+}
+
 /* ---- cron: window ke baad session band + final submit (sirf un institutes ke liye jinhone Auto Mode chalu kiya) ---- */
 async function attAutoTick(env, attOnly) {
   const now = Date.now(), hh = Number(attIstHM(now).slice(0, 2));
@@ -2584,6 +2604,7 @@ async function attAutoTick(env, attOnly) {
       const paths = items.map((it) => attBase(inst, b) + '/attendanceSessions/' + attP(attSid(it.id))), got = await attBatchGet(env, paths);
       for (let i = 0; i < items.length; i++) {
         const it = items[i], w = attWinOf(cfg, it.startMs), s = got[paths[i]];
+        if (String(it.id).startsWith('tt_') && now >= w.openMs) { try { await attTtClassSync(env, inst, b, it, now); } catch (e) { console.log('att tt class sync fail', inst, b, e && e.message); } }
         if (attIsFinal(s)) continue;
         if (now <= w.closeMs) { if (now >= w.openMs && !s) { await attAutoCreate(env, inst, b, it, cfg); out.sessions++; await attOpenPush(env, inst, b, it); } continue; }
         if (nf >= maxFinals) continue;

@@ -182,6 +182,11 @@ global.fetch = async (url, init = {}) => {
   NOW = T0 - min(5);
   t = await W.attAutoTick(ENV, true); assert.strictEqual(fcmSent.length, 1); assert.ok(fcmSent[0].data.type === 'attendance' && /Biology/.test(fcmSent[0].notification.body)); ok('timetable (offline) class: window open -> push to batch');
   t = await W.attAutoTick(ENV, true); assert.strictEqual(fcmSent.length, 1); ok('timetable class: push only once');
+  const ttId = `institutes/${I}/batches/${B}/items/tt_sx_` + Math.floor((T0 + 19800000) / 86400000), st = () => (store.get(ttId) || {}).status && store.get(ttId).status.stringValue;
+  assert.strictEqual(st(), 'upcoming'); assert.ok(store.get(ttId).delivery.stringValue === 'offline' && store.get(ttId).room.stringValue === 'Room 2'); ok('timetable class: daily class card auto-created (offline, room)');
+  NOW = T0 + min(1); t = await W.attAutoTick(ENV, true); assert.strictEqual(st(), 'live'); ok('class time aaya -> class apne aap LIVE (chalu) ho gayi');
+  NOW = T0 + min(61); t = await W.attAutoTick(ENV, true); assert.strictEqual(st(), 'completed'); ok('class khatam hone par apne aap COMPLETED');
+  const nCommits = commits; t = await W.attAutoTick(ENV, true); assert.strictEqual(commits, nCommits); ok('completed class: dobara koi write nahi');
   seed(`institutes/${I}/batches/${B}/items/c5`, { kind: 'class', title: 'Biology live', subject: 'Biology', scheduledAt: new Date(T0 + min(1)), durationMin: 60, status: 'upcoming' });
   NOW = T0 - min(4); fcmSent.length = 0;
   t = await W.attAutoTick(ENV, true); assert.ok(fcmSent.length <= 1); ok('live class + same-time timetable slot are counted once');
