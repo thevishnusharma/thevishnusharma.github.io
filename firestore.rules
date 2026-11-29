@@ -1197,6 +1197,21 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // ── v402: Institute Management — Fees / Enquiries / Parent reports (sirf us institute ka admin) + Timetable (students bhi padh sakte hain). ──
+      match /fees/{mobile} {
+        allow read, write: if isSignedIn() && isAdmin() && instituteId == adminInstituteId();
+      }
+      match /leads/{leadId} {
+        allow read, write: if isSignedIn() && isAdmin() && instituteId == adminInstituteId();
+      }
+      match /reports/{reportId} {
+        allow read, write: if isSignedIn() && isAdmin() && instituteId == adminInstituteId();
+      }
+      match /timetable/{batchId} {
+        allow read: if isSignedIn() && ((isAdmin() && instituteId == adminInstituteId()) || isInstStudent(instituteId));
+        allow write: if isSignedIn() && isAdmin() && instituteId == adminInstituteId();
+      }
+
       // batchSettings: institute ki settings (payment system hata diya gaya hai).
       match /batchSettings/{docId} {
         // v400: 'attendance' doc me school ki GPS location hai — students ko nahi dikhni; likhna sirf Worker se (validation ke saath).
