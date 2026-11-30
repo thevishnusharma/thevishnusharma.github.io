@@ -17,3 +17,6 @@ Deploy: GitHub push (website). APK users ko ye pages nayi APK build ke baad mile
 - Privacy/Terms: institute = Data Fiduciary, app = Data Processor. Bachchon ke liye parent ki verifiable sahmati ka kadaa niyam (policy level).
 - Breach: CERT-In ko 6 ghante, institute ko bina deri ke. Shikayat ki pushti 24 ghante (`legal.grievanceAckHours`).
 - Version policy 2026-11-30-v3, app 1.4.151 / build 373. Technical 'pending approval' gate abhi nahi bana.
+
+## v405d — Terms/Privacy Hindi + English
+- Terms: dono bhashaon me Fiduciary/Processor, institute ki zimmedari, user ki zimmedari, tech kharabi me seemit zimmedari. Privacy me dono bhashaon ka saar. Policy 2026-11-30-v4, app 1.4.152 / build 374.
