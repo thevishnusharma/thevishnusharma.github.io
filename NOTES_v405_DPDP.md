@@ -1,0 +1,14 @@
+# v405 — DPDP compliance (reel ke 8 points)
+- privacy.html v2: kaunsa data / kyon / kitne din / kisse share, consent waapas, cookies-tracking, bachche, adhikar, security+leak, shikayat adhikari.
+- Naya grievance.html: officer ka contact, 6 request buttons (copy, sudhaar, delete, consent waapas, shikayat, leak) — email/WhatsApp pehle se likha.
+- terms.html: sanchalak ki jankari + fee/refund. Registration par consent waapas lene ka link; Settings > Privacy me Shikayat button.
+- app-config.js: `legal` block (naam, email, phone, din, address, refundPolicy) — pages yahin se bharte hain. privacyVersion/termsVersion = 2026-11-30-v2.
+- sw.js cache + sitemap + check-precache me grievance.html. version 1.4.149 / build 371.
+- Docs: docs/DPDP_CHECKLIST.md, docs/DATA_BREACH_PLAYBOOK.md.
+- firestore.rules / registration schema NAHI badle.
+Deploy: GitHub push (website). APK users ko ye pages nayi APK build ke baad milenge (bundled mode).
+
+## v405b — umar + parent details
+- Registration: Umar select (18+ / 18 se chhota). Chhota ho to Parent/Guardian naam + mobile zaroori. Student doc me `ageGroup`, `guardianName`, `guardianMobile`.
+- firestore.rules badla (validRegistrationConsent). **Pehle rules publish karein, phir website/APK push** — warna nayi registration permission-denied degi. Puraane client chalte rahenge.
+- version 1.4.150 / build 372.

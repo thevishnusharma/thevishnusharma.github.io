@@ -16,7 +16,7 @@ const extractedAssets = [
   ...Array.from({ length: 10 }, (_, i) => `/inline/index-inline-${String(i + 1).padStart(2, '0')}.js`),
   ...Array.from({ length: 4 }, (_, i) => `/inline/index-inline-${String(i + 1).padStart(2, '0')}.css`)
 ];
-const requiredOffline = ['/privacy.html', '/terms.html', '/delete-account.html', ...extractedAssets, '/question-bank/manifest.json'];
+const requiredOffline = ['/privacy.html', '/terms.html', '/delete-account.html', '/grievance.html', ...extractedAssets, '/question-bank/manifest.json'];
 const notCached = requiredOffline.filter(u => !list.map(stripQuery).includes(u));
 if (notCached.length) { console.error('Required legal/account pages are not available offline:\n  ' + notCached.join('\n  ')); process.exit(1); }
 const requiredRemote = ['https://www.gstatic.com/firebasejs/9.22.0/firebase-app-check-compat.js'];

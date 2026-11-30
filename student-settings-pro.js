@@ -140,7 +140,7 @@
     },
     privacy: function (done) {
       var c = C();
-      done("Privacy & Legal", "Data use and account controls", '<div class="ssp-card"><p>How your account data is used and how to delete it:</p><div class="ssp-act"><a class="ssp-btn o" href="' + esc(c.privacyUrl || "/privacy.html") + '" target="_blank" rel="noopener">Privacy Policy</a><a class="ssp-btn o" href="' + esc(c.termsUrl || "/terms.html") + '" target="_blank" rel="noopener">Terms</a><a class="ssp-btn o" href="/delete-account.html">Delete account help</a></div></div>');
+      done("Privacy & Legal", "Data use and account controls", '<div class="ssp-card"><p>How your account data is used and how to delete it:</p><div class="ssp-act"><a class="ssp-btn o" href="' + esc(c.privacyUrl || "/privacy.html") + '" target="_blank" rel="noopener">Privacy Policy</a><a class="ssp-btn o" href="' + esc(c.termsUrl || "/terms.html") + '" target="_blank" rel="noopener">Terms</a><a class="ssp-btn o" href="/grievance.html">Shikayat / Data request</a><a class="ssp-btn o" href="/delete-account.html">Delete account help</a></div></div>');
     },
     profile: function (done) {
       var nm = txt("student-dp-name") || txt("student-welcome-name") || "—";

@@ -26,8 +26,14 @@ service cloud.firestore {
     function validRegistrationConsent(mobile) {
       return request.resource.data.keys().hasOnly([
         'name', 'mobile', 'phone', 'hasPin', 'instituteId', 'classId', 'createdAt',
-        'termsAccepted', 'guardianConsent', 'consentVersion', 'consentAt'
+        'termsAccepted', 'guardianConsent', 'consentVersion', 'consentAt',
+        'ageGroup', 'guardianName', 'guardianMobile'
       ]) && request.resource.data.mobile == mobile &&
+        // v405 DPDP: umar ki ghoshna. Puraane client (ageGroup nahi) chalte rahenge; minor ho to guardian ka naam + 10-digit mobile zaroori.
+        (!('ageGroup' in request.resource.data) || request.resource.data.ageGroup in ['adult', 'minor']) &&
+        (!('guardianName' in request.resource.data) || (request.resource.data.guardianName is string && request.resource.data.guardianName.size() >= 2 && request.resource.data.guardianName.size() <= 80)) &&
+        (!('guardianMobile' in request.resource.data) || (request.resource.data.guardianMobile is string && request.resource.data.guardianMobile.matches('^[0-9]{10}$'))) &&
+        (!('ageGroup' in request.resource.data) || request.resource.data.ageGroup != 'minor' || ('guardianName' in request.resource.data && 'guardianMobile' in request.resource.data)) &&
         // v325: multi-institute — 'phone' sirf display ke liye asli 10-digit number (key composite ho to), key mobile ke andar hi rehti hai
         (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone.matches('^[0-9]{10}$'))) &&
         request.resource.data.termsAccepted == true &&

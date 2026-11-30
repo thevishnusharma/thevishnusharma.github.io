@@ -286,17 +286,35 @@
               <option value="">— Select an institute first —</option>
             </select>
           </div>
+          <div class="field-row">
+            <label for="register-age-group">Umar (Age)</label>
+            <select id="register-age-group" required>
+              <option value="">— Chunein —</option>
+              <option value="adult">Main 18 saal ya usse bada hoon</option>
+              <option value="minor">Main 18 saal se chhota hoon</option>
+            </select>
+          </div>
+          <div id="register-guardian-box" class="hidden">
+            <div class="field-row">
+              <label for="register-guardian-name">Parent/Guardian ka Naam</label>
+              <input type="text" id="register-guardian-name" maxlength="80" autocomplete="off">
+            </div>
+            <div class="field-row">
+              <label for="register-guardian-mobile">Parent/Guardian ka Mobile</label>
+              <input type="tel" id="register-guardian-mobile" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="10-digit mobile number">
+            </div>
+          </div>
           <div class="field-row" style="display:flex;gap:10px;align-items:flex-start">
             <input id="register-legal-consent" type="checkbox" required style="margin-top:4px;min-width:18px">
-            <label for="register-legal-consent" style="font-weight:400">Main <a href="/terms.html" target="_blank" rel="noopener">Terms</a> aur <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> padhkar unse sehmat hoon.</label>
+            <label for="register-legal-consent" style="font-weight:400">Main <a href="/terms.html" target="_blank" rel="noopener">Terms</a> aur <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> padhkar unse sehmat hoon. Ye sehmati main kabhi bhi waapas le sakta/sakti hoon (<a href="/grievance.html" target="_blank" rel="noopener">kaise?</a>).</label>
           </div>
           <div class="field-row" style="display:flex;gap:10px;align-items:flex-start">
             <input id="register-guardian-consent" type="checkbox" required style="margin-top:4px;min-width:18px">
-            <label for="register-guardian-consent" style="font-weight:400">I am 18+ or my parent/guardian has given permission to use my account and data.</label>
+            <label for="register-guardian-consent" style="font-weight:400">I am 18+ or my parent/guardian has given permission to use my account and data. (Main 18 saal ya usse bada hoon, ya mere parent/guardian ne permission di hai.)</label>
           </div>
           <button type="submit" class="btn-primary">Register</button>
         </form>
-        <p class="muted-text" style="margin-top:14px;text-align:center">Account/data deletion ke liye <a href="/delete-account.html">yahan dekhein</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p>
+        <p class="muted-text" style="margin-top:14px;text-align:center">Account/data deletion ke liye <a href="/delete-account.html">yahan dekhein</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/grievance.html">Shikayat</a></p>
 
         <!-- FORGOT PASSWORD -->
         <form id="student-forgot-form" class="hidden" autocomplete="off">
