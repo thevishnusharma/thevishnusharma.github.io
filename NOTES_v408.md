@@ -38,3 +38,10 @@ Jo is round me kasa gaya:
 4. Public endpoints par cache-miss rate limit (90/ghanta/IP), join code par institute-wide limit (60/ghanta) bhi.
 5. `scripts/verify-lockdown.js`: apne computer par `node scripts/verify-lockdown.js` — live Firestore/Auth/Worker bahar se jaanchta hai.
 Abhi bhi khula (jaan-boojh kar nahi chhua, bade badlav): institutes doc har signed-in student padh sakta hai (usme lastRegMobile hota hai) — ilaaj: client ke direct reads Worker par le jana; `frontend_repo/` purani copy (v1.4.29) me puraana anonymous code hai — use deploy na karein ya alag se update karein.
+
+## CI fix (test_anon_lockdown_v408.js)
+Repo me pehle se `tests/unit/test_anon_lockdown_v408.js` tha jo ek khaas dhaancha maangta hai. Code ab usi dhaanche me hai (68/68 unit tests pass):
+- `script.js`: `_fetchRegisterInstitutes(db)` (serverAuth ON => Worker list), `_registerViaWorker(x)` (register -> login -> session; join code + profile Worker ko; lost-response retry par login; OTP cancel / login fail par login panel, kabhi unauthenticated student screen nahi), `_guardStaleStudentSession()` (anonymousAuth:false par bina Firebase user ke purana student session saaf).
+- `server-auth.js`: `register(mobile, pw, pin, inst, {joinCode, profile})`.
+- `owner-ui.js`: Security Center me `anonLockdown` switch (default ON dikhta hai) + checkbox markup ka purana precedence bug theek (pehle baaki markup kat jata tha).
+- `snap-key.js`: login/forgot picker `SnapAuth.institutes()` se.

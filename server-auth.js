@@ -42,9 +42,8 @@
       if (!(cu && cu.email)) await auth().signInWithCustomToken(j.token);
       return j.student;
     },
-    register: function (mobile, password, pin, instituteId) { return post("/student/register", { mobile: mobile, password: password, pin: pin, instituteId: instituteId || undefined }); },
-    /* v408: poora registration Worker par (institute/join-code/student doc/count). Anonymous auth band ho tab bhi chalta hai. Purana Worker ho to profileSaved nahi aata. */
-    registerFull: function (mobile, password, pin, instituteId, joinCode, profile) { return post("/student/register", { mobile: mobile, password: password, pin: pin, instituteId: instituteId || undefined, joinCode: joinCode || undefined, composite: !(window.SnapKey && SnapKey.on && !SnapKey.on()), profile: profile }); },
+    /* v408: extra = { joinCode, profile } => poora registration Worker par (institute/join-code/student doc/count). Key client ne pehle hi tay ki (composite ya mobile). */
+    register: function (mobile, password, pin, instituteId, extra) { var b = { mobile: mobile, password: password, pin: pin, instituteId: instituteId || undefined }; if (extra && extra.profile) { b.profile = extra.profile; b.joinCode = extra.joinCode || undefined; b.composite = false; } return post("/student/register", b); },
     setPin: async function (mobile, pin) { return post("/student/set-pin", { idToken: await idToken(), mobile: mobile, pin: pin }); },
     resetWithPin: async function (mobile, pin, newPassword, instituteId) {
       var body = { mobile: mobile, pin: pin, newPassword: newPassword, instituteId: instituteId || undefined };
