@@ -2645,6 +2645,159 @@ async function handleAttendance(request, env, pathname) {
   }
 }
 
+/* ===== v375: SERVER-SIDE GRADING =====
+   Student ka score ab phone par nahi, Worker me banta hai. Phone sirf jawab (answers) bhejta hai.
+   Worker: login session verify -> test + answer key Firestore se padhta hai -> marks nikalta hai -> studentRecords me khud likhta hai.
+   Student/institute/naam session se aata hai, phone ke bheje hue score/mobile par bharosa nahi. */
+const EX_MAX_Q = 500;
+const exNum = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+const exMarks = (t) => { const n = exNum(t && t.marksPerQuestion, 2); return n > 0 ? n : 2; };
+const exNeg = (t) => { const n = exNum(t && t.negativeMarks, 0); return t && t.negativeEnabled && n > 0 ? n : 0; };
+function exQMarks(t, q) {
+  if (!q || !t) return exMarks(t);
+  if (q.marks !== undefined && q.marks !== null && q.marks !== '' && exNum(q.marks, 0) > 0) return Number(q.marks);
+  const sec = q.section || '';
+  if (sec && Array.isArray(t.sections)) { const s = t.sections.find((x) => x && x.title === sec); if (s && exNum(s.marksPerQuestion, 0) > 0) return Number(s.marksPerQuestion); }
+  return exMarks(t);
+}
+function exMaxMarks(t, qs) {
+  const lim = exNum(t.attemptLimit, 0) > 0 ? Number(t.attemptLimit) : null;
+  if (lim) return lim * exMarks(t);
+  return qs.length ? qs.reduce((a, q) => a + exQMarks(t, q), 0) : 0;
+}
+/* Pure function (test ho sakta hai): test + questions + answers -> result */
+function gradeExam(test, qs, rawAnswers) {
+  const neg = exNeg(test), negOn = neg > 0, lim = exNum(test.attemptLimit, 0) > 0 ? Number(test.attemptLimit) : null;
+  let correct = 0, wrong = 0, attempted = 0, extra = 0, pending = 0;
+  const details = qs.map((q, i) => {
+    const subj = q.qType === 'subjective';
+    let a = rawAnswers[i];
+    if (subj) a = (a == null || String(a).trim() === '') ? null : String(a).slice(0, 5000);
+    else { const n = (typeof a === 'number' || (typeof a === 'string' && /^\d+$/.test(a))) ? Number(a) : null; a = (n !== null && Number.isInteger(n) && n >= 0 && n < 8) ? n : null; }
+    const blank = a === null, right = !subj && !blank && a === q.answer;
+    let counted = true;
+    if (!blank) { attempted++; if (lim && attempted > lim) { counted = false; extra++; } }
+    const mpq = exQMarks(test, q);
+    let status, marks;
+    if (subj) { status = blank ? 'Not answered' : counted ? 'Pending Review' : 'Extra (Not Counted)'; marks = 0; if (!blank && counted) pending++; }
+    else { status = blank ? 'Not answered' : counted ? (right ? 'Correct' : 'Wrong') : 'Extra (Not Counted)'; marks = (blank || !counted) ? 0 : right ? mpq : negOn ? -neg : 0; }
+    if (counted && !subj) { if (right) correct++; else if (!blank) wrong++; }
+    return {
+      questionNo: i + 1, subject: q.subject || 'Mathematics', chapter: q.chapter || '', section: q.section || '',
+      questionEN: q.textEN || q.text || '', questionHI: q.textHI || q.text || '',
+      optionsEN: q.optionsEN || q.options || [], optionsHI: q.optionsHI || q.options || [],
+      correctAnswer: q.answer == null ? null : q.answer, studentAnswer: a, qType: subj ? 'subjective' : 'mcq', subjectiveGraded: false,
+      status, marksAwarded: marks, marksPerQuestion: mpq, counted,
+      explanationEN: q.explanationEN || q.explanation || '', explanationHI: q.explanationHI || q.explanation || '', reviewed: false
+    };
+  });
+  const score = details.reduce((a, d) => a + d.marksAwarded, 0), maxScore = exMaxMarks(test, qs);
+  return { details, score, maxScore, percentage: maxScore > 0 ? score / maxScore * 100 : 0, correct, wrong, extraNotCounted: extra, pendingSubjective: pending,
+    attempted: correct + wrong + extra, unattempted: qs.length - correct - wrong - extra, totalQuestions: qs.length, negativeEnabled: negOn, negativeMarks: neg, attemptLimit: lim };
+}
+async function exLoadQuestions(env, testId, testDoc) {
+  if (Array.isArray(testDoc.questions) && testDoc.questions.length) return testDoc.questions;
+  const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), pid = env.PROJECT_ID || sa.project_id;
+  const out = []; let tok = '';
+  do {
+    const r = await aiCallRest(env, 'tests/' + encodeURIComponent(testId) + '/qchunks?pageSize=300' + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''));
+    if (!r.ok) throw new HttpErr(502, 'Test ke sawal load nahi hue (' + r.status + ')');
+    const j = await r.json(); (j.documents || []).forEach((d) => out.push(d)); tok = j.nextPageToken || '';
+  } while (tok);
+  const idx = (d) => { const m = /(\d+)$/.exec(String(d.name || '').split('/').pop()); return m ? Number(m[1]) : 0; };
+  out.sort((a, b) => idx(a) - idx(b));
+  const qs = [];
+  out.forEach((d) => { const f = aiCallUnwrap(d.fields || {}); if (Array.isArray(f.questions)) f.questions.forEach((q) => qs.push(q)); });
+  return qs;
+}
+
+/* ---- v376: ANSWER KEY HIDING ----
+   Student ko test ke sawal ab Worker se milte hain, bina answer / explanation ke. Firestore me tests/{id}/qchunks sirf Admin/Owner padh sakte hain.
+   Answer key sirf submit ke baad (grading ke saath, student ke apne result me) wapas aati hai. */
+const EX_HIDE = ['answer', 'correctAnswer', 'correct', 'correctIndex', 'ans', 'explanation', 'explanationEN', 'explanationHI', 'solution', 'solutionEN', 'solutionHI', 'modelAnswer', 'answerEN', 'answerHI', 'answerText'];
+function exStrip(q) { if (!q || typeof q !== 'object') return q; const o = {}; Object.keys(q).forEach((k) => { if (EX_HIDE.indexOf(k) < 0) o[k] = q[k]; }); return o; }
+const exStudentMemo = new Map();
+async function exStudent(request, env) {
+  const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON || '{}'), pid = env.PROJECT_ID || sa.project_id;
+  const user = await verifyIdToken((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), pid), uid = String(user.sub || '');
+  const m = exStudentMemo.get(uid), now = Date.now();
+  if (m && now - m.at < 60000) return m.st;
+  const st = await aiCallStudent(request, env);
+  if (exStudentMemo.size > 500) exStudentMemo.clear();
+  exStudentMemo.set(uid, { at: now, st });
+  return st;
+}
+function exTsStamp(v) {
+  const t = Date.parse(String(v || '').replace(/\.\d+Z$/, 'Z')), f = /\.(\d+)Z$/.exec(String(v || ''));
+  return Number.isFinite(t) ? String(Math.floor(t / 1000)) + '.' + String(f ? (f[1] + '000000000').slice(0, 9) : '0').replace(/^0+(?=\d)/, '') : '';
+}
+const exCleanStamp = (s) => (/^[0-9.]{1,60}$/.test(String(s || '')) ? String(s) : '');
+/* test + sawal (answer ke saath, sirf Worker ke andar). stamp match ho to Cache API me 1 din rakhta hai (Firestore reads bachte hain). */
+async function exGetTest(env, testId, stamp) {
+  const cache = (typeof caches !== 'undefined' && caches.default) ? caches.default : null, ck = stamp ? new Request('https://exam-cache.invalid/t/' + encodeURIComponent(testId) + '/' + stamp) : null;
+  if (cache && ck) { try { const hit = await cache.match(ck); if (hit) return await hit.json(); } catch (e) {} }
+  const raw = await aiCallGet(env, 'tests/' + encodeURIComponent(testId));
+  if (!raw) return null;
+  const test = aiCallUnwrap(raw.fields), qs = await exLoadQuestions(env, testId, test);
+  delete test.questions;
+  const val = { test, qs };
+  if (cache && ck) {
+    const real = exTsStamp(test.updatedAt) + '.' + (test.chunkCount || 0);
+    if (real === stamp) { try { await cache.put(ck, new Response(JSON.stringify(val), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } })); } catch (e) {} }
+  }
+  return val;
+}
+async function handleExamQuestions(request, env) {
+  if (request.method !== 'POST') throw new HttpErr(405, 'POST chahiye');
+  const st = await exStudent(request, env), b = await request.json().catch(() => null);
+  const list = b && Array.isArray(b.tests) ? b.tests.slice(0, 30) : [];
+  const out = {};
+  await Promise.all(list.map(async (t) => {
+    const id = String((t && t.id) || '');
+    if (!id || id.length > 200 || /[\/\s]/.test(id)) return;
+    try {
+      const v = await exGetTest(env, id, exCleanStamp(t.stamp));
+      if (!v || (v.test.instituteId && v.test.instituteId !== st.instituteId)) { out[id] = null; return; }
+      out[id] = v.qs.map(exStrip);
+    } catch (e) { out[id] = null; }
+  }));
+  return { ok: true, tests: out };
+}
+async function handleExamWarm(request, env) { await exStudent(request, env); return { ok: true }; }
+
+async function handleExamSubmit(request, env) {
+  if (request.method !== 'POST') throw new HttpErr(405, 'POST chahiye');
+  const st = await exStudent(request, env), b = await request.json().catch(() => null);
+  if (!b || typeof b !== 'object') throw new HttpErr(400, 'Data sahi nahi hai');
+  const testId = String(b.testId || '');
+  if (!testId || testId.length > 200 || /[\/\s]/.test(testId)) throw new HttpErr(400, 'Test ID sahi nahi hai');
+  if (!Array.isArray(b.answers) || b.answers.length > EX_MAX_Q) throw new HttpErr(400, 'Answers sahi nahi hain');
+  const tv = await exGetTest(env, testId, exCleanStamp(b.stamp));
+  if (!tv) throw new HttpErr(404, 'Test nahi mila');
+  const test = tv.test, qs = tv.qs;
+  if (test.instituteId && test.instituteId !== st.instituteId) throw new HttpErr(403, 'Ye test aapke institute ka nahi hai');
+  if (!qs.length) throw new HttpErr(404, 'Test me sawal nahi mile');
+  if (b.answers.length !== qs.length) throw new HttpErr(400, 'Sawalon ki ginti match nahi hui');
+  const g = gradeExam(test, qs, b.answers), now = new Date();
+  const mins = exNum(test.minutes, 30), dur = Math.max(0, Math.min(Math.round(exNum(b.durationSeconds, 0)), mins * 60 + 120));
+  const s = st.student || {}, who = {};
+  ['name', 'class', 'className', 'email', 'batch', 'rollNo', 'fatherName'].forEach((k) => { if (s[k] != null && typeof s[k] !== 'object') who[k] = String(s[k]).slice(0, 120); });
+  if (!who.name) who.name = String(b.name || '').slice(0, 120);
+  const rec = Object.assign({}, who, {
+    mobile: st.mobile, instituteId: st.instituteId, testId, testTitle: test.title || '', testMode: 'Saved', isPractice: false,
+    chapters: Array.isArray(test.chapters) ? test.chapters.slice(0, 60) : [], serverGraded: true,
+    totalQuestions: g.totalQuestions, attempted: g.attempted, negativeEnabled: g.negativeEnabled, negativeMarks: g.negativeMarks,
+    maxScore: g.maxScore, score: g.score, percentage: g.percentage, correct: g.correct, wrong: g.wrong, unattempted: g.unattempted,
+    extraNotCounted: g.extraNotCounted, pendingSubjective: g.pendingSubjective, details: g.details, durationSeconds: dur,
+    submittedAt: now.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), submittedIso: now.toISOString(), savedAt: now
+  });
+  if (g.attemptLimit) rec.attemptLimit = g.attemptLimit;
+  const r = await aiCallRest(env, 'studentRecords', { method: 'POST', body: JSON.stringify({ fields: aiCallFields(rec) }) });
+  if (!r.ok) throw new HttpErr(502, 'Result save nahi hua (' + r.status + ')');
+  const doc = await r.json();
+  return { ok: true, id: String(doc.name || '').split('/').pop(), score: g.score, maxScore: g.maxScore, percentage: g.percentage, correct: g.correct, wrong: g.wrong, unattempted: g.unattempted, attempted: g.attempted, extraNotCounted: g.extraNotCounted, pendingSubjective: g.pendingSubjective, details: g.details };
+}
+
 const worker = {
   async scheduled(event, env, ctx) {
     ctx.waitUntil((async () => {   // v236: ek ke baad ek, taaki Firestore reads ka label (kaun sa cron) sahi aaye
@@ -2687,6 +2840,9 @@ const worker = {
       if (pathname.indexOf('/owner/') === 0) return json(await handleOwner(request, env, pathname));
       if (pathname.indexOf('/attendance/') === 0) return await handleAttendance(request, env, pathname);
       if (pathname.indexOf('/ai-call/') === 0) return await handleAICalls(request, env, pathname);
+      if (pathname === '/exam/submit') return json(await handleExamSubmit(request, env));
+      if (pathname === '/exam/questions') return json(await handleExamQuestions(request, env));
+      if (pathname === '/exam/warm') return json(await handleExamWarm(request, env));
       if (request.method !== 'POST') return json({ ok: true, service: 'snaptestpro-push' });
       return json(await handle(request, env));
     }

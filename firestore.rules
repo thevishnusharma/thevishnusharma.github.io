@@ -468,10 +468,13 @@ service cloud.firestore {
       // atka reh jaata tha.
       match /qchunks/{chunkId} {
         allow read: if isSignedIn() && (
-          !testsLockdown() || isOwner() || isAdmin() ||
-          (sessMobile() != null && exists(/databases/$(database)/documents/tests/$(docId)) &&
-            get(/databases/$(database)/documents/tests/$(docId)).data.get('instituteId', null) != null &&
-            isInstStudent(get(/databases/$(database)/documents/tests/$(docId)).data.get('instituteId', null)))
+          isOwner() || isAdmin() ||
+          (!answerKeysHidden() && (
+            !testsLockdown() ||
+            (sessMobile() != null && exists(/databases/$(database)/documents/tests/$(docId)) &&
+              get(/databases/$(database)/documents/tests/$(docId)).data.get('instituteId', null) != null &&
+              isInstStudent(get(/databases/$(database)/documents/tests/$(docId)).data.get('instituteId', null))))
+          )
         );
         allow write: if isAdmin() && (
           !exists(/databases/$(database)/documents/tests/$(docId)) ||
@@ -791,6 +794,18 @@ service cloud.firestore {
       return !exists(/databases/$(database)/documents/config/privacy) ||
         get(/databases/$(database)/documents/config/privacy).data.get('recordsLockdown', true) != false;
     }
+    // v375: SERVER-SIDE GRADING — DEFAULT ON. Student ka real test-result ab sirf Worker (/exam/submit) likhta hai.
+    // Client sirf Practice result (isPractice==true) bana sakta hai. Owner Security Center me config/privacy.serverGrading=false karne par purana raasta (rollback).
+    // v376: ANSWER KEY HIDING — DEFAULT ON. tests/{id}/qchunks (sawal + answer + explanation) sirf Admin/Owner padh sakte hain.
+    // Student ko sawal Worker (/exam/questions) se bina answer ke milte hain. Owner config/privacy.answerKeysHidden=false kare to purana raasta (rollback).
+    function answerKeysHidden() {
+      return !exists(/databases/$(database)/documents/config/privacy) ||
+        get(/databases/$(database)/documents/config/privacy).data.get('answerKeysHidden', true) != false;
+    }
+    function serverGrading() {
+      return !exists(/databases/$(database)/documents/config/privacy) ||
+        get(/databases/$(database)/documents/config/privacy).data.get('serverGrading', true) != false;
+    }
     function canReadRecord(d) {
       return !recordsLockdown() || isOwner() || isAdmin() ||
         (sessMobile() != null && (d.mobile == sessMobile() || (d.instituteId != null && isInstStudent(d.instituteId))));
@@ -832,6 +847,7 @@ service cloud.firestore {
         request.resource.data.get('mobile', '') is string &&
         request.resource.data.get('instituteId', '') is string &&
         request.resource.data.keys().size() <= 80 &&
+        (!serverGrading() || isAdmin() || isOwner() || request.resource.data.get('isPractice', false) == true) &&
         (!recordsLockdown() || isAdmin() || (sessMobile() != null && sessMobile() == request.resource.data.get('mobile', '')));
       allow update: if isAdmin() && sameInstData(resource.data);
       allow delete: if isAdmin() && sameInstData(resource.data);
