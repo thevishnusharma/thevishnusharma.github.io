@@ -58,6 +58,11 @@
   var listP = null;
   function loadList(db) {
     if (listP) return listP;
+    /* v408: serverAuth ON ho to list Worker se (bina-login/anonymous ke), warna purana Firestore tareeka */
+    if (window.SnapAuth && window.SnapAuth.enabled && window.SnapAuth.enabled()) {
+      listP = window.SnapAuth.institutes().then(function (l) { return l.map(function (x) { return { id: x.id, name: x.name || x.id }; }); }).catch(function () { listP = null; return []; });
+      return listP;
+    }
     listP = Promise.resolve(window.vishnuFirebase && window.vishnuFirebase.authReady).catch(function () {}).then(function () {
       return db.collection("institutes").where("active", "==", true).get();
     }).then(function (s) { return s.docs.map(function (d) { var x = d.data() || {}; return { id: d.id, name: x.name || d.id }; }); }).catch(function () { listP = null; return []; });

@@ -312,14 +312,19 @@ service cloud.firestore {
     //  practically "app se aaya hua request" ke barabar hai, random
     //  script/bot ke barabar nahi.)
     function isSignedIn() {
-      // v406: ANONYMOUS LOCKDOWN (switch). config/privacy.anonLockdown = true => bina-login (anonymous) visitor ke liye isSignedIn() false.
-      //       DEFAULT OFF => purana behaviour, deploy se kuch nahi badalta. Non-anonymous (Worker custom-token student, admin, owner) par koi extra read nahi lagta.
+      // v406: ANONYMOUS LOCKDOWN (switch). anonLockdown ON => bina-login (anonymous) visitor ke liye isSignedIn() false.
+      // v408: DEFAULT ON (secretsLockdown jaisa) — config/privacy ya field na ho to bhi ON. Sirf Owner/Console me explicit `anonLockdown: false` likhne par OFF (emergency rollback).
+      //       Non-anonymous (Worker custom-token student, admin, owner) par koi extra rok nahi; sirf anonymous token par ek config/privacy read lagta hai.
       return request.auth != null &&
-        (request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous' || !privFlagOn('anonLockdown'));
+        (request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous' || !anonLockdownOn());
     }
 
     // ── v403: naye security switches (config/privacy). DEFAULT OFF => purana behaviour, deploy se kuch nahi badalta.
     //    ON karne ka tareeka: Owner app -> Security Center. Rollback: switch OFF (ya Firebase Console me field false) — rules dobara deploy nahi.
+    function anonLockdownOn() {
+      return !exists(/databases/$(database)/documents/config/privacy) ||
+        get(/databases/$(database)/documents/config/privacy).data.get('anonLockdown', true) != false;
+    }
     function privFlagOn(k) {
       return exists(/databases/$(database)/documents/config/privacy) &&
         get(/databases/$(database)/documents/config/privacy).data.get(k, false) == true;

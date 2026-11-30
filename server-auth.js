@@ -25,6 +25,7 @@
   function getTd(inst, mobile) { try { return localStorage.getItem(tdKey(inst, mobile)) || ""; } catch (e) { return ""; } }
   function setTd(inst, mobile, v) { try { if (v) localStorage.setItem(tdKey(inst, mobile), v); } catch (e) {} }
   function needOtpUi() { if (!window.SnapOtp) throw new Error("Email verification load nahi hui — page refresh karke dobara try karein."); }
+  var instCache = { at: 0, list: null };
   function auth() { return window.firebase && firebase.auth && firebase.auth(); }
   async function idToken() { var a = auth(), u = a && a.currentUser; if (!u) throw new Error("Pehle login karein."); return u.getIdToken(); }
   window.SnapAuth = {
@@ -42,7 +43,8 @@
       if (!(cu && cu.email)) await auth().signInWithCustomToken(j.token);
       return j.student;
     },
-    register: function (mobile, password, pin, instituteId) { return post("/student/register", { mobile: mobile, password: password, pin: pin, instituteId: instituteId || undefined }); },
+    /* v408: extra = { profile, joinCode } — Worker poora registration karta hai (join-code jaanch + student profile + counter). Bina extra = purana (sirf password/PIN). */
+    register: function (mobile, password, pin, instituteId, extra) { return post("/student/register", Object.assign({ mobile: mobile, password: password, pin: pin, instituteId: instituteId || undefined }, extra || {})); },
     setPin: async function (mobile, pin) { return post("/student/set-pin", { idToken: await idToken(), mobile: mobile, pin: pin }); },
     resetWithPin: async function (mobile, pin, newPassword, instituteId) {
       var body = { mobile: mobile, pin: pin, newPassword: newPassword, instituteId: instituteId || undefined };
@@ -55,7 +57,15 @@
       return j;
     },
     adminReset: async function (mobile, newPassword) { return post("/student/admin-reset", { idToken: await idToken(), mobile: mobile, newPassword: newPassword }); },
-    institutes: async function () { var j = await post("/student/institutes", {}); return j.institutes || []; },
+    /* v408: bina-login institute list (registration + login dropdown). 2 min memory cache + sessionStorage, taaki Worker/Firestore par bhaar na pade. */
+    institutes: async function (force) {
+      var now = Date.now();
+      if (!force && instCache.list && now - instCache.at < 120000) return instCache.list;
+      if (!force) { try { var c = JSON.parse(sessionStorage.getItem("snap_inst_list") || "null"); if (c && c.list && now - c.at < 120000) { instCache = c; return c.list; } } catch (e) {} }
+      var j = await post("/student/institutes", {}), list = j.institutes || [];
+      instCache = { at: now, list: list }; try { sessionStorage.setItem("snap_inst_list", JSON.stringify(instCache)); } catch (e) {}
+      return list;
+    },
     deleteMyAccount: function (mobile, confirmMobile, password, instituteId) { return postDelete({ mobile: mobile, confirmMobile: confirmMobile, password: password, instituteId: instituteId || undefined }); },
     adminDelete: async function (mobile, confirmMobile) { return postDelete({ idToken: await idToken(), mobile: mobile, confirmMobile: confirmMobile }); },
     afterLogout: function () {

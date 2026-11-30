@@ -1521,9 +1521,62 @@ async function authRegister(request, env, body) {
     const legacy = await fsGetFields(env, 'students/' + mobile.slice(-10));
     if (legacy && sFld(legacy, 'instituteId') === regInst) { await rlFail(env, [[rr, 10, 3600]]); throw new HttpErr(409, 'Is institute me ye mobile number pehle se registered hai. Login karein.'); }
   }
+  /* v408: profile aaye to poora registration yahin (join-code + institute jaanch + student profile + counter) — client ko ab Firestore me bina-login kuch likhna/padhna nahi padta. */
+  const plan = (body.profile && typeof body.profile === 'object') ? await regPrepare(request, env, body, body.profile, mobile, regInst) : null;
   await fsSetFields(env, 'studentSecrets/' + mobile, { pw: await pwMake(env, password), pin: await pwMake(env, pin), updatedAt: new Date() }, ['hash', 'pinHash']);
+  if (plan) await regCommit(env, plan);
   await rlFail(env, [[rr, 10, 3600]]);
   return { ok: true, mobile };
+}
+const REG_AGE = { adult: 1, minor: 1 };
+async function regPrepare(request, env, body, prof, key, inst) {
+  if (!inst) throw new HttpErr(400, 'Apna institute chunein.');
+  const phone = key.slice(-10);
+  if (KEY_RE.test(key) ? key !== inst + '__' + phone : !/^\d{10}$/.test(key)) throw new HttpErr(400, 'Mobile / institute match nahi karte.');
+  const name = String(prof.name || '').trim(), classId = String(prof.classId || '').trim();
+  if (name.length < 2 || name.length > 80) throw new HttpErr(400, 'Naam kam se kam 2 akshar ka likhein.');
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(classId)) throw new HttpErr(400, 'Apni class chunein.');
+  if (prof.termsAccepted !== true || prof.guardianConsent !== true) throw new HttpErr(400, 'Terms/Privacy aur parent/guardian sahmati zaroori hai.');
+  const ageGroup = String(prof.ageGroup || '');
+  if (!REG_AGE[ageGroup]) throw new HttpErr(400, 'Umar (18+ ya 18 se chhota) chunein.');
+  let guardianName = '', guardianMobile = '';
+  if (ageGroup === 'minor') {
+    guardianName = String(prof.guardianName || '').trim(); guardianMobile = String(prof.guardianMobile || '').replace(/\D/g, '');
+    if (guardianName.length < 2 || guardianName.length > 80) throw new HttpErr(400, '18 saal se chhote students ke liye Parent/Guardian ka naam zaroori hai.');
+    if (!/^\d{10}$/.test(guardianMobile) || guardianMobile === phone) throw new HttpErr(400, 'Parent/Guardian ka sahi, alag 10-digit mobile daalein.');
+  }
+  if (await fsGetFields(env, 'students/' + key)) throw new HttpErr(409, 'Is mobile number par account pehle se bana hua hai. Login karein.');
+  const ifields = await fsGetFields(env, 'institutes/' + inst), now = Date.now();
+  if (ifields) {
+    const exp = fNum(ifields, 'planExpiresAt'), lim = fNum(ifields, 'studentLimit'), cnt = fNum(ifields, 'studentCount');
+    if (fBool(ifields, 'active', true) === false) throw new HttpErr(403, 'This institute is currently inactive.');
+    if (exp > 0 && now > exp + 259200000) throw new HttpErr(403, 'The institute plan has expired.');
+    if (lim > 0 && cnt >= lim) throw new HttpErr(403, 'The institute student limit has been reached (' + cnt + ' / ' + lim + ').');
+    const ac = fStrArr(ifields, 'allowedClasses');
+    if (ac && ac.length && ac.indexOf(classId) < 0) throw new HttpErr(400, 'Ye class is institute ke liye allowed nahi hai.');
+    if (fBool(ifields, 'requiresJoinCode', false) === true) {
+      const ip = request.headers.get('CF-Connecting-IP') || '0', rk = 'rl:jc:ip:' + ip, attempt = String(body.joinCode || '').trim().toUpperCase();
+      if (!attempt) throw new HttpErr(400, 'Is institute ka Join Code daalna zaroori hai.');
+      await rlCheck(env, [[rk, 10]]);
+      const cd = await fsGetFields(env, 'instituteJoinCodes/' + inst);
+      if (cd && !ctEq(attempt, sFld(cd, 'code').trim().toUpperCase())) { await rlFail(env, [[rk, 10, 3600]]); throw new HttpErr(403, 'Incorrect Institute Join Code. Please get the correct code from your institute.'); }
+    }
+  }
+  const doc = { name, mobile: key, hasPin: true, instituteId: inst, classId, termsAccepted: true, guardianConsent: true, ageGroup,
+    consentVersion: String(prof.consentVersion || 'v1').slice(0, 40), consentAt: new Date(), createdAt: new Date() };
+  if (KEY_RE.test(key)) doc.phone = phone;
+  if (ageGroup === 'minor') { doc.guardianName = guardianName; doc.guardianMobile = guardianMobile; }
+  return { key, inst, instExists: !!ifields, doc };
+}
+async function regCommit(env, plan) {
+  await fsSetFields(env, 'students/' + plan.key, plan.doc, []);
+  if (!plan.instExists) return;
+  try {   // counter atomic +1 (Firestore commit transform); fail ho to registration nahi rukti (Owner "Recount" theek kar deta hai)
+    const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), pid = env.PROJECT_ID || sa.project_id, at = await googleAccessToken(sa);
+    const name = 'projects/' + pid + '/databases/(default)/documents/institutes/' + plan.inst;
+    const r = await fetch(fsUrl(pid).slice(0, -1) + ':commit', { method: 'POST', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{ update: { name, fields: { lastRegMobile: { stringValue: plan.key } } }, updateMask: { fieldPaths: ['lastRegMobile'] }, updateTransforms: [{ fieldPath: 'studentCount', increment: { integerValue: '1' } }], currentDocument: { exists: true } }] }) });
+    if (!r.ok) console.log('[auth] studentCount increment fail', r.status);
+  } catch (e) { console.log('[auth] studentCount increment error', e && e.message); }
 }
 async function authSetPin(request, env, body) {
   const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), u = await verifyIdToken(body.idToken, env.PROJECT_ID || sa.project_id), mobile = mobileOf(body.mobile), pin = String(body.pin || '');
@@ -1731,22 +1784,34 @@ async function authDeleteAccount(request, env, body) {
   return { ok: true, deleted: true, removed };
 }
 // v329: delete page ke liye institutes ki list (sirf id + naam; active, demo nahi) — registration dropdown me ye pehle se public hai
+/* v408: bina-anonymous registration — institute list ab Worker se (Firestore rules me anonymous visitor ab band hai).
+   Sirf wahi fields jo registration form ko chahiye (naam, join-code chahiye ya nahi, allowedClasses, plan/limit). Admin email / secrets kabhi nahi. 30 sec memory cache. */
+const fNum = (f, k) => { const v = f && f[k]; if (!v) return 0; if (v.integerValue !== undefined) return Number(v.integerValue) || 0; if (v.doubleValue !== undefined) return Number(v.doubleValue) || 0; return 0; };
+const fBool = (f, k, def) => { const v = f && f[k]; return v && v.booleanValue !== undefined ? v.booleanValue : def; };
+const fStrArr = (f, k) => { const v = f && f[k]; if (!v || !v.arrayValue) return null; return (v.arrayValue.values || []).map((x) => x.stringValue).filter((x) => typeof x === 'string'); };
+let INST_LIST_CACHE = { at: 0, list: null };
 async function authInstitutes(request, env) {
+  const ttl = env.INST_CACHE_MS !== undefined ? Number(env.INST_CACHE_MS) || 0 : 30000;
+  if (ttl > 0 && INST_LIST_CACHE.list && Date.now() - INST_LIST_CACHE.at < ttl) return { ok: true, institutes: INST_LIST_CACHE.list };
   const ip = request.headers.get('CF-Connecting-IP') || '0', k = 'rl:inst:ip:' + ip;
-  await rlCheck(env, [[k, 60]]); await rlFail(env, [[k, 60, 3600]]);
+  await rlCheck(env, [[k, 240]]); await rlFail(env, [[k, 240, 3600]]);
   const list = []; let pageToken = '';
+  const mask = ['name', 'active', 'isDemo', 'requiresJoinCode', 'allowedClasses', 'planExpiresAt', 'studentLimit', 'studentCount'].map((x) => 'mask.fieldPaths=' + x).join('&');
   for (let page = 0; page < 5; page++) {
-    const r = await aiCallRest(env, 'institutes?pageSize=300&mask.fieldPaths=name&mask.fieldPaths=active&mask.fieldPaths=isDemo' + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : ''));
+    const r = await aiCallRest(env, 'institutes?pageSize=300&' + mask + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : ''));
     if (!r.ok) throw new HttpErr(502, 'Institutes list nahi mili (' + r.status + ')');
     const d = await r.json();
     (d.documents || []).forEach((x) => {
       const f = x.fields || {}, id = String(fsDocPath(x) || '').split('/').pop();
       if (!id || (f.active && f.active.booleanValue === false) || (f.isDemo && f.isDemo.booleanValue === true)) return;
-      list.push({ id, name: (f.name && f.name.stringValue) || id });
+      const row = { id, name: (f.name && f.name.stringValue) || id, requiresJoinCode: fBool(f, 'requiresJoinCode', false) === true, planExpiresAt: fNum(f, 'planExpiresAt'), studentLimit: fNum(f, 'studentLimit'), studentCount: fNum(f, 'studentCount') };
+      const ac = fStrArr(f, 'allowedClasses'); if (ac) row.allowedClasses = ac;
+      list.push(row);
     });
     pageToken = d.nextPageToken || ''; if (!pageToken) break;
   }
   list.sort((a, b) => a.name.localeCompare(b.name));
+  INST_LIST_CACHE = { at: Date.now(), list };
   return { ok: true, institutes: list };
 }
 async function handleStudentAuth(request, env, pathname) {

@@ -7,7 +7,7 @@ const kvm = new Map();
 const KV = { async get(k, t) { const v = kvm.get(k); if (v === undefined) return null; return t === 'json' ? JSON.parse(v) : v; }, async put(k, v) { kvm.set(k, v); }, async delete(k) { kvm.delete(k); }, async list({ prefix = '' } = {}) { return { keys: [...kvm.keys()].filter((x) => x.startsWith(prefix)).map((name) => ({ name })), list_complete: true }; } };
 const fb = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }), fbJwk = { ...fb.publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' };
 const mails = [], idtk = { users: {} };   // brevo me gaye email, identitytoolkit custom claims
-const enc = (o) => { const f = {}; for (const k in o) f[k] = typeof o[k] === 'boolean' ? { booleanValue: o[k] } : { stringValue: String(o[k]) }; return f; };
+const enc = (o) => { const f = {}; for (const k in o) f[k] = typeof o[k] === 'boolean' ? { booleanValue: o[k] } : (typeof o[k] === 'number' ? { integerValue: String(o[k]) } : (Array.isArray(o[k]) ? { arrayValue: { values: o[k].map((x) => ({ stringValue: String(x) })) } } : { stringValue: String(o[k]) })); return f; };
 const sdoc = (p, o) => store.set(p, o);
 global.fetch = async (url, init = {}) => {
   url = String(url);
@@ -29,6 +29,13 @@ global.fetch = async (url, init = {}) => {
       docs.push({ document: { name: 'projects/demo-test/databases/(default)/documents/' + p, fields: enc(data) } });
     }
     return new Response(JSON.stringify(docs.slice(0, q.limit || docs.length)));
+  }
+  if (url.endsWith('/documents:commit')) {
+    const w = JSON.parse(init.body).writes[0], marker = '/documents/', p0 = w.update.name.slice(w.update.name.indexOf(marker) + marker.length), cur = store.get(p0);
+    if (!cur && w.currentDocument && w.currentDocument.exists) return new Response('{"error":{"status":"NOT_FOUND"}}', { status: 404 });
+    const d = cur || {}; for (const k in (w.update.fields || {})) d[k] = w.update.fields[k].stringValue;
+    for (const tr of (w.updateTransforms || [])) d[tr.fieldPath] = (Number(d[tr.fieldPath]) || 0) + Number(tr.increment.integerValue);
+    store.set(p0, d); return new Response('{}');
   }
   if (url.includes('/documents:batchWrite')) {
     const writes = JSON.parse(init.body).writes;
@@ -222,11 +229,12 @@ global.fetch = async (url, init = {}) => {
     const r2 = await call('/student/delete-account', { mobile: ph, confirmMobile: ph, password: 'passA#11', instituteId: 'inst_A' }); assert.strictEqual(r2.status, 200, await r2.clone().text());
     assert.ok(!store.has('students/' + ph));
   });
-  await t('v329: /student/institutes lists only active, non-demo institutes with id + name (nothing else)', async () => {
+  await t('v329/v408: /student/institutes lists only active, non-demo institutes with public registration fields (nothing else)', async () => {
     reset(); sdoc('institutes/inst_A', { name: 'Alpha Coaching', active: true, secretField: 'x' }); sdoc('institutes/inst_B', { name: 'Beta', active: false }); sdoc('institutes/inst_D', { name: 'Demo', isDemo: true }); sdoc('institutes/inst_C', { name: 'Gamma' });
-    const r = await call('/student/institutes', {}); const j = await r.json(); assert.strictEqual(r.status, 200);
+    const r = await call('/student/institutes', {}, { env: { ...env, INST_CACHE_MS: '0' } }); const j = await r.json(); assert.strictEqual(r.status, 200);
     assert.deepStrictEqual(j.institutes.map((i) => i.id).sort(), ['inst_A', 'inst_C']);
-    assert.ok(j.institutes.every((i) => Object.keys(i).sort().join() === 'id,name'), 'only id + name');
+    const OK = ['id', 'name', 'planExpiresAt', 'requiresJoinCode', 'studentCount', 'studentLimit', 'allowedClasses'];
+    assert.ok(j.institutes.every((i) => Object.keys(i).every((k) => OK.includes(k))), 'only public registration fields'); assert.ok(!JSON.stringify(j).includes('secretField'));
   });
   await t('multi-institute: malformed keys never become odd document paths (they collapse to the plain 10-digit mobile, as before)', async () => {
     reset();
@@ -317,6 +325,54 @@ global.fetch = async (url, init = {}) => {
     const T = idTok({ email: 'random@example.com', sub: 'uid_x' });
     assert.strictEqual((await (await callO('/admin/otp-config', { idToken: T })).json()).required, false);
     assert.strictEqual((await callO('/admin/otp-send', { idToken: T })).status, 403); assert.strictEqual(mails.length, 0);
+  });
+
+  // ---- v408: bina-anonymous registration (Worker poora registration karta hai) ----
+  const prof = (o = {}) => ({ name: 'Ravi Kumar', classId: 'class_10', ageGroup: 'adult', termsAccepted: true, guardianConsent: true, consentVersion: 'v-test', ...o });
+  const regBody = (o = {}) => ({ mobile: 'inst_A__9876543210', password: 'Secret#77', pin: '4321', instituteId: 'inst_A', profile: prof(), ...o });
+  await t('v408 register(profile): student doc + secrets + studentCount +1, login then works', async () => {
+    reset(); sdoc('institutes/inst_A', { name: 'A', active: true, studentCount: 4, studentLimit: 100, allowedClasses: ['class_10'] });
+    const r = await call('/student/register', regBody()); assert.strictEqual(r.status, 200, JSON.stringify(await r.clone().json()));
+    const st = store.get('students/inst_A__9876543210'); assert.strictEqual(st.name, 'Ravi Kumar'); assert.strictEqual(st.instituteId, 'inst_A'); assert.strictEqual(st.classId, 'class_10'); assert.strictEqual(st.hasPin, true); assert.strictEqual(st.termsAccepted, true); assert.strictEqual(st.phone, '9876543210'); assert.ok(!('hash' in st));
+    assert.strictEqual(store.get('institutes/inst_A').studentCount, 5); assert.strictEqual(store.get('institutes/inst_A').lastRegMobile, 'inst_A__9876543210');
+    assert.ok(store.get('studentSecrets/inst_A__9876543210').pw.startsWith('pbkdf2$'));
+    const l = await call('/student/login', { mobile: '9876543210', password: 'Secret#77', instituteId: 'inst_A' }); assert.strictEqual(l.status, 200);
+  });
+  await t('v408 register(profile): duplicate (student doc already there) -> 409, nothing overwritten', async () => {
+    reset(); sdoc('institutes/inst_A', { name: 'A', active: true }); sdoc('students/inst_A__9876543210', { name: 'Old', instituteId: 'inst_A' });
+    const r = await call('/student/register', regBody()); assert.strictEqual(r.status, 409);
+    assert.strictEqual(store.get('students/inst_A__9876543210').name, 'Old'); assert.ok(!store.has('studentSecrets/inst_A__9876543210'));
+  });
+  await t('v408 register(profile): inactive / expired / full institute -> 403, no student, no secrets', async () => {
+    for (const inst of [{ active: false }, { active: true, planExpiresAt: 1000 }, { active: true, studentLimit: 3, studentCount: 3 }]) {
+      reset(); sdoc('institutes/inst_A', { name: 'A', ...inst }); const r = await call('/student/register', regBody()); assert.strictEqual(r.status, 403);
+      assert.ok(!store.has('students/inst_A__9876543210')); assert.ok(!store.has('studentSecrets/inst_A__9876543210'));
+    }
+  });
+  await t('v408 register(profile): join code required; wrong -> 403, right (any case) -> 200; guessing is rate limited', async () => {
+    reset(); sdoc('institutes/inst_A', { name: 'A', active: true, requiresJoinCode: true }); sdoc('instituteJoinCodes/inst_A', { code: 'ABC123' });
+    assert.strictEqual((await call('/student/register', regBody())).status, 400);                              // code diya hi nahi
+    assert.strictEqual((await call('/student/register', regBody({ joinCode: 'WRONG1' }))).status, 403);
+    assert.ok(!store.has('students/inst_A__9876543210'));
+    assert.strictEqual((await call('/student/register', regBody({ joinCode: 'abc123' }))).status, 200);
+    reset(); sdoc('institutes/inst_A', { name: 'A', active: true, requiresJoinCode: true }); sdoc('instituteJoinCodes/inst_A', { code: 'ABC123' });
+    for (let i = 0; i < 10; i++) await call('/student/register', regBody({ joinCode: 'BAD' + i }));
+    assert.strictEqual((await call('/student/register', regBody({ joinCode: 'ABC123' }))).status, 429);       // 10 galat guess ke baad lock
+  });
+  await t('v408 register(profile): bad profile (short name, no consent, minor w/o guardian, class not allowed, key/institute mismatch) -> 400', async () => {
+    reset(); sdoc('institutes/inst_A', { name: 'A', active: true, allowedClasses: ['class_10'] });
+    const bad = [regBody({ profile: prof({ name: 'R' }) }), regBody({ profile: prof({ termsAccepted: false }) }), regBody({ profile: prof({ ageGroup: 'minor' }) }),
+      regBody({ profile: prof({ classId: 'class_12' }) }), regBody({ mobile: 'inst_B__9876543210' }), regBody({ instituteId: '' })];
+    for (const b of bad) assert.strictEqual((await call('/student/register', b)).status, 400, JSON.stringify(b.profile) + b.mobile);
+    assert.strictEqual((await call('/student/register', regBody({ profile: prof({ ageGroup: 'minor', guardianName: 'Papa', guardianMobile: '9811111111' }) }))).status, 200);
+    assert.strictEqual(store.get('students/inst_A__9876543210').guardianMobile, '9811111111');
+  });
+  await t('v408 /student/institutes: returns only public registration fields (no demo/inactive, no admin data)', async () => {
+    reset(); sdoc('institutes/inst_A', { name: 'Alpha', active: true, requiresJoinCode: true, allowedClasses: ['class_10'], studentCount: 2, studentLimit: 50, adminEmail: 'secret@x.com' });
+    sdoc('institutes/inst_D', { name: 'Demo', active: true, isDemo: true }); sdoc('institutes/inst_X', { name: 'Off', active: false });
+    const r = await call('/student/institutes', {}, { env: { ...env, INST_CACHE_MS: '0' } }); const j = await r.json(); assert.strictEqual(r.status, 200);
+    assert.deepStrictEqual(j.institutes.map((x) => x.id), ['inst_A']); assert.strictEqual(j.institutes[0].requiresJoinCode, true); assert.deepStrictEqual(j.institutes[0].allowedClasses, ['class_10']);
+    assert.ok(!JSON.stringify(j).includes('secret@x.com'));
   });
   console.log('\n' + n + ' passed'); fs.unlinkSync(tmp);
 })();

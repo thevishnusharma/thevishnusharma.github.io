@@ -318,6 +318,12 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   await t("anonLockdown ON: anonymous visitor practice result BHI NAHI bana sakta", () => assertFails(col(anonReal, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 1, isPractice: true })));
   await t("anonLockdown ON: Worker-verified student (custom token) ab bhi chal raha hai", () => assertSucceeds(col(custA, "studentRecords").where("mobile", "==", "9999").get()));
   await t("anonLockdown ON: admin A ab bhi chal raha hai", () => assertSucceeds(col(adminA, "studentRecords").where("instituteId", "==", A).get()));
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").delete(); });
+  await t("v408: config/privacy hi na ho to anonLockdown DEFAULT ON (anonymous institute NAHI padh sakta)", () => assertFails(d(anonReal, `institutes/${A}`).get()));
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true }); });
+  await t("v408: anonLockdown field na ho to bhi DEFAULT ON", () => assertFails(d(anonReal, `institutes/${A}`).get()));
+  await t("v408: default ON me bhi Worker-verified student (custom token) chalta hai", () => assertSucceeds(col(custA, "studentRecords").where("mobile", "==", "9999").get()));
+  await t("v408: default ON me bhi admin A chalta hai", () => assertSucceeds(col(adminA, "studentRecords").where("instituteId", "==", A).get()));
   await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, anonLockdown: false }); });
 
   await env.cleanup();
