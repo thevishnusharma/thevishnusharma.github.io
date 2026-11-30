@@ -1,29 +1,15 @@
-# बेनामी (anonymous) session पूरी तरह बंद: अपलोड और चालू करने के चरण
+# ऐप को वापस ठीक करने का पैकेज
 
-अब ऐप बिना login के Firebase में कुछ नहीं पढ़ता/लिखता। Register, institute सूची, join-code जाँच और login सब **Worker** से चलते हैं।
-`anonLockdown` अब rules में **डिफ़ॉल्ट रूप से ON (true)** है।
+इस ज़िप में सिर्फ़ एक फ़ाइल है: `app-config.js`। इसे रिपो की जड़ (root) में पुरानी `app-config.js` की जगह रखें।
+इसमें `anonymousAuth: true` है, यानी बेनामी sign-in चालू है।
 
-## ज़रूरी क्रम (उलटा न करें)
-1. **Worker**: `push-worker/worker.js` को Cloudflare Worker में पहले की तरह deploy करें। (यही नया रजिस्ट्रेशन करता है। इसके बिना रजिस्ट्रेशन नहीं चलेगा।)
-2. **वेबसाइट**: ज़िप की सारी फ़ाइलें रिपो में उसी जगह रखकर Commit करें। (`app-config.js` में अब `anonymousAuth: false` है।)
-3. **जाँच** (नीचे की सूची) अपने खाते और एक नए नंबर से करें।
-4. **Rules**: `firestore.rules` Publish करें। (`npx firebase deploy --only firestore:rules` या Console → Rules)
-5. **Console → Firestore → `config` → `privacy`**: `anonLockdown` को `true` करें, या उस field को **हटा दें** (हटाने पर भी true माना जाता है)।
-   अगर पहले पुरानी README के कहने पर `anonLockdown: false` लिखा था, तो उसे बदलना ज़रूरी है, वरना बंद ही रहेगा।
-6. **सबसे आख़िर में**: Console → Authentication → Sign-in method → **Anonymous** को Disable करें।
+## करने के चरण
+1. GitHub -> "Add file" -> "Upload files" -> `app-config.js` रिपो की जड़ में डालकर Commit करें।
+2. Firebase Console -> Firestore Database -> Data -> `config` -> `privacy` खोलें।
+   `anonLockdown` को `false` कर दें (या उस field को हटा दें)।
+3. ऐप को Ctrl+Shift+R से रीफ्रेश करें। Register पेज पर institute सूची दिखनी चाहिए, और student login चलना चाहिए।
 
-## जाँच की सूची (चरण 3)
-- Register पेज पर institute सूची दिखे।
-- Join code वाले institute में गलत code पर "Incorrect Institute Join Code" आए, सही पर रजिस्ट्रेशन हो जाए और सीधे student स्क्रीन खुले।
-- नया student login, logout, फिर दोबारा login।
-- "Password भूल गए" (PIN से reset)।
-- Admin और Owner login, result देखना।
+अगर login अब भी "Mobile number ya password galat hai" बताए, तो वह इस बदलाव से नहीं, Worker की जाँच से आ रहा है।
+उस student का पासवर्ड रीसेट करें।
 
-## कुछ टूटे तो (तुरंत वापसी)
-- Console → `config/privacy` → `anonLockdown: false`। Rules दोबारा deploy नहीं करने पड़ते।
-- `app-config.js` में `anonymousAuth: true` करके Commit करें।
-
-## ध्यान रखें
-- **पुराने APK** (जो पुरानी फ़ाइलों के साथ बने थे) में रजिस्ट्रेशन नहीं चलेगा। नया APK बनाकर दें। वेबसाइट वाले users को अपने-आप नया ऐप मिल जाता है।
-- Login से पहले institute का logo/ब्रांडिंग अब नहीं दिखेगी (login के बाद दिखेगी)। यह बेनामी बंद करने की क़ीमत है।
-- Owner ऐप → Security Center में अब "Anonymous (bina-login) block" का switch भी है। (वहाँ पहले checkbox बनने में एक गलती थी, वह भी ठीक कर दी है।)
+बाकी फ़ाइलें (`firestore.rules`, `_headers`, `firebase-config.js`, `server-auth.js`, `tests/...`) जो आप पहले अपलोड कर चुके हैं, वैसी ही रहेंगी।

@@ -14,7 +14,7 @@ window.SNAP_CONFIG = {
     persistCache: ["questionBank"]   // v250: in collections ki list device (IndexedDB) me save rehti hai; app khulne par sirf badle hue docs aate hain. [] = band (purana: har baar poora load)
   },
   bankAutoFix: false,  // v226 READS FIX: true karne par admin login par question-bank ki auto class-tag / chapter-merge / ID-migration chalti hai (har question par 2 reads+write+delete — bahut mehngi). Default false. Ek baar chalane ke liye console me: runBankAutoFixNow()
-  anonymousAuth: false,  // v408: false = ऐप बेनामी (anonymous) sign-in नहीं करता. Register/Login/institute सूची अब Worker से चलते हैं (serverAuth: true ज़रूरी). वापस चालू करना हो तो true.
+  anonymousAuth: false,  // v408: बेनामी (anonymous) sign-in बंद. Institute सूची/branding Worker के /public/institutes से और registration Worker के /student/register (profile) से चलते हैं. पुराना तरीका चाहिए तो true (और Firestore config/privacy.anonLockdown=false).
   serverAuth: true,    // Phase 4 (v326: ON): login/register/PIN Worker se (salted hash + rate limit). Worker + secrets deploy hone zaroori — docs/PHASE4_AUTH.md
   appCheck: {
     enabled: true,
@@ -23,7 +23,7 @@ window.SNAP_CONFIG = {
     tokenAutoRefresh: true
   },
   tagline: "Smart Practice • Better Result",
-  version: "1.4.157",
+  version: "1.4.158",
   serverGrading: true,                                                // v375: score Worker me banta hai (false = purana phone-grading)
   workerUrl: "https://vishnupush.thevishnusharmaapp.workers.dev",   // Cloudflare Worker (bank + push + owner alerts)
   ownFiles: false,                                                    // DEPRECATED (v216): Cloudflare R2 "SnapFiles" band hai aur rahega — file upload ab Google Drive se. Code abhi rakha hai, aage hatega.
@@ -61,7 +61,7 @@ window.SNAP_CONFIG = {
   },
   appLock: true,                                                      // institute-APK / ?inst= link lock + "app band hai" screen (kill-switch)
   ownerAlertEmail: "thevishnusharmaapp@gmail.com",                         // is email se login par owner app me alerts ka push aata hai
-  build: "379",
+  build: "380",
   ownerName: "Vishnu Sharma",
   supportPhone: "9525208263",
   supportWhatsapp: "9525208263",          // WhatsApp number (khaali = phone wala use hoga)

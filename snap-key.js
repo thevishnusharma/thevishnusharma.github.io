@@ -58,11 +58,7 @@
   var listP = null;
   function loadList(db) {
     if (listP) return listP;
-    /* v408: serverAuth ON ho to list Worker se (bina-login/anonymous ke), warna purana Firestore tareeka */
-    if (window.SnapAuth && window.SnapAuth.enabled && window.SnapAuth.enabled()) {
-      listP = window.SnapAuth.institutes().then(function (l) { return l.map(function (x) { return { id: x.id, name: x.name || x.id }; }); }).catch(function () { listP = null; return []; });
-      return listP;
-    }
+    if (window.SnapInstitutes) { listP = window.SnapInstitutes.list().then(function (a) { return (a || []).filter(function (x) { return x.active !== false; }).map(function (x) { return { id: x.id, name: x.name || x.id }; }); }).catch(function () { listP = null; return []; }); return listP; }
     listP = Promise.resolve(window.vishnuFirebase && window.vishnuFirebase.authReady).catch(function () {}).then(function () {
       return db.collection("institutes").where("active", "==", true).get();
     }).then(function (s) { return s.docs.map(function (d) { var x = d.data() || {}; return { id: d.id, name: x.name || d.id }; }); }).catch(function () { listP = null; return []; });
@@ -74,7 +70,7 @@
       if (!on()) return;
       var db = typeof window.getDB === "function" ? window.getDB() : (window.vishnuFirebase && window.vishnuFirebase.db);
       ["login", "forgot"].forEach(function (s) { var row = document.getElementById(s + "-institute-row"); if (row) row.classList.add("hidden"); });
-      if (preset() || !db) return;                                                  /* link/app se institute tay: dropdown ki zaroorat nahi */
+      if (preset() || (!db && !window.SnapInstitutes)) return;                     /* link/app se institute tay: dropdown ki zaroorat nahi */
       var list = await loadList(db), last = ""; try { last = localStorage.getItem(LAST) || ""; } catch (e) {}
       if (!list.length) return;
       ["login", "forgot"].forEach(function (s) {

@@ -312,15 +312,16 @@ service cloud.firestore {
     //  practically "app se aaya hua request" ke barabar hai, random
     //  script/bot ke barabar nahi.)
     function isSignedIn() {
-      // v406: ANONYMOUS LOCKDOWN (switch). anonLockdown ON => bina-login (anonymous) visitor ke liye isSignedIn() false.
-      // v408: DEFAULT ON (secretsLockdown jaisa) — config/privacy ya field na ho to bhi ON. Sirf Owner/Console me explicit `anonLockdown: false` likhne par OFF (emergency rollback).
-      //       Non-anonymous (Worker custom-token student, admin, owner) par koi extra rok nahi; sirf anonymous token par ek config/privacy read lagta hai.
+      // v406: ANONYMOUS LOCKDOWN (switch). v408: DEFAULT ON — config/privacy na ho ya anonLockdown field na ho to anonymous visitor ke liye isSignedIn() false.
+      //       Sirf Owner ke explicit `anonLockdown: false` par purana behaviour (rollback). Non-anonymous (Worker custom-token student, admin, owner) par koi asar nahi.
+      //       Institute list / branding / registration ab Worker (/public/institutes, /student/register) se chalte hain, isliye anonymous sign-in ki zaroorat nahi.
       return request.auth != null &&
         (request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous' || !anonLockdownOn());
     }
 
     // ── v403: naye security switches (config/privacy). DEFAULT OFF => purana behaviour, deploy se kuch nahi badalta.
     //    ON karne ka tareeka: Owner app -> Security Center. Rollback: switch OFF (ya Firebase Console me field false) — rules dobara deploy nahi.
+    // v408: anonLockdown ka DEFAULT ON (secretsLockdown/recordsLockdown jaisa pattern): sirf explicit false par OFF.
     function anonLockdownOn() {
       return !exists(/databases/$(database)/documents/config/privacy) ||
         get(/databases/$(database)/documents/config/privacy).data.get('anonLockdown', true) != false;
@@ -1324,8 +1325,9 @@ service cloud.firestore {
     // ── v168: studentSessions/{authUid} — is anonymous device-uid ko ek verified student-mobile se bandhta hai ──
     // create/update tabhi jab client ka bheja `proof` (sha256 password) studentSecrets/{mobile}.hash se match kare (rules me check).
     match /studentSessions/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid &&
+      // v408: anonLockdown ON ho to anonymous uid session bana/padh nahi sakta (isSignedIn()). Worker-verified (custom token) student par koi asar nahi.
+      allow read, delete: if isSignedIn() && request.auth.uid == uid;
+      allow create, update: if isSignedIn() && request.auth.uid == uid &&
         request.resource.data.keys().hasOnly(['mobile', 'proof', 'at']) &&
         request.resource.data.mobile is string && request.resource.data.proof is string &&
         exists(/databases/$(database)/documents/studentSecrets/$(request.resource.data.mobile)) &&

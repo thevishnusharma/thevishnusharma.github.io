@@ -197,6 +197,13 @@
   function load(id, force) {
     var c = jget(PFX + id);
     if (c && !force && Date.now() - (c.t || 0) < TTL) return Promise.resolve(c);
+    if (pending[id]) return pending[id];
+    if (window.SnapInstitutes && !force) {      /* v408: public endpoint (login/anonymous ki zaroorat nahi); fail ho to purana Firestore raasta */
+      return (pending[id] = window.SnapInstitutes.get(id).then(function (d) { if (d) { delete pending[id]; var b0 = pick(d); jset(PFX + id, b0); return b0; } delete pending[id]; return loadFs(id, c); }, function () { delete pending[id]; return loadFs(id, c); }));
+    }
+    return loadFs(id, c);
+  }
+  function loadFs(id, c) {
     var db = DB(); if (!db) return Promise.resolve(c);
     if (pending[id]) return pending[id];
     return (pending[id] = Promise.resolve(window.vishnuFirebase.authReady).catch(function () {}).then(function () {

@@ -34,7 +34,8 @@ service firebase.storage {
         return sessionMobile() != null &&
           firestore.exists(/databases/(default)/documents/institutes/$(inst)/batches/$(batch)/members/$(sessionMobile()));
       }
-      allow read: if request.auth != null && (!strict() || (isEmailUser() && isInstAdmin()) || isMember());
+      // v408: anonymous (bina-login) visitor batch files nahi padh sakta. Student = Worker custom-token, admin/owner = email login — dono par asar nahi.
+      allow read: if request.auth != null && request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous' && (!strict() || (isEmailUser() && isInstAdmin()) || isMember());
       allow create, update: if isInstAdmin() && request.resource.size < 50 * 1024 * 1024;
       allow delete: if isInstAdmin();
     }

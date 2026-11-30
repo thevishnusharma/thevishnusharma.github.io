@@ -1508,8 +1508,9 @@ async function authLogin(request, env, body) {
   return await studentLoginResponse(env, mobile, st, sec);
 }
 async function authRegister(request, env, body) {
-  const mobile = mobileOf(body.mobile), password = body.password, pin = String(body.pin || '');
+  let mobile = mobileOf(body.mobile); const password = body.password, pin = String(body.pin || '');
   if (!mobile) throw new HttpErr(400, 'Sahi 10-digit mobile number likhein.');
+  if (body.profile && typeof body.profile === 'object' && /^\d{10}$/.test(mobile) && instOf(body.instituteId) && body.composite !== false) mobile = instOf(body.instituteId) + '__' + mobile;   // v408: profile-mode me key yahin banti hai
   pwPolicy(password);
   if (!/^\d{4}$/.test(pin)) throw new HttpErr(400, 'Security PIN theek 4 digit ka hona chahiye.');
   const ip = request.headers.get('CF-Connecting-IP') || '0', rr = 'rl:reg:' + ip;
@@ -1521,62 +1522,15 @@ async function authRegister(request, env, body) {
     const legacy = await fsGetFields(env, 'students/' + mobile.slice(-10));
     if (legacy && sFld(legacy, 'instituteId') === regInst) { await rlFail(env, [[rr, 10, 3600]]); throw new HttpErr(409, 'Is institute me ye mobile number pehle se registered hai. Login karein.'); }
   }
-  /* v408: profile aaye to poora registration yahin (join-code + institute jaanch + student profile + counter) — client ko ab Firestore me bina-login kuch likhna/padhna nahi padta. */
-  const plan = (body.profile && typeof body.profile === 'object') ? await regPrepare(request, env, body, body.profile, mobile, regInst) : null;
+  let profileSaved = false;
+  if (body.profile && typeof body.profile === 'object') {        // v408: poora registration Worker par — pehle sab jaanch, tabhi password/PIN save
+    if (await fsGetFields(env, 'students/' + mobile)) { await rlFail(env, [[rr, 10, 3600]]); throw new HttpErr(409, 'Is institute me ye mobile number pehle se registered hai. Login karein.'); }
+    await authRegisterProfile(request, env, body, mobile);
+    profileSaved = true;
+  }
   await fsSetFields(env, 'studentSecrets/' + mobile, { pw: await pwMake(env, password), pin: await pwMake(env, pin), updatedAt: new Date() }, ['hash', 'pinHash']);
-  if (plan) await regCommit(env, plan);
   await rlFail(env, [[rr, 10, 3600]]);
-  return { ok: true, mobile };
-}
-const REG_AGE = { adult: 1, minor: 1 };
-async function regPrepare(request, env, body, prof, key, inst) {
-  if (!inst) throw new HttpErr(400, 'Apna institute chunein.');
-  const phone = key.slice(-10);
-  if (KEY_RE.test(key) ? key !== inst + '__' + phone : !/^\d{10}$/.test(key)) throw new HttpErr(400, 'Mobile / institute match nahi karte.');
-  const name = String(prof.name || '').trim(), classId = String(prof.classId || '').trim();
-  if (name.length < 2 || name.length > 80) throw new HttpErr(400, 'Naam kam se kam 2 akshar ka likhein.');
-  if (!/^[A-Za-z0-9_-]{1,40}$/.test(classId)) throw new HttpErr(400, 'Apni class chunein.');
-  if (prof.termsAccepted !== true || prof.guardianConsent !== true) throw new HttpErr(400, 'Terms/Privacy aur parent/guardian sahmati zaroori hai.');
-  const ageGroup = String(prof.ageGroup || '');
-  if (!REG_AGE[ageGroup]) throw new HttpErr(400, 'Umar (18+ ya 18 se chhota) chunein.');
-  let guardianName = '', guardianMobile = '';
-  if (ageGroup === 'minor') {
-    guardianName = String(prof.guardianName || '').trim(); guardianMobile = String(prof.guardianMobile || '').replace(/\D/g, '');
-    if (guardianName.length < 2 || guardianName.length > 80) throw new HttpErr(400, '18 saal se chhote students ke liye Parent/Guardian ka naam zaroori hai.');
-    if (!/^\d{10}$/.test(guardianMobile) || guardianMobile === phone) throw new HttpErr(400, 'Parent/Guardian ka sahi, alag 10-digit mobile daalein.');
-  }
-  if (await fsGetFields(env, 'students/' + key)) throw new HttpErr(409, 'Is mobile number par account pehle se bana hua hai. Login karein.');
-  const ifields = await fsGetFields(env, 'institutes/' + inst), now = Date.now();
-  if (ifields) {
-    const exp = fNum(ifields, 'planExpiresAt'), lim = fNum(ifields, 'studentLimit'), cnt = fNum(ifields, 'studentCount');
-    if (fBool(ifields, 'active', true) === false) throw new HttpErr(403, 'This institute is currently inactive.');
-    if (exp > 0 && now > exp + 259200000) throw new HttpErr(403, 'The institute plan has expired.');
-    if (lim > 0 && cnt >= lim) throw new HttpErr(403, 'The institute student limit has been reached (' + cnt + ' / ' + lim + ').');
-    const ac = fStrArr(ifields, 'allowedClasses');
-    if (ac && ac.length && ac.indexOf(classId) < 0) throw new HttpErr(400, 'Ye class is institute ke liye allowed nahi hai.');
-    if (fBool(ifields, 'requiresJoinCode', false) === true) {
-      const ip = request.headers.get('CF-Connecting-IP') || '0', rk = 'rl:jc:ip:' + ip, attempt = String(body.joinCode || '').trim().toUpperCase();
-      if (!attempt) throw new HttpErr(400, 'Is institute ka Join Code daalna zaroori hai.');
-      await rlCheck(env, [[rk, 10]]);
-      const cd = await fsGetFields(env, 'instituteJoinCodes/' + inst);
-      if (cd && !ctEq(attempt, sFld(cd, 'code').trim().toUpperCase())) { await rlFail(env, [[rk, 10, 3600]]); throw new HttpErr(403, 'Incorrect Institute Join Code. Please get the correct code from your institute.'); }
-    }
-  }
-  const doc = { name, mobile: key, hasPin: true, instituteId: inst, classId, termsAccepted: true, guardianConsent: true, ageGroup,
-    consentVersion: String(prof.consentVersion || 'v1').slice(0, 40), consentAt: new Date(), createdAt: new Date() };
-  if (KEY_RE.test(key)) doc.phone = phone;
-  if (ageGroup === 'minor') { doc.guardianName = guardianName; doc.guardianMobile = guardianMobile; }
-  return { key, inst, instExists: !!ifields, doc };
-}
-async function regCommit(env, plan) {
-  await fsSetFields(env, 'students/' + plan.key, plan.doc, []);
-  if (!plan.instExists) return;
-  try {   // counter atomic +1 (Firestore commit transform); fail ho to registration nahi rukti (Owner "Recount" theek kar deta hai)
-    const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), pid = env.PROJECT_ID || sa.project_id, at = await googleAccessToken(sa);
-    const name = 'projects/' + pid + '/databases/(default)/documents/institutes/' + plan.inst;
-    const r = await fetch(fsUrl(pid).slice(0, -1) + ':commit', { method: 'POST', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{ update: { name, fields: { lastRegMobile: { stringValue: plan.key } } }, updateMask: { fieldPaths: ['lastRegMobile'] }, updateTransforms: [{ fieldPath: 'studentCount', increment: { integerValue: '1' } }], currentDocument: { exists: true } }] }) });
-    if (!r.ok) console.log('[auth] studentCount increment fail', r.status);
-  } catch (e) { console.log('[auth] studentCount increment error', e && e.message); }
+  return profileSaved ? { ok: true, mobile, profileSaved: true } : { ok: true, mobile };
 }
 async function authSetPin(request, env, body) {
   const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), u = await verifyIdToken(body.idToken, env.PROJECT_ID || sa.project_id), mobile = mobileOf(body.mobile), pin = String(body.pin || '');
@@ -1784,35 +1738,112 @@ async function authDeleteAccount(request, env, body) {
   return { ok: true, deleted: true, removed };
 }
 // v329: delete page ke liye institutes ki list (sirf id + naam; active, demo nahi) — registration dropdown me ye pehle se public hai
-/* v408: bina-anonymous registration — institute list ab Worker se (Firestore rules me anonymous visitor ab band hai).
-   Sirf wahi fields jo registration form ko chahiye (naam, join-code chahiye ya nahi, allowedClasses, plan/limit). Admin email / secrets kabhi nahi. 30 sec memory cache. */
-const fNum = (f, k) => { const v = f && f[k]; if (!v) return 0; if (v.integerValue !== undefined) return Number(v.integerValue) || 0; if (v.doubleValue !== undefined) return Number(v.doubleValue) || 0; return 0; };
-const fBool = (f, k, def) => { const v = f && f[k]; return v && v.booleanValue !== undefined ? v.booleanValue : def; };
-const fStrArr = (f, k) => { const v = f && f[k]; if (!v || !v.arrayValue) return null; return (v.arrayValue.values || []).map((x) => x.stringValue).filter((x) => typeof x === 'string'); };
-let INST_LIST_CACHE = { at: 0, list: null };
 async function authInstitutes(request, env) {
-  const ttl = env.INST_CACHE_MS !== undefined ? Number(env.INST_CACHE_MS) || 0 : 30000;
-  if (ttl > 0 && INST_LIST_CACHE.list && Date.now() - INST_LIST_CACHE.at < ttl) return { ok: true, institutes: INST_LIST_CACHE.list };
   const ip = request.headers.get('CF-Connecting-IP') || '0', k = 'rl:inst:ip:' + ip;
-  await rlCheck(env, [[k, 240]]); await rlFail(env, [[k, 240, 3600]]);
+  await rlCheck(env, [[k, 60]]); await rlFail(env, [[k, 60, 3600]]);
   const list = []; let pageToken = '';
-  const mask = ['name', 'active', 'isDemo', 'requiresJoinCode', 'allowedClasses', 'planExpiresAt', 'studentLimit', 'studentCount'].map((x) => 'mask.fieldPaths=' + x).join('&');
   for (let page = 0; page < 5; page++) {
-    const r = await aiCallRest(env, 'institutes?pageSize=300&' + mask + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : ''));
+    const r = await aiCallRest(env, 'institutes?pageSize=300&mask.fieldPaths=name&mask.fieldPaths=active&mask.fieldPaths=isDemo' + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : ''));
     if (!r.ok) throw new HttpErr(502, 'Institutes list nahi mili (' + r.status + ')');
     const d = await r.json();
     (d.documents || []).forEach((x) => {
       const f = x.fields || {}, id = String(fsDocPath(x) || '').split('/').pop();
       if (!id || (f.active && f.active.booleanValue === false) || (f.isDemo && f.isDemo.booleanValue === true)) return;
-      const row = { id, name: (f.name && f.name.stringValue) || id, requiresJoinCode: fBool(f, 'requiresJoinCode', false) === true, planExpiresAt: fNum(f, 'planExpiresAt'), studentLimit: fNum(f, 'studentLimit'), studentCount: fNum(f, 'studentCount') };
-      const ac = fStrArr(f, 'allowedClasses'); if (ac) row.allowedClasses = ac;
-      list.push(row);
+      list.push({ id, name: (f.name && f.name.stringValue) || id });
     });
     pageToken = d.nextPageToken || ''; if (!pageToken) break;
   }
   list.sort((a, b) => a.name.localeCompare(b.name));
-  INST_LIST_CACHE = { at: Date.now(), list };
   return { ok: true, institutes: list };
+}
+// v408: PUBLIC institute data (bina login / bina anonymous-auth). Registration dropdown, login picker aur branding yahin se aate hain.
+// Sirf safe fields (naam, classes, join-code ON/OFF, plan/limit, logo). Join code, admin email, lastRegMobile kabhi nahi. Edge cache 60 sec => Firestore reads bahut kam.
+const PUB_INST_FIELDS = ['name', 'active', 'isDemo', 'allowedClasses', 'requiresJoinCode', 'planExpiresAt', 'studentLimit', 'studentCount', 'plan', 'hidePoweredBy', 'brandColor', 'brandName', 'tagline'];   // storage/limit-usage numbers kabhi public nahi
+const PUB_LIST_KEEP = ['name', 'allowedClasses', 'requiresJoinCode'];   // dropdown ko sirf itna chahiye; plan/limit/count server par hi tay hote hain
+function pubInstOpen(d) {   // registration khula hai? (client ki purani shart ke barabar, par server par)
+  if (d.active === false) return false;
+  if (+d.planExpiresAt > 0 && Date.now() > +d.planExpiresAt + 3 * 86400000) return false;
+  if (+d.studentLimit > 0 && (+d.studentCount || 0) >= +d.studentLimit) return false;
+  return true;
+}
+function pubInstPick(id, d, withLogo, keep) {
+  const o = { id };
+  (keep || PUB_INST_FIELDS).forEach((k) => { if (d[k] !== undefined && d[k] !== null) o[k] = d[k]; });
+  if (withLogo && typeof d.logoDataUrl === 'string' && d.logoDataUrl.length < 200000 && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(d.logoDataUrl)) o.logoDataUrl = d.logoDataUrl;
+  if (o.name === undefined) o.name = id;
+  return o;
+}
+async function handlePublicInstitutes(request, env, ctx, pathname) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') throw new HttpErr(405, 'GET chahiye');
+  const url = new URL(request.url), one = pathname === '/public/institute', id = one ? instOf(url.searchParams.get('id')) : '';
+  if (one && !id) throw new HttpErr(400, 'institute id galat hai');
+  const cache = caches.default, ck = new Request('https://pub.cache.local' + pathname + (one ? '?id=' + id : ''));
+  const hit = await cache.match(ck);
+  if (hit) return new Response(hit.body, { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30', 'X-Pub-Cache': 'hit', ...CORS } });
+  const pk = 'rl:pub:' + (request.headers.get('CF-Connecting-IP') || '0');
+  await rlCheck(env, [[pk, 90]]); await rlFail(env, [[pk, 90, 3600]]);   // v408: sirf cache-miss par ginti; 90 miss / ghanta / IP
+  let body;
+  if (one) {
+    const r = await aiCallRest(env, 'institutes/' + encodeURIComponent(id));
+    if (r.status === 404) body = { ok: true, exists: false, institute: null };
+    else if (!r.ok) throw new HttpErr(502, 'Institute nahi mila (' + r.status + ')');
+    else { const d = aiCallUnwrap((await r.json()).fields || {}); body = { ok: true, exists: true, institute: d.isDemo === true ? null : pubInstPick(id, d, true) }; }
+  } else {
+    const list = []; let pageToken = '';
+    for (let page = 0; page < 5; page++) {
+      const r = await aiCallRest(env, 'institutes?pageSize=300' + PUB_INST_FIELDS.map((k) => '&mask.fieldPaths=' + k).join('') + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : ''));
+      if (!r.ok) throw new HttpErr(502, 'Institutes list nahi mili (' + r.status + ')');
+      const d = await r.json();
+      (d.documents || []).forEach((x) => {
+        const f = aiCallUnwrap(x.fields || {}), iid = String(fsDocPath(x) || '').split('/').pop();
+        if (!iid || f.isDemo === true || !pubInstOpen(f)) return;
+        list.push(pubInstPick(iid, f, false, PUB_LIST_KEEP));
+      });
+      pageToken = d.nextPageToken || ''; if (!pageToken) break;
+    }
+    list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    body = { ok: true, institutes: list, at: Date.now() };
+  }
+  const txt = JSON.stringify(body);
+  ctx.waitUntil(cache.put(ck, new Response(txt, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } })));
+  return new Response(txt, { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30', 'X-Pub-Cache': 'miss', ...CORS } });
+}
+// v408: poora registration Worker par (client ko institutes / joinCodeChecks / students Firestore me chhuna nahi padta => anonymous auth band ho tab bhi chalta hai).
+async function authRegisterProfile(request, env, body, key) {
+  const p = body.profile || {}, inst = instOf(body.instituteId), ip = request.headers.get('CF-Connecting-IP') || '0';
+  const name = String(p.name || '').trim(), classId = String(p.classId || '').trim(), age = String(p.ageGroup || '');
+  if (name.length < 2 || name.length > 80) throw new HttpErr(400, 'Naam kam se kam 2 akshar ka likhein.');
+  if (!inst) throw new HttpErr(400, 'Institute chunein.');
+  if (!/^[A-Za-z0-9_]{1,40}$/.test(classId)) throw new HttpErr(400, 'Class chunein.');
+  if (age !== 'adult' && age !== 'minor') throw new HttpErr(400, 'Umar (18+ ya 18 se chhota) chunein.');
+  if (p.termsAccepted !== true || p.guardianConsent !== true) throw new HttpErr(400, 'Terms/Privacy aur parent/guardian ki sahmati zaroori hai.');
+  const gName = String(p.guardianName || '').trim(), gMob = String(p.guardianMobile || '').replace(/\D/g, '');
+  if (age === 'minor' && (gName.length < 2 || gName.length > 80 || !/^\d{10}$/.test(gMob) || gMob === key.slice(-10))) throw new HttpErr(400, 'Parent/Guardian ka naam aur alag 10-digit mobile zaroori hai.');
+  const ir = await aiCallRest(env, 'institutes/' + encodeURIComponent(inst));
+  if (ir.status === 404) throw new HttpErr(404, 'Ye institute nahi mila.');
+  if (!ir.ok) throw new HttpErr(502, 'Institute check nahi ho paya.');
+  const idoc = aiCallUnwrap((await ir.json()).fields || {});
+  if (idoc.active === false) throw new HttpErr(403, 'Is institute me registration band hai.');
+  if (+idoc.planExpiresAt > 0 && Date.now() > +idoc.planExpiresAt + 3 * 86400000) throw new HttpErr(403, 'Is institute ka plan khatam ho gaya hai. Institute se sampark karein.');
+  if (+idoc.studentLimit > 0 && (+idoc.studentCount || 0) >= +idoc.studentLimit) throw new HttpErr(403, 'Is institute ki student limit poori ho gayi hai.');
+  if (Array.isArray(idoc.allowedClasses) && idoc.allowedClasses.length && idoc.allowedClasses.indexOf(classId) < 0) throw new HttpErr(400, 'Ye class is institute me allowed nahi hai.');
+  if (idoc.requiresJoinCode === true) {
+    const rj = 'rl:jc:' + ip + ':' + inst;
+    const rg = 'rl:jcg:' + inst;
+    await rlCheck(env, [[rj, 8], [rg, 60]]);
+    const cj = await fsGetFields(env, 'instituteJoinCodes/' + inst), real = String(sFld(cj, 'code') || '').trim().toUpperCase(), given = String(body.joinCode || '').trim().toUpperCase();
+    if (!real || !given || !ctEq(real, given)) { await rlFail(env, [[rj, 8, 3600], [rg, 60, 3600]]); throw new HttpErr(403, 'Institute Join Code galat hai. Apne institute se sahi code lein.'); }
+  }
+  const now = new Date(), cv = String(p.consentVersion || '').slice(0, 40) || 'v1';
+  const doc = { name, mobile: key, hasPin: true, instituteId: inst, classId, termsAccepted: true, guardianConsent: true, ageGroup: age, consentVersion: cv, consentAt: now, createdAt: now };
+  if (/^[A-Za-z0-9_-]{1,64}__\d{10}$/.test(key)) doc.phone = key.slice(-10);
+  if (age === 'minor') { doc.guardianName = gName; doc.guardianMobile = gMob; }
+  await fsSetFields(env, 'students/' + key, doc, []);
+  try {
+    const r = await attFetch(env, ':commit', { writes: [{ transform: { document: attName(env, 'institutes/' + inst), fieldTransforms: [{ fieldPath: 'studentCount', increment: { integerValue: '1' } }] } }] });
+    if (!r.ok) console.log('[register] studentCount increment fail', r.status);
+  } catch (e) { console.log('[register] studentCount increment error', e && e.message); }
+  return true;
 }
 async function handleStudentAuth(request, env, pathname) {
   let origin = '';
@@ -2894,6 +2925,7 @@ const worker = {
   },
   async route(request, env, ctx, pathname) {
     try {
+      if (pathname === '/public/institutes' || pathname === '/public/institute') return await handlePublicInstitutes(request, env, ctx, pathname);   // v408
       if (pathname.indexOf('/apk/') === 0) return await handleApk(request, env, ctx, pathname);   // v288: tez APK download (Cloudflare edge cache)
       if (pathname.indexOf('/student/') === 0 || pathname.indexOf('/admin/otp-') === 0) return await handleStudentAuth(request, env, pathname);
       if (pathname === '/bank' || pathname === '/bank/meta' || pathname === '/bank/chunk') return await handleBank(request, env, pathname);

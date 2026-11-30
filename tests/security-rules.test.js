@@ -60,7 +60,7 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   const logged = env.unauthenticatedContext().firestore();
   const col = (db, p) => db.collection(p), d = (db, p) => db.doc(p);
   // v326: lockdown flags ab DEFAULT ON hain; purane (v178-era) tests ko legacy semantics par chalane ke liye shuru me explicit false.
-  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, studentDataLockdown: false, secretsLockdown: false, profileLockdown: false }); });
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, studentDataLockdown: false, secretsLockdown: false, profileLockdown: false, anonLockdown: false }); });
 
   console.log("\nCustom-claim role migration");
   await t("Active custom-claim admin can write within admin rules", () => assertSucceeds(d(claimAdmin, "questionBank/claim-admin-question").set({ createdBy: "claims-admin@x.com" })));
@@ -188,9 +188,9 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   });
   await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").delete(); });
   await t("v326: config/privacy hi na ho to lockdown DEFAULT ON (anonymous list NAHI kar sakta)", () => assertFails(col(anon, "studentRecords").get()));
-  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, studentDataLockdown: false, secretsLockdown: false, profileLockdown: false }); });
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, studentDataLockdown: false, secretsLockdown: false, profileLockdown: false, anonLockdown: false }); });
   await t("Lockdown OFF: purana behaviour (koi bhi signed-in list kar sakta hai)", () => assertSucceeds(col(anon, "studentRecords").get()));
-  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true }); });
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, anonLockdown: false }); });
   await t("Lockdown ON: bina session wala (anonymous) list NAHI kar sakta", () => assertFails(col(anon, "studentRecords").get()));
   await t("Lockdown ON: anonymous single result NAHI padh sakta", () => assertFails(d(anon, "studentRecords/r1").get()));
   await t("Lockdown ON: student apni history padh sakta hai (where mobile)", () => assertSucceeds(col(stuA, "studentRecords").where("mobile", "==", "9999").get()));
@@ -209,30 +209,30 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   await t("Lockdown ON: bina session wala (anonymous) practice result NAHI bana sakta", () => assertFails(col(anon, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 7, isPractice: true })));
   await t("Lockdown ON: admin A apne institute ka result bana sakta hai", () => assertSucceeds(col(adminA, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 8 })));
   await t("Lockdown ON: admin B, institute A ke naam ka result NAHI bana sakta (strict tenant)", () => assertFails(col(adminB, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 8 })));
-  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, serverGrading: false }); });
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, serverGrading: false, anonLockdown: false }); });
   await t("serverGrading OFF (rollback): student apna result bana sakta hai", () => assertSucceeds(col(stuA, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 7 })));
   await t("serverGrading OFF + Lockdown ON: student phir bhi doosre ke naam ka result NAHI bana sakta", () => assertFails(col(stuA, "studentRecords").add({ mobile: "8888", instituteId: A, testId: "t1", score: 7 })));
-  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true }); });
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, anonLockdown: false }); });
   await t("Student result update/delete NAHI kar sakta", async () => { await assertFails(d(stuA, "studentRecords/r1").update({ score: 100 })); await assertFails(d(stuA, "studentRecords/r1").delete()); });
   await t("Student config/privacy NAHI badal sakta", () => assertFails(d(stuA, "config/privacy").set({ recordsLockdown: false })));
-  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false }); });
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, anonLockdown: false }); });
 
   console.log("\nPhase 4 — Worker-verified login (custom token claim) + secrets lockdown");
   const custA = env.authenticatedContext("s_9999", { role: "student", mobile: "9999", instituteId: A }).firestore();   // Worker custom token: session doc ki zaroorat nahi
   const custFake = env.authenticatedContext("s_x", { role: "student" }).firestore();                                   // claim me mobile nahi
-  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true }); });
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, anonLockdown: false }); });
   await t("Custom-token student (bina session doc) apni history padh sakta hai", () => assertSucceeds(col(custA, "studentRecords").where("mobile", "==", "9999").get()));
   await t("Custom-token student doosre ki history NAHI padh sakta", () => assertFails(col(custA, "studentRecords").where("mobile", "==", "8888").get()));
   await t("Custom-token student apne institute ka rank board padh sakta hai", () => assertSucceeds(col(custA, "studentRecords").where("instituteId", "==", A).get()));
   await t("Mobile claim ke bina custom-token user kuch NAHI padh sakta", () => assertFails(col(custFake, "studentRecords").where("instituteId", "==", A).get()));
-  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, secretsLockdown: false }); });
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, secretsLockdown: false, anonLockdown: false }); });
   await t("secretsLockdown OFF: admin A apne student ka secret padh sakta hai (purana behaviour)", () => assertSucceeds(d(adminA, "studentSecrets/9999").get()));
-  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, secretsLockdown: true }); });
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, secretsLockdown: true, anonLockdown: false }); });
   await t("secretsLockdown ON: admin A bhi studentSecrets NAHI padh sakta", () => assertFails(d(adminA, "studentSecrets/9999").get()));
   await t("secretsLockdown ON: koi student apna secret NAHI padh/likh sakta", async () => { await assertFails(d(custA, "studentSecrets/9999").get()); await assertFails(d(custA, "studentSecrets/9999").set({ hash: "x" }, { merge: true })); });
   await t("secretsLockdown ON: naya secret create NAHI ho sakta (client se)", () => assertFails(d(anon, "studentSecrets/5555").set({ hash: "x" })));
   await t("secretsLockdown ON: admin A student ko delete kar sakta hai (account delete chalta rahe)", () => assertSucceeds(d(adminA, "studentSecrets/7777").delete()));
-  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, secretsLockdown: false }); });
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, secretsLockdown: false, anonLockdown: false }); });
 
   console.log("\nv283 — URL/ID badalkar doosre ka data (studentDataLockdown switch)");
   await env.withSecurityRulesDisabled(async (c) => {
@@ -243,7 +243,7 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
     await db.doc("studentScanReports/sr2").set({ mobile: "8888", examId: "e1", photoDataUrl: "data:y" });
     await db.doc("studentAdmitCards/ac1").set({ mobile: "9999", examId: "e1" });
     await db.doc("studentAdmitCards/ac2").set({ mobile: "8888", examId: "e1" });
-    await db.doc("config/privacy").set({ recordsLockdown: false, secretsLockdown: false, studentDataLockdown: false });
+    await db.doc("config/privacy").set({ recordsLockdown: false, secretsLockdown: false, studentDataLockdown: false, anonLockdown: false });
   });
   await t("DataLockdown OFF: purana behaviour (signed-in koi bhi mistakes/scan/admit padh sakta hai)", async () => {
     await assertSucceeds(d(anon, "studentMistakes/8888").get());
@@ -251,7 +251,7 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
     await assertSucceeds(col(anon, "studentAdmitCards").where("mobile", "==", "8888").get());
   });
   await t("DataLockdown OFF: maujood na hone wala doc get() ab bhi chalta hai (null resource)", () => assertSucceeds(d(anon, "studentScanReports/nope").get()));
-  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, secretsLockdown: false, studentDataLockdown: true }); });
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, secretsLockdown: false, studentDataLockdown: true, anonLockdown: false }); });
   await t("DataLockdown ON: student apni mistakes padh/likh sakta hai", async () => { await assertSucceeds(d(stuA, "studentMistakes/9999").get()); await assertSucceeds(d(stuA, "studentMistakes/9999").set({ mobile: "9999", items: [1] }, { merge: true })); });
   await t("DataLockdown ON: student doosre ki mistakes NAHI padh/likh sakta (mobile badalkar)", async () => { await assertFails(d(stuA, "studentMistakes/8888").get()); await assertFails(d(stuA, "studentMistakes/8888").set({ mobile: "8888", items: ["hack"] }, { merge: true })); });
   await t("DataLockdown ON: bina session (anonymous) kisi ki mistakes NAHI padh sakta", () => assertFails(d(anon, "studentMistakes/9999").get()));
@@ -263,7 +263,7 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   await t("DataLockdown ON: mobile-claim ke bina custom-token user kuch NAHI padh sakta", () => assertFails(d(custFake, "studentScanReports/sr1").get()));
   await t("DataLockdown ON: admin A scan reports/admit cards padh sakta hai (admin panel chalta rahe)", async () => { await assertSucceeds(d(adminA, "studentScanReports/sr1").get()); await assertSucceeds(col(adminA, "studentAdmitCards").where("examId", "==", "e1").get()); });
   await t("DataLockdown ON: student scan report/admit card likh NAHI sakta (pehle jaisa admin-only)", async () => { await assertFails(d(stuA, "studentScanReports/sr1").set({ mobile: "9999", examId: "e1" })); await assertFails(d(stuA, "studentAdmitCards/ac1").delete()); });
-  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, secretsLockdown: false, studentDataLockdown: false }); });
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false, secretsLockdown: false, studentDataLockdown: false, anonLockdown: false }); });
 
   console.log("\nStorage");
   const stor = (ctx) => ctx.__stor || (ctx.__stor = ctx.storage());   /* context par storage() bhi ek hi baar */
@@ -318,12 +318,17 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   await t("anonLockdown ON: anonymous visitor practice result BHI NAHI bana sakta", () => assertFails(col(anonReal, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 1, isPractice: true })));
   await t("anonLockdown ON: Worker-verified student (custom token) ab bhi chal raha hai", () => assertSucceeds(col(custA, "studentRecords").where("mobile", "==", "9999").get()));
   await t("anonLockdown ON: admin A ab bhi chal raha hai", () => assertSucceeds(col(adminA, "studentRecords").where("instituteId", "==", A).get()));
-  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").delete(); });
-  await t("v408: config/privacy hi na ho to anonLockdown DEFAULT ON (anonymous institute NAHI padh sakta)", () => assertFails(d(anonReal, `institutes/${A}`).get()));
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, anonLockdown: false }); });
+  console.log("\nv408 — anonLockdown DEFAULT ON");
   await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true }); });
-  await t("v408: anonLockdown field na ho to bhi DEFAULT ON", () => assertFails(d(anonReal, `institutes/${A}`).get()));
-  await t("v408: default ON me bhi Worker-verified student (custom token) chalta hai", () => assertSucceeds(col(custA, "studentRecords").where("mobile", "==", "9999").get()));
-  await t("v408: default ON me bhi admin A chalta hai", () => assertSucceeds(col(adminA, "studentRecords").where("instituteId", "==", A).get()));
+  await t("v408: anonLockdown field na ho => anonymous visitor institute NAHI padh sakta (default ON)", () => assertFails(d(anonReal, `institutes/${A}`).get()));
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").delete(); });
+  await t("v408: config/privacy hi na ho => anonymous visitor institute NAHI padh sakta", () => assertFails(d(anonReal, `institutes/${A}`).get()));
+  await t("v408: config/privacy na ho => admin A ab bhi institute padh sakta hai", () => assertSucceeds(d(adminA, `institutes/${A}`).get()));
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, anonLockdown: false }); });
+  await t("v408: explicit anonLockdown:false => rollback chalta hai (anonymous padh sakta hai)", () => assertSucceeds(d(anonReal, `institutes/${A}`).get()));
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, anonLockdown: true }); });
+  await t("v408: anonLockdown ON => anonymous apni studentSessions doc bhi NAHI padh sakta", () => assertFails(d(anonReal, "studentSessions/anonReal").get()));
   await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, anonLockdown: false }); });
 
   await env.cleanup();
