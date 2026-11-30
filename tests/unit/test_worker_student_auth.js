@@ -95,6 +95,56 @@ global.fetch = async (url, init = {}) => {
     assert.strictEqual((await call('/student/login', { mobile: '9000000004', password: 'old-pass2' }, { env: { ...env, DELETE_LEGACY_HASH: '1' } })).status, 200);
     assert.ok(!store.get('studentSecrets/9000000004').hash);
   });
+  // ---------- v409: password hashing levels (salt / slow KDF / pepper / legacy / never reveal) ----------
+  await t('v409 salt: same password for two users => DIFFERENT random salt + DIFFERENT stored hash; plain password never stored', async () => {
+    reset(); sdoc('students/9000000101', { name: 'S1', instituteId: 'i' }); sdoc('students/9000000102', { name: 'S2', instituteId: 'i' });
+    assert.strictEqual((await call('/student/register', { mobile: '9000000101', password: 'Same#Pass1', pin: '1357' })).status, 200);
+    assert.strictEqual((await call('/student/register', { mobile: '9000000102', password: 'Same#Pass1', pin: '1357' })).status, 200);
+    const a = store.get('studentSecrets/9000000101'), b = store.get('studentSecrets/9000000102');
+    const pa = a.pw.split('$'), pb = b.pw.split('$');
+    assert.notStrictEqual(pa[2], pb[2], 'salt alag'); assert.notStrictEqual(pa[3], pb[3], 'hash alag'); assert.notStrictEqual(a.pin.split('$')[3], b.pin.split('$')[3], 'PIN hash bhi alag');
+    assert.ok(Buffer.from(pa[2], 'base64url').length >= 16, 'salt >= 16 byte');
+    for (const rec of [a, b]) for (const v of Object.values(rec)) assert.ok(!String(v).includes('Same#Pass1') && !String(v).includes('1357') || String(v).startsWith('pbkdf2'), 'plain value kahin store nahi');
+  });
+  await t('v409 slow KDF: iteration count is clamped to the Workers limit (100000) even if PBKDF2_ITER is set higher', async () => {
+    reset(); sdoc('students/9000000103', { name: 'S3', instituteId: 'i' });
+    assert.strictEqual((await call('/student/register', { mobile: '9000000103', password: 'Slow#Pass1', pin: '2468' }, { env: { ...env, PBKDF2_ITER: '999999' } })).status, 200);
+    assert.strictEqual(Number(store.get('studentSecrets/9000000103').pw.split('$')[1]), 100000);
+    assert.strictEqual((await call('/student/login', { mobile: '9000000103', password: 'Slow#Pass1' }, { env: { ...env, PBKDF2_ITER: '999999' } })).status, 200);
+  });
+  await t('v409 pepper: PW_PEPPER => pbkdf2p$ hashes; login needs the pepper; old unpeppered account is upgraded on next login', async () => {
+    reset(); const PEP = { ...env, PW_PEPPER: 'pepper-secret-1' };
+    sdoc('students/9000000104', { name: 'S4', instituteId: 'i' }); sdoc('students/9000000105', { name: 'S5', instituteId: 'i' });
+    assert.strictEqual((await call('/student/register', { mobile: '9000000104', password: 'Pep#Pass11', pin: '9753' }, { env: PEP })).status, 200);
+    const sec = store.get('studentSecrets/9000000104'); assert.ok(sec.pw.startsWith('pbkdf2p$') && sec.pin.startsWith('pbkdf2p$'));
+    assert.strictEqual((await call('/student/login', { mobile: '9000000104', password: 'Pep#Pass11' }, { env: PEP })).status, 200);
+    assert.strictEqual((await call('/student/login', { mobile: '9000000104', password: 'Pep#Pass11' }, { env })).status, 401, 'pepper ke bina verify nahi hota (DB leak akela bekaar)');
+    assert.strictEqual((await call('/student/register', { mobile: '9000000105', password: 'Old#Pass11', pin: '8642' })).status, 200);       // pepper se pehle ka account
+    assert.ok(store.get('studentSecrets/9000000105').pw.startsWith('pbkdf2$'));
+    assert.strictEqual((await call('/student/login', { mobile: '9000000105', password: 'Old#Pass11' }, { env: PEP })).status, 200);
+    assert.ok(store.get('studentSecrets/9000000105').pw.startsWith('pbkdf2p$'), 'login par peppered hash me upgrade');
+    assert.strictEqual((await call('/student/login', { mobile: '9000000105', password: 'Old#Pass11' }, { env: PEP })).status, 200);
+  });
+  await t('v409 legacy switch: LEGACY_HASH_LOGIN=0 refuses the old unsalted SHA-256 (PBKDF2 users unaffected); default still migrates', async () => {
+    reset(); sdoc('students/9000000106', { name: 'S6', instituteId: 'i' }); sdoc('studentSecrets/9000000106', { hash: sha('legacy-pw1') });
+    assert.strictEqual((await call('/student/login', { mobile: '9000000106', password: 'legacy-pw1' }, { env: { ...env, LEGACY_HASH_LOGIN: '0' } })).status, 401);
+    assert.strictEqual((await call('/student/login', { mobile: '9000000106', password: 'legacy-pw1' })).status, 200);
+    assert.strictEqual((await call('/student/login', { mobile: '9000000106', password: 'legacy-pw1' }, { env: { ...env, LEGACY_HASH_LOGIN: '0' } })).status, 200);   // ab PBKDF2 hai
+  });
+  await t('v409 never reveal: login / reset / wrong-password responses never contain the password, the PIN or any stored hash', async () => {
+    reset(); sdoc('students/9000000107', { name: 'S7', instituteId: 'i' });
+    assert.strictEqual((await call('/student/register', { mobile: '9000000107', password: 'Reveal#No1', pin: '5791' })).status, 200);
+    const stored = JSON.stringify(store.get('studentSecrets/9000000107')), seen = [];
+    const grab = async (r) => { const tx = await r.text(); seen.push(tx); return tx; };
+    await grab(await call('/student/login', { mobile: '9000000107', password: 'Reveal#No1' }));
+    await grab(await call('/student/login', { mobile: '9000000107', password: 'wrong-guess' }));
+    const rr = await call('/student/reset-with-pin', { mobile: '9000000107', pin: '5791', newPassword: 'Brand#New22' }); const rt = await grab(rr);
+    assert.deepStrictEqual(JSON.parse(rt), { ok: true }, 'recovery sirf ok deta hai — purana password kabhi nahi');
+    for (const tx of seen) for (const bad of ['Reveal#No1', '5791', 'pbkdf2', '"pw"', '"hash"', 'pinHash', 'Brand#New22']) assert.ok(!tx.includes(bad), 'response me leak: ' + bad);
+    assert.strictEqual((await call('/student/login', { mobile: '9000000107', password: 'Reveal#No1' })).status, 401, 'purana password ab chalta nahi');
+    assert.strictEqual((await call('/student/login', { mobile: '9000000107', password: 'Brand#New22' })).status, 200);
+    assert.notStrictEqual(JSON.stringify(store.get('studentSecrets/9000000107')), stored);
+  });
   await t('CORS: foreign origin is rejected (403), allowed origins + capacitor/localhost pass', async () => {
     reset(); assert.strictEqual((await call('/student/login', { mobile: '9000000005', password: 'x' }, { origin: 'https://evil.example' })).status, 403);
     assert.notStrictEqual((await call('/student/login', { mobile: '9000000005', password: 'x' }, { origin: 'https://localhost' })).status, 403);

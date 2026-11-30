@@ -1261,21 +1261,34 @@ const WEAK_PW = ['123456', '1234567', '12345678', '123456789', '1234567890', 'pa
 const sFld = (f, k) => (f && f[k] && (f[k].stringValue !== undefined ? f[k].stringValue : '')) || '';
 async function sha256hex(s) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(s)))).map((x) => x.toString(16).padStart(2, '0')).join(''); }
 function ctEq(a, b) { a = String(a); b = String(b); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
-const pbkTarget = (env) => Math.max(10000, Math.min(600000, Number(env.PBKDF2_ITER) || 30000));
+// v409: Cloudflare Workers ka WebCrypto PBKDF2 sirf 100000 iterations tak chalta hai (isse upar NotSupportedError => sabka login band).
+const PW_ITER_MAX = 100000;
+const pbkTarget = (env) => Math.max(10000, Math.min(PW_ITER_MAX, Number(env.PBKDF2_ITER) || 30000));
 async function pbkdf2(secret, salt, iter) {
   const k = await crypto.subtle.importKey('raw', te.encode(secret), 'PBKDF2', false, ['deriveBits']);
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, k, 256));
 }
+// v409: optional PEPPER (Worker secret PW_PEPPER). Hash = PBKDF2( HMAC-SHA256(pepper, secret), randomSalt ). Database/Firestore akele leak ho to 4-digit PIN bhi offline crack nahi hota.
+// ⚠️ PW_PEPPER kabhi badlein/hatayein nahi (peppered hashes verify nahi honge) — backup rakhein.
+async function pepperIn(env, secret) {
+  const pp = env && env.PW_PEPPER; if (!pp) return secret;
+  const k = await crypto.subtle.importKey('raw', te.encode(String(pp)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64u(new Uint8Array(await crypto.subtle.sign('HMAC', k, te.encode(secret))));
+}
 async function pwMake(env, secret) {
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iter = pbkTarget(env);
-  return 'pbkdf2$' + iter + '$' + b64u(salt) + '$' + b64u(await pbkdf2(secret, salt, iter));
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iter = pbkTarget(env), peppered = !!(env && env.PW_PEPPER);   // har hash ke liye NAYA random 16-byte salt
+  return (peppered ? 'pbkdf2p$' : 'pbkdf2$') + iter + '$' + b64u(salt) + '$' + b64u(await pbkdf2(await pepperIn(env, secret), salt, iter));
 }
-async function pwCheck(stored, secret) {
+async function pwCheck(stored, secret, env) {
   const p = String(stored || '').split('$');
-  if (p.length !== 4 || p[0] !== 'pbkdf2') return false;
+  if (p.length !== 4 || (p[0] !== 'pbkdf2' && p[0] !== 'pbkdf2p')) return false;
+  if (p[0] === 'pbkdf2p' && !(env && env.PW_PEPPER)) return false;
   const iter = Number(p[1]); if (!(iter >= 1000 && iter <= 1000000)) return false;
-  return ctEq(b64u(await pbkdf2(secret, unb64u(p[2]), iter)), p[3]);
+  return ctEq(b64u(await pbkdf2(p[0] === 'pbkdf2p' ? await pepperIn(env, secret) : secret, unb64u(p[2]), iter)), p[3]);
 }
+// v409: purana unsalted SHA-256 (client-side) login. Default ON (migration). LEGACY_HASH_LOGIN="0" => band: ab sirf PBKDF2; purane students PIN / admin reset se naya password banayein.
+const legacyOn = (env) => String(env && env.LEGACY_HASH_LOGIN) !== '0';
+const pwNeedsUpgrade = (env, stored) => pwIter(stored) < pbkTarget(env) || (!!(env && env.PW_PEPPER) && !String(stored || '').startsWith('pbkdf2p$'));
 const pwIter = (stored) => Number(String(stored || '').split('$')[1]) || 0;
 function pwPolicy(pw) {
   if (typeof pw !== 'string' || pw.length < 6) throw new HttpErr(400, 'Password kam se kam 6 characters ka rakhein.');
@@ -1483,9 +1496,9 @@ async function authLogin(request, env, body) {
   await rlCheck(env, [[rm, 5], [ri, 20]]);
   let sec = await fsGetFields(env, 'studentSecrets/' + mobile), st = await fsGetFields(env, 'students/' + mobile), ok = false, upgrade = false, legacyFromStudent = false;
   if (st) {
-    if (sec && sFld(sec, 'pw')) ok = await pwCheck(sFld(sec, 'pw'), password);
-    else if (sec && sFld(sec, 'hash')) { ok = ctEq(await sha256hex(password), sFld(sec, 'hash')); upgrade = ok; }
-    else if (!sec && sFld(st, 'hash')) { ok = ctEq(await sha256hex(password), sFld(st, 'hash')); upgrade = ok; legacyFromStudent = ok; }
+    if (sec && sFld(sec, 'pw')) ok = await pwCheck(sFld(sec, 'pw'), password, env);
+    else if (legacyOn(env) && sec && sFld(sec, 'hash')) { ok = ctEq(await sha256hex(password), sFld(sec, 'hash')); upgrade = ok; }
+    else if (legacyOn(env) && !sec && sFld(st, 'hash')) { ok = ctEq(await sha256hex(password), sFld(st, 'hash')); upgrade = ok; legacyFromStudent = ok; }
   }
   if (!ok) { await rlFail(env, fails); throw new HttpErr(401, GENERIC_BAD); }
   await rlClear(env, [rm]);
@@ -1495,7 +1508,7 @@ async function authLogin(request, env, body) {
     if (legacyFromStudent) { if (sFld(st, 'pinHash')) set.pinHash = sFld(st, 'pinHash'); }
     await fsSetFields(env, 'studentSecrets/' + mobile, set, del);
     if (legacyFromStudent) await fsSetFields(env, 'students/' + mobile, { hasPin: !!sFld(st, 'pinHash') }, ['hash', 'pinHash']);
-  } else if (sec && pwIter(sFld(sec, 'pw')) < pbkTarget(env)) {
+  } else if (sec && sFld(sec, 'pw') && pwNeedsUpgrade(env, sFld(sec, 'pw'))) {
     await fsSetFields(env, 'studentSecrets/' + mobile, { pw: await pwMake(env, password), updatedAt: new Date() }, []);   // iteration upgrade
   }
   // v330: email OTP — naya device / pehla login (email abhi jura nahi) par; bharosemand device (30 din) par nahi
@@ -1552,7 +1565,7 @@ async function authResetWithPin(request, env, body) {
   await rlCheck(env, [[rp, 5], [ri, 20]]);
   const sec = await fsGetFields(env, 'studentSecrets/' + mobile), st = await fsGetFields(env, 'students/' + mobile);
   let ok = false;
-  if (sec && st) { if (sFld(sec, 'pin')) ok = await pwCheck(sFld(sec, 'pin'), pin); else if (sFld(sec, 'pinHash')) ok = ctEq(await sha256hex(pin), sFld(sec, 'pinHash')); }
+  if (sec && st) { if (sFld(sec, 'pin')) ok = await pwCheck(sFld(sec, 'pin'), pin, env); else if (legacyOn(env) && sFld(sec, 'pinHash')) ok = ctEq(await sha256hex(pin), sFld(sec, 'pinHash')); }
   if (!ok) { await rlFail(env, [[rp, 5, 900], [ri, 20, 3600]]); throw new HttpErr(401, 'Mobile number ya Security PIN galat hai (ya PIN set nahi hai).'); }
   const cfgR = await otpSettings(env), remail = sFld(sec, 'email');          // v330: email jura ho to password reset par bhi OTP
   if (cfgR.student && remail) {
@@ -1728,8 +1741,8 @@ async function authDeleteAccount(request, env, body) {
   if (!body.idToken) {
     const password = body.password;
     let ok = false;
-    if (st && sec && sFld(sec, 'pw')) ok = await pwCheck(sFld(sec, 'pw'), password);
-    else if (st && sec && sFld(sec, 'hash')) ok = ctEq(await sha256hex(password), sFld(sec, 'hash'));
+    if (st && sec && sFld(sec, 'pw')) ok = await pwCheck(sFld(sec, 'pw'), password, env);
+    else if (legacyOn(env) && st && sec && sFld(sec, 'hash')) ok = ctEq(await sha256hex(password), sFld(sec, 'hash'));
     else if (st && sFld(st, 'hash')) ok = ctEq(await sha256hex(password), sFld(st, 'hash'));
     if (!ok) { await rlFail(env, fails); throw new HttpErr(401, GENERIC_BAD); }
     await rlClear(env, [rateMobileKey]);
