@@ -208,6 +208,7 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   await t("Lockdown ON: student doosre (mobile) ke naam ka practice result NAHI bana sakta", () => assertFails(col(stuA, "studentRecords").add({ mobile: "8888", instituteId: A, testId: "t1", score: 7, isPractice: true })));
   await t("Lockdown ON: bina session wala (anonymous) practice result NAHI bana sakta", () => assertFails(col(anon, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 7, isPractice: true })));
   await t("Lockdown ON: admin A apne institute ka result bana sakta hai", () => assertSucceeds(col(adminA, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 8 })));
+  await t("Lockdown ON: admin B, institute A ke naam ka result NAHI bana sakta (strict tenant)", () => assertFails(col(adminB, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 8 })));
   await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, serverGrading: false }); });
   await t("serverGrading OFF (rollback): student apna result bana sakta hai", () => assertSucceeds(col(stuA, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 7 })));
   await t("serverGrading OFF + Lockdown ON: student phir bhi doosre ke naam ka result NAHI bana sakta", () => assertFails(col(stuA, "studentRecords").add({ mobile: "8888", instituteId: A, testId: "t1", score: 7 })));
