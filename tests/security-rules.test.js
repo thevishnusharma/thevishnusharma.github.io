@@ -200,7 +200,18 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   await t("Lockdown ON: bina filter ka poora list student ko NAHI milta", () => assertFails(col(stuA, "studentRecords").get()));
   await t("Lockdown ON: doosre institute ka student A ka record NAHI padh sakta", () => assertFails(d(stuB, "studentRecords/r1").get()));
   await t("Lockdown ON: admin A records padh sakta hai", () => assertSucceeds(col(adminA, "studentRecords").where("instituteId", "==", A).get()));
-  await t("Lockdown ON: student naya result bana sakta hai", () => assertSucceeds(col(stuA, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 7 })));
+  /* v324+ SERVER-SIDE GRADING: serverGrading DEFAULT ON => student client se graded (non-practice) result NAHI bana sakta;
+     asli result sirf Worker/server (Admin SDK, rules bypass) likhta hai. Student sirf APNA practice result likh sakta hai. Tenant isolation jaisi ki taisi. */
+  await t("Lockdown ON + serverGrading ON: student client se graded result NAHI bana sakta (server grade karta hai)", () => assertFails(col(stuA, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 7 })));
+  await t("Lockdown ON + serverGrading ON: student score badhakar fake result NAHI daal sakta", () => assertFails(col(stuA, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 100, isPractice: false })));
+  await t("Lockdown ON: student apna PRACTICE result bana sakta hai", () => assertSucceeds(col(stuA, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 7, isPractice: true })));
+  await t("Lockdown ON: student doosre (mobile) ke naam ka practice result NAHI bana sakta", () => assertFails(col(stuA, "studentRecords").add({ mobile: "8888", instituteId: A, testId: "t1", score: 7, isPractice: true })));
+  await t("Lockdown ON: bina session wala (anonymous) practice result NAHI bana sakta", () => assertFails(col(anon, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 7, isPractice: true })));
+  await t("Lockdown ON: admin A apne institute ka result bana sakta hai", () => assertSucceeds(col(adminA, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 8 })));
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, serverGrading: false }); });
+  await t("serverGrading OFF (rollback): student apna result bana sakta hai", () => assertSucceeds(col(stuA, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 7 })));
+  await t("serverGrading OFF + Lockdown ON: student phir bhi doosre ke naam ka result NAHI bana sakta", () => assertFails(col(stuA, "studentRecords").add({ mobile: "8888", instituteId: A, testId: "t1", score: 7 })));
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true }); });
   await t("Student result update/delete NAHI kar sakta", async () => { await assertFails(d(stuA, "studentRecords/r1").update({ score: 100 })); await assertFails(d(stuA, "studentRecords/r1").delete()); });
   await t("Student config/privacy NAHI badal sakta", () => assertFails(d(stuA, "config/privacy").set({ recordsLockdown: false })));
   await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: false }); });
