@@ -61,7 +61,7 @@
     afterLogout: function () {
       try {
         var a = auth(), u = a && a.currentUser;
-        if (u && !u.isAnonymous && !u.email) a.signOut().then(function () { return a.signInAnonymously(); }).catch(function () {});
+        if (u && !u.isAnonymous && !u.email) a.signOut().then(function () { return (window.SNAP_CONFIG && window.SNAP_CONFIG.anonymousAuth === false) ? null : a.signInAnonymously(); }).catch(function () {});
       } catch (e) {}
     }
   };

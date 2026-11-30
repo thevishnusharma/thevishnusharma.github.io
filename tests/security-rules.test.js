@@ -308,6 +308,18 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   await t("v288: Admin B, Institute A ka studentRecord NAHI badal / mita sakta", () => Promise.all([assertFails(d(adminB, "studentRecords/rec288A").update({ score: 99 })), assertFails(d(adminB, "studentRecords/rec288A").delete())]));
   await t("v288: Admin A apne institute ka studentRecord badal sakta hai", () => assertSucceeds(d(adminA, "studentRecords/rec288A").update({ score: 6 })));
 
+  console.log("\nv406 — anonymous lockdown switch (config/privacy.anonLockdown)");
+  const anonReal = env.authenticatedContext("anonReal", { firebase: { sign_in_provider: "anonymous" } }).firestore();   // Firebase anonymous sign-in
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, anonLockdown: false }); });
+  await t("anonLockdown OFF: anonymous visitor institute padh sakta hai (purana behaviour)", () => assertSucceeds(d(anonReal, `institutes/${A}`).get()));
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, anonLockdown: true }); });
+  await t("anonLockdown ON: anonymous visitor institute NAHI padh sakta", () => assertFails(d(anonReal, `institutes/${A}`).get()));
+  await t("anonLockdown ON: anonymous visitor studentRecords list NAHI kar sakta", () => assertFails(col(anonReal, "studentRecords").where("instituteId", "==", A).get()));
+  await t("anonLockdown ON: anonymous visitor practice result BHI NAHI bana sakta", () => assertFails(col(anonReal, "studentRecords").add({ mobile: "9999", instituteId: A, testId: "t1", score: 1, isPractice: true })));
+  await t("anonLockdown ON: Worker-verified student (custom token) ab bhi chal raha hai", () => assertSucceeds(col(custA, "studentRecords").where("mobile", "==", "9999").get()));
+  await t("anonLockdown ON: admin A ab bhi chal raha hai", () => assertSucceeds(col(adminA, "studentRecords").where("instituteId", "==", A).get()));
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("config/privacy").set({ recordsLockdown: true, anonLockdown: false }); });
+
   await env.cleanup();
   console.log(`\n${passed} passed, ${failed} failed`); if (failedNames.length) console.log("FAILED TESTS:\n  - " + failedNames.join("\n  - ")); process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

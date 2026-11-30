@@ -92,6 +92,8 @@ try {
           if (user) { unsubscribe(); resolve(user); return; }
           if (signInStarted) return;
           signInStarted = true;
+          /* v406: SNAP_CONFIG.anonymousAuth === false => anonymous sign-in NAHI (Firestore rules me anonLockdown ON hone ke baad hi false karein) */
+          if (window.SNAP_CONFIG && window.SNAP_CONFIG.anonymousAuth === false) { unsubscribe(); resolve(null); return; }
           Promise.resolve(window.vishnuFirebase.appCheckReady).then(function () {
             return window.vishnuFirebase.auth.signInAnonymously();
           }).catch(function (error) {

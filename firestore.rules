@@ -312,7 +312,10 @@ service cloud.firestore {
     //  practically "app se aaya hua request" ke barabar hai, random
     //  script/bot ke barabar nahi.)
     function isSignedIn() {
-      return request.auth != null;
+      // v406: ANONYMOUS LOCKDOWN (switch). config/privacy.anonLockdown = true => bina-login (anonymous) visitor ke liye isSignedIn() false.
+      //       DEFAULT OFF => purana behaviour, deploy se kuch nahi badalta. Non-anonymous (Worker custom-token student, admin, owner) par koi extra read nahi lagta.
+      return request.auth != null &&
+        (request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous' || !privFlagOn('anonLockdown'));
     }
 
     // ── v403: naye security switches (config/privacy). DEFAULT OFF => purana behaviour, deploy se kuch nahi badalta.
