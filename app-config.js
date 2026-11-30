@@ -22,7 +22,7 @@ window.SNAP_CONFIG = {
     tokenAutoRefresh: true
   },
   tagline: "Smart Practice • Better Result",
-  version: "1.4.150",
+  version: "1.4.151",
   workerUrl: "https://vishnupush.thevishnusharmaapp.workers.dev",   // Cloudflare Worker (bank + push + owner alerts)
   ownFiles: false,                                                    // DEPRECATED (v216): Cloudflare R2 "SnapFiles" band hai aur rahega — file upload ab Google Drive se. Code abhi rakha hai, aage hatega.
   googleClientId: "664674204531-7in3b6378nludpsjoomt429ql22hl3ms.apps.googleusercontent.com",                                                 // <-- yahan Google OAuth Web Client ID daalein (DRIVE_SETUP_HINDI.md dekhein). Khaali = Drive upload band
@@ -59,7 +59,7 @@ window.SNAP_CONFIG = {
   },
   appLock: true,                                                      // institute-APK / ?inst= link lock + "app band hai" screen (kill-switch)
   ownerAlertEmail: "thevishnusharmaapp@gmail.com",                         // is email se login par owner app me alerts ka push aata hai
-  build: "372",
+  build: "373",
   ownerName: "Vishnu Sharma",
   supportPhone: "9525208263",
   supportWhatsapp: "9525208263",          // WhatsApp number (khaali = phone wala use hoga)
@@ -74,15 +74,15 @@ window.SNAP_CONFIG = {
     grievanceEmail: "thevishnusharmaapp@gmail.com",
     grievancePhone: "9525208263",
     grievanceHours: "Roz 10:00 AM – 7:00 PM",
-    grievanceAckDays: 2,                      // itne din mein shikayat mili ki pushti
+    grievanceAckHours: 24,                    // itne GHANTE mein shikayat mili ki pushti
     grievanceReplyDays: 15,                   // itne din mein jawab (sirf wahi likhein jo nibha sakein)
     refundPolicy: ""                          // plan/fee refund niti (khaali = Terms me "alag se likhit" wali line)
   },
   grievanceUrl: "/grievance.html",
   privacyUrl: "/privacy.html",            // Privacy Policy
   termsUrl: "/terms.html",                // Terms & Conditions
-  privacyVersion: "2026-11-30-v2",
-  termsVersion: "2026-11-30-v2",
+  privacyVersion: "2026-11-30-v3",
+  termsVersion: "2026-11-30-v3",
   adminFaqs: [
     ["Naya test kaise banayein?", "Admin Dashboard → Tests → Naya Test. Questions Question Bank se chunein, time/marks set karein aur Publish karein."],
     ["Students ko notification kaise bhejein?", "Dashboard → 🔔 Notification. Title aur message likhkar 'Students ko bhejein' dabayein. App band hone par bhi students ko mil jata hai."],

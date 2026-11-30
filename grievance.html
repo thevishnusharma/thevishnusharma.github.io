@@ -13,7 +13,7 @@
 </head>
 <body><main class="wrap"><nav><a href="/">The Vishnu Sharma home</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/delete-account.html">Delete account/data</a></nav><article class="card">
   <h1>Shikayat aur Data Request</h1>
-  <p class="muted">Version 2026-11-30-v2 · Last updated: 30 November 2026</p>
+  <p class="muted">Version 2026-11-30-v3 · Last updated: 30 November 2026</p>
   <p class="notice"><strong>Zaroori:</strong> Apna password ya PIN kabhi message / email mein na bhejein. Hum kabhi nahi maangte.</p>
 
   <h2>Shikayat adhikari (Grievance officer)</h2>
@@ -21,7 +21,7 @@
     <div class="row"><b>Naam</b><span data-cfg="grievanceOfficer">Vishnu Sharma</span></div>
     <div class="row"><b>Email</b><span><a id="g-mail" data-cfg-href="grievanceEmail" href="mailto:thevishnusharmaapp@gmail.com"><span data-cfg="grievanceEmail">thevishnusharmaapp@gmail.com</span></a></span></div>
     <div class="row"><b>Phone / WhatsApp</b><span><a data-cfg-href="grievancePhone" href="tel:9525208263"><span data-cfg="grievancePhone">9525208263</span></a> · <span data-cfg="grievanceHours">Roz 10:00 AM – 7:00 PM</span></span></div>
-    <div class="row"><b>Jawab ka samay</b><span>Pushti <b data-cfg="grievanceAckDays">2</b> din mein, jawab <b data-cfg="grievanceReplyDays">15</b> din mein. Agar institute ka data hai, to hum aapka sawal usi institute ko bhi bhejte hain.</span></div>
+    <div class="row"><b>Jawab ka samay</b><span>Shikayat milne ki pushti <b data-cfg="grievanceAckHours">24</b> ghante mein, jawab <b data-cfg="grievanceReplyDays">15</b> din mein. Student data ke maamle mein institute Data Fiduciary hai; hum aapka sawal institute ko bhi bhejte hain aur jawab dene mein madad karte hain.</span></div>
     <div class="row" data-cfg-hide="address"><b>Pata</b><span data-cfg="address"></span></div>
   </div>
 
@@ -31,7 +31,7 @@
   <p><a class="btn o" href="/delete-account.html">Seedha account delete karein</a></p>
 
   <h2>Data leak ya suraksha problem</h2>
-  <p>Agar aapko lagta hai ki kisi ka data galat tareeke se dikh raha hai, ya koi aapke account ka istemal kar raha hai, to turant upar diye contact par batayein. Hum jaanch karke prabhavit students/institute ko, aur kaanoon ke anusaar Data Protection Board ko batate hain.</p>
+  <p>Agar aapko lagta hai ki kisi ka data galat tareeke se dikh raha hai, ya koi aapke account ka istemal kar raha hai, to turant upar diye contact par batayein. Hum jaanch karte hain, cyber incident ko 6 ghante ke andar CERT-In ko report karte hain aur institute ko bina deri ke batate hain; institute prabhavit logon aur Data Protection Board ko batata hai.</p>
 
   <h2>Institute se shikayat</h2>
   <p>Agar baat aapke institute ke data ya fee/attendance ki hai, to pehle apne institute ke shikayat adhikari ko batayein (naam Privacy Policy ke Parishisht mein hai). Wahan jawab na mile to yahan likhein.</p>
@@ -40,7 +40,7 @@
 <script src="/app-config.js"></script>
 <script>
 (function(){try{var c=(window.SNAP_CONFIG||{}),l=c.legal||{};
-var m={grievanceOfficer:l.grievanceOfficer,grievanceEmail:l.grievanceEmail||c.supportEmail,grievancePhone:l.grievancePhone||c.supportPhone,grievanceHours:l.grievanceHours||c.supportHours,grievanceAckDays:l.grievanceAckDays,grievanceReplyDays:l.grievanceReplyDays,businessName:l.businessName||c.appName,address:l.address,refundPolicy:l.refundPolicy};
+var m={grievanceOfficer:l.grievanceOfficer,grievanceEmail:l.grievanceEmail||c.supportEmail,grievancePhone:l.grievancePhone||c.supportPhone,grievanceHours:l.grievanceHours||c.supportHours,grievanceAckHours:l.grievanceAckHours,grievanceReplyDays:l.grievanceReplyDays,businessName:l.businessName||c.appName,address:l.address,refundPolicy:l.refundPolicy};
 document.querySelectorAll('[data-cfg]').forEach(function(e){var v=m[e.getAttribute('data-cfg')];if(v!==undefined&&v!==null&&String(v)!==''){e.textContent=v}});
 document.querySelectorAll('[data-cfg-href]').forEach(function(e){var k=e.getAttribute('data-cfg-href'),v=m[k];if(!v)return;e.href=(k==='grievanceEmail'?'mailto:':'tel:')+v;});
 document.querySelectorAll('[data-cfg-hide]').forEach(function(e){var v=m[e.getAttribute('data-cfg-hide')];if(!v)e.style.display='none'});

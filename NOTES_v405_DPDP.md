@@ -12,3 +12,8 @@ Deploy: GitHub push (website). APK users ko ye pages nayi APK build ke baad mile
 - Registration: Umar select (18+ / 18 se chhota). Chhota ho to Parent/Guardian naam + mobile zaroori. Student doc me `ageGroup`, `guardianName`, `guardianMobile`.
 - firestore.rules badla (validRegistrationConsent). **Pehle rules publish karein, phir website/APK push** — warna nayi registration permission-denied degi. Puraane client chalte rahenge.
 - version 1.4.150 / build 372.
+
+## v405c — roles, kadaa bachche niyam, CERT-In, 24 ghante
+- Privacy/Terms: institute = Data Fiduciary, app = Data Processor. Bachchon ke liye parent ki verifiable sahmati ka kadaa niyam (policy level).
+- Breach: CERT-In ko 6 ghante, institute ko bina deri ke. Shikayat ki pushti 24 ghante (`legal.grievanceAckHours`).
+- Version policy 2026-11-30-v3, app 1.4.151 / build 373. Technical 'pending approval' gate abhi nahi bana.
