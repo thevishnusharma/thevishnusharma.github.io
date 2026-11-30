@@ -806,6 +806,10 @@ service cloud.firestore {
       return !exists(/databases/$(database)/documents/config/privacy) ||
         get(/databases/$(database)/documents/config/privacy).data.get('serverGrading', true) != false;
     }
+    function ownsMobile(m) {
+      let s = sessMobile();
+      return s != null && s == m;
+    }
     function canReadRecord(d) {
       return !recordsLockdown() || isOwner() || isAdmin() ||
         (sessMobile() != null && (d.mobile == sessMobile() || (d.instituteId != null && isInstStudent(d.instituteId))));
@@ -847,8 +851,13 @@ service cloud.firestore {
         request.resource.data.get('mobile', '') is string &&
         request.resource.data.get('instituteId', '') is string &&
         request.resource.data.keys().size() <= 80 &&
-        (!serverGrading() || isAdmin() || isOwner() || request.resource.data.get('isPractice', false) == true) &&
-        (!recordsLockdown() || isAdmin() || (sessMobile() != null && sessMobile() == request.resource.data.get('mobile', '')));
+        // v405: LOGIC PEHLE JAISA HI (koi dheel nahi) — sirf evaluation sasta kiya. Pehle isAdmin() 2 baar + sessMobile() 2 baar bulate the aur
+        //       Firestore ki 1000-expression limit paar ho jaati thi => student ka practice result aur admin ka result bhi galti se deny ho jaata tha.
+        //       Ab: student/owner raasta pehle (isAdmin() chhuta hi nahi), admin raasta sirf ek baar. Admin ab sirf APNE institute ka result bana sakta hai (sameInstData).
+        ((
+          (!serverGrading() || request.resource.data.get('isPractice', false) == true || isOwner()) &&
+          (!recordsLockdown() || ownsMobile(request.resource.data.get('mobile', '')))
+        ) || (isAdmin() && sameInstData(request.resource.data)));
       allow update: if isAdmin() && sameInstData(resource.data);
       allow delete: if isAdmin() && sameInstData(resource.data);
     }
