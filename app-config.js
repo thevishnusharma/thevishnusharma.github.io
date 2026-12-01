@@ -19,7 +19,7 @@ window.SNAP_CONFIG = {
   appCheck: {
     enabled: true,
     webProvider: "enterprise",   // v409: key Google Cloud > Security > Fraud Defense (reCAPTCHA Enterprise) se bani hai => "enterprise". Purani classic v3 key ho to "v3".
-    webSiteKey: "",           // Firebase/Cloud me bani key ki ID (public site key) yahan daalein. Secret key kabhi nahi.
+    webSiteKey: "6LeVJzsuAAAAAEIxFXrErBrUl2tcEwWCV6CiLlaJ",           // Firebase/Cloud me bani key ki ID (public site key) yahan daalein. Secret key kabhi nahi.
     nativeEnabled: true,
     tokenAutoRefresh: true
   },
