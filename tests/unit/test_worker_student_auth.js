@@ -145,6 +145,18 @@ global.fetch = async (url, init = {}) => {
     assert.strictEqual((await call('/student/login', { mobile: '9000000107', password: 'Brand#New22' })).status, 200);
     assert.notStrictEqual(JSON.stringify(store.get('studentSecrets/9000000107')), stored);
   });
+  await t('v409 legacy proofs: lastLoginProof / pinProof (sha256 of password / PIN) are deleted on the next login (and on reset)', async () => {
+    reset(); sdoc('students/9000000108', { name: 'S8', instituteId: 'i' });
+    assert.strictEqual((await call('/student/register', { mobile: '9000000108', password: 'Proof#Pass1', pin: '1122' })).status, 200);
+    sdoc('studentSecrets/9000000108', { ...store.get('studentSecrets/9000000108'), lastLoginProof: 'a'.repeat(64), pinProof: 'b'.repeat(64) });
+    assert.ok(store.get('studentSecrets/9000000108').pinProof);
+    assert.strictEqual((await call('/student/login', { mobile: '9000000108', password: 'Proof#Pass1' })).status, 200);
+    const rec = store.get('studentSecrets/9000000108');
+    assert.ok(!rec.lastLoginProof && !rec.pinProof, 'proofs hat gaye'); assert.ok(rec.pw.startsWith('pbkdf2'));
+    sdoc('studentSecrets/9000000108', { ...rec, lastLoginProof: 'c'.repeat(64), pinProof: 'd'.repeat(64) });
+    assert.strictEqual((await call('/student/reset-with-pin', { mobile: '9000000108', pin: '1122', newPassword: 'Proof#New22' })).status, 200);
+    const r2 = store.get('studentSecrets/9000000108'); assert.ok(!r2.lastLoginProof && !r2.pinProof, 'reset par bhi saaf');
+  });
   await t('CORS: foreign origin is rejected (403), allowed origins + capacitor/localhost pass', async () => {
     reset(); assert.strictEqual((await call('/student/login', { mobile: '9000000005', password: 'x' }, { origin: 'https://evil.example' })).status, 403);
     assert.notStrictEqual((await call('/student/login', { mobile: '9000000005', password: 'x' }, { origin: 'https://localhost' })).status, 403);

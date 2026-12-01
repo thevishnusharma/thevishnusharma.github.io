@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-function boot(config, capacitor) {
+function boot(config, capacitor, withEnterprise) {
   const calls = [];
   const firebase = {
     apps: [],
@@ -13,6 +13,7 @@ function boot(config, capacitor) {
     storage() { return {}; },
     auth() { return { onAuthStateChanged() { return function () {}; }, signInAnonymously() { return Promise.resolve(); } }; }
   };
+  if (withEnterprise) firebase.appCheck.ReCaptchaEnterpriseProvider = class ReCaptchaEnterpriseProvider { constructor(key) { this.key = key; } };
   const window = { SNAP_CONFIG: { appCheck: config }, Capacitor: capacitor, addEventListener() {} };
   const context = { window, firebase, console: { warn() {} }, Promise, String, Object };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', '..', 'firebase-config.js'), 'utf8'), context);
@@ -35,6 +36,16 @@ async function main() {
   await native.window.vishnuFirebase.appCheckReady;
   assert.strictEqual(JSON.stringify(nativeCall), JSON.stringify({ plugin: 'FirebaseAppCheck', method: 'initialize', options: { isTokenAutoRefreshEnabled: true } }));
   assert.strictEqual(native.window.vishnuFirebase.appCheckState, 'initialized:android-play-integrity');
+
+  // v409: reCAPTCHA Enterprise key (Google Cloud) => ReCaptchaEnterpriseProvider
+  const enterprise = boot({ enabled: true, webSiteKey: 'ent-key-id', webProvider: 'enterprise', tokenAutoRefresh: true }, null, true);
+  assert.strictEqual(enterprise.calls[0][0], 'web'); assert.strictEqual(enterprise.calls[0][1].constructor.name, 'ReCaptchaEnterpriseProvider'); assert.strictEqual(enterprise.calls[0][1].key, 'ent-key-id');
+  await enterprise.window.vishnuFirebase.appCheckReady;
+  assert.strictEqual(enterprise.window.vishnuFirebase.appCheckState, 'initialized:web-recaptcha-enterprise');
+  const noEnt = boot({ enabled: true, webSiteKey: 'ent-key-id', webProvider: 'enterprise' }, null, false);
+  await noEnt.window.vishnuFirebase.appCheckReady;
+  assert.strictEqual(noEnt.window.vishnuFirebase.appCheckState, 'web-enterprise-provider-missing');
+  assert.strictEqual(noEnt.calls.filter((c) => c[0] === 'web').length, 0);
 
   const unconfigured = boot({ enabled: true, webSiteKey: '' }, null);
   assert.strictEqual(unconfigured.window.vishnuFirebase.appCheckState, 'web-site-key-missing');

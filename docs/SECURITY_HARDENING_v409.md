@@ -30,3 +30,11 @@ Publish: Firebase Console > Firestore > Rules (aur Storage > Rules).
 
 ## 5) CI
 `ci.yml`: secret-scan + `npm audit` (production, high+) jod diye; `.github/dependabot.yml`: npm + GitHub Actions weekly updates.
+
+## App Check — reCAPTCHA Enterprise key (Google Cloud > Security > Fraud Defense)
+Agar key Google Cloud Console me bani hai (classic reCAPTCHA admin me nahi), to wo **Enterprise** key hai:
+- Firebase Console > App Check > Apps > Web app > provider **reCAPTCHA Enterprise** > Key ID daalein (secret key nahi hoti).
+- `app-config.js`: `webProvider: "enterprise"` (set hai) aur `webSiteKey: "<Key ID>"`.
+- Check: browser console `window.vishnuFirebase.appCheckState` => `initialized:web-recaptcha-enterprise`.
+- Key "Incomplete" dikhe to normal hai — jab site pehli baar token maangti hai tab complete hota hai.
+- Free: 10,000 assessments / mahina. Zyada ho to billing chahiye; Firebase App Check > web app > token TTL badha kar (jaise 1 din) assessments kam karein. Enforce se pehle usage dekhein.

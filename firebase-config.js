@@ -43,9 +43,19 @@ function startFirebaseAppCheck() {
   var siteKey = String(config.webSiteKey || "").trim();
   if (siteKey && typeof firebase.appCheck === "function") {
     try {
-      var activation = firebase.appCheck().activate(siteKey, config.tokenAutoRefresh !== false);
+      /* v409: key Google Cloud (reCAPTCHA Enterprise / "Fraud Defense") se bani ho to appCheck.webProvider = "enterprise"; purani classic v3 key ho to "v3" (default). */
+      var enterprise = String(config.webProvider || "v3").toLowerCase() === "enterprise", arg = siteKey;
+      if (enterprise) {
+        if (typeof firebase.appCheck.ReCaptchaEnterpriseProvider !== "function") {
+          window.vishnuFirebase.appCheckState = "web-enterprise-provider-missing";
+          console.warn("Firebase App Check: ReCaptchaEnterpriseProvider is missing in this SDK build");
+          return Promise.resolve(window.vishnuFirebase.appCheckState);
+        }
+        arg = new firebase.appCheck.ReCaptchaEnterpriseProvider(siteKey);
+      }
+      var activation = firebase.appCheck().activate(arg, config.tokenAutoRefresh !== false);
       return Promise.resolve(activation).then(function () {
-        window.vishnuFirebase.appCheckState = "initialized:web-recaptcha-v3";
+        window.vishnuFirebase.appCheckState = enterprise ? "initialized:web-recaptcha-enterprise" : "initialized:web-recaptcha-v3";
         return window.vishnuFirebase.appCheckState;
       }).catch(function (error) {
         window.vishnuFirebase.appCheckState = "web-init-failed";

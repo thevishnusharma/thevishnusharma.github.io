@@ -24,3 +24,6 @@ Note: pehle se bane PIN hash peppered tab banenge jab PIN dobara set/reset ho (l
 ---
 # v409 (part 2) — CSP / App Check / institute isolation / CI
 Poori guide: docs/SECURITY_HARDENING_v409.md. Naye scripts: `scripts/gen-pepper.js`, `scripts/verify-headers.js`.
+
+## Legacy proofs (studentSecrets: lastLoginProof / pinProof)
+Purane client flow ne `lastLoginProof = sha256(password)` aur `pinProof = sha256(PIN)` secrets doc me chhode the — plaintext ke barabar. Ab Worker inhe login / register / PIN-reset par delete karta hai (`LEGACY_SECRET_FIELDS`). Jin docs me abhi hain unme Firebase Console se dono fields haath se hata sakte hain (ya student ke agle login par apne-aap hatenge).
