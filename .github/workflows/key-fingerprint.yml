@@ -1,0 +1,20 @@
+# EK BAAR chalane ke liye: GitHub me rakhi asli Android key ki PUBLIC fingerprint (SHA256) dikhata hai. Koi password/secret print nahi hota.
+# Chalane ke baad ye file GitHub se delete kar dein.
+name: Key Fingerprint (one-time)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  fingerprint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print public fingerprint only
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/k.keystore"
+          keytool -list -v -keystore "$RUNNER_TEMP/k.keystore" -storepass "$KS_PASS" -alias "$KS_ALIAS" | grep -E "Alias name|Owner:|Valid from|SHA256:"
+          rm -f "$RUNNER_TEMP/k.keystore"
+          
