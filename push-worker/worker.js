@@ -235,7 +235,7 @@ async function handleBroadcast(request, env) {
   let req; try { req = JSON.parse(await request.text()); } catch (e) { throw new HttpErr(400, 'Bad JSON'); }
   const a = te.encode(String(req.secret || '')), b = te.encode(String(env.BROADCAST_SECRET));
   let diff = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] || 0) ^ (b[i] || 0);
-  if (diff !== 0) throw new HttpErr(403, 'Secret galat hai');
+  if (diff !== 0) { await secAlert(env, 'Broadcast: galat secret se sabko push bhejne ki koshish', 'IP: ' + (request.headers.get('CF-Connecting-IP') || '?')); throw new HttpErr(403, 'Secret galat hai'); }
   const aud = String(req.audience || 'both').toLowerCase();
   const topics = aud === 'admin' ? ['app_admin'] : aud === 'student' ? ['app_student'] : aud === 'owner' ? ['owner_alerts'] : aud === 'all' ? ['app_admin', 'app_student', 'owner_alerts'] : ['app_admin', 'app_student'];   // v259: owner + all
   const title = String(req.title || 'The Vishnu Sharma').slice(0, 100), body = String(req.body || 'App me naya update aaya hai.').slice(0, 300);
@@ -329,6 +329,21 @@ async function handleAlert(request, env) {
   return { ok: true, pushed: out.fcm || out.telegram, via: out, seen };
 }
 
+// v410: SECURITY EVENTS -> maujooda alert pipeline (Owner panel ki alerts list + Owner push + Telegram). Dedupe (3 ghante) aur cap (40 push/ghanta) handleAlert hi sambhalta hai.
+// Kabhi throw nahi karta, aur sirf attack/anomaly ke waqt chalta hai — normal user ki kisi request me koi extra kaam nahi.
+async function secAlert(env, msg, ctxStr, inst, sev) {
+  try {
+    await handleAlert(new Request('https://sec.local/alert', { method: 'POST', headers: { 'CF-Connecting-IP': 'sec-internal' }, body: JSON.stringify({ type: 'security', sev: sev || 'critical', msg: String(msg).slice(0, 300), src: 'worker', role: 'system', plat: 'worker', app: 'worker', ctx: String(ctxStr || '').slice(0, 160), inst: inst || '' }) }), env);
+  } catch (e) {}
+}
+function secLockoutLabel(key) {
+  const k = String(key || '');
+  if (k.indexOf('rl:m:') === 0) { const d = k.replace(/\D/g, ''); return 'Login lockout: ek mobile par bahut galat password (mobile ****' + d.slice(-4) + ') — brute-force ho sakta hai'; }
+  if (k.indexOf('rl:ip:') === 0) return 'Login lockout: ek IP se bahut galat koshish (bot/brute-force ho sakta hai)';
+  if (k.indexOf('rl:jc') === 0) return 'Join-code guessing lockout: koi institute ka join code guess kar raha hai';
+  return 'Rate-limit lockout: ' + k.split(':').slice(0, 2).join(':');
+}
+
 async function handleAlertsList(request, env, pathname) {
   if (!env.BANK_KV) throw new HttpErr(500, 'BANK_KV binding set nahi hai');
   if (!env.SERVICE_ACCOUNT_JSON) throw new HttpErr(500, 'SERVICE_ACCOUNT_JSON secret set nahi hai');
@@ -336,7 +351,7 @@ async function handleAlertsList(request, env, pathname) {
   const user = await verifyIdToken((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), projectId);
   const email = String(user.email || '').toLowerCase();
   const owners = String(env.OWNER_EMAILS || 'thevishnusharmaapp@gmail.com').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
-  if (owners.indexOf(email) < 0) throw new HttpErr(403, 'Sirf owner');
+  if (owners.indexOf(email) < 0) { await secAlert(env, 'Owner alerts par non-owner login ne try kiya', 'email: ' + email.slice(0, 60)); throw new HttpErr(403, 'Sirf owner'); }
   if (request.method === 'POST' && pathname === '/alerts/clear') { await env.BANK_KV.put('alerts', '[]'); return { ok: true }; }
   return { ok: true, alerts: JSON.parse((await env.BANK_KV.get('alerts')) || '[]') };
 }
@@ -1097,7 +1112,7 @@ async function ownerOnly(request, env) {
   const user = await verifyIdToken((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), projectId);
   const email = String(user.email || '').toLowerCase();
   const owners = String(env.OWNER_EMAILS || 'thevishnusharmaapp@gmail.com,thevishnusharmaapp@gmail.com').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
-  if (!email || owners.indexOf(email) < 0) throw new HttpErr(403, 'Sirf owner');
+  if (!email || owners.indexOf(email) < 0) { if (email) await secAlert(env, 'Owner API par non-owner login ne try kiya', 'email: ' + email.slice(0, 60)); throw new HttpErr(403, 'Sirf owner'); }
   return { sa, projectId, email };
 }
 const instIdOk = (x) => /^[A-Za-z0-9_-]{1,100}$/.test(String(x || ''));
@@ -1310,7 +1325,7 @@ async function rlFail(env, list) {
   for (const [key, limit, windowSec] of list) {
     let v = await kv.get(key, 'json'); if (!v || now > v.until) v = { n: 0, until: now + windowSec * 1000 };
     v.n++; await kv.put(key, JSON.stringify(v), { expirationTtl: Math.max(60, Math.ceil((v.until - now) / 1000) + 60) });
-    if (v.n === limit) console.log('[auth] lockout', key);
+    if (v.n === limit) { console.log('[auth] lockout', key); await secAlert(env, secLockoutLabel(key), key.indexOf('rl:ip:') === 0 || key.indexOf('rl:jc') === 0 ? 'key: ' + key.slice(0, 60) : ''); }
   }
 }
 async function rlClear(env, keys) { const kv = authKV(env); for (const k of keys) { try { if (await kv.get(k)) await kv.delete(k); } catch (e) {} } }
@@ -1856,6 +1871,7 @@ async function authRegisterProfile(request, env, body, key) {
   if (/^[A-Za-z0-9_-]{1,64}__\d{10}$/.test(key)) doc.phone = key.slice(-10);
   if (age === 'minor') { doc.guardianName = gName; doc.guardianMobile = gMob; }
   await fsSetFields(env, 'students/' + key, doc, []);
+  try { if ((await cacheCount('regspike/' + inst + '/' + Math.floor(Date.now() / 3600000), 3700)) === 50) await secAlert(env, 'Signup spike: ek institute me 1 ghante me 50+ naye registration (fake signups ho sakte hain)', 'inst: ' + inst, inst, 'error'); } catch (e) {}
   try {
     const r = await attFetch(env, ':commit', { writes: [{ transform: { document: attName(env, 'institutes/' + inst), fieldTransforms: [{ fieldPath: 'studentCount', increment: { integerValue: '1' } }] } }] });
     if (!r.ok) console.log('[register] studentCount increment fail', r.status);
@@ -2932,6 +2948,9 @@ const worker = {
     if (ac && ac !== 'ok') {
       console.log(JSON.stringify({ appcheck: ac, path: pathname, mode: String(env.APPCHECK_MODE || '').toLowerCase() }));
       const hard = ac !== 'jwks-unavailable' && ac !== 'no-project' && ac !== 'check-error' && pathname !== '/alert';
+      if (hard && String(env.APPCHECK_MODE || '').toLowerCase() !== 'off' && ctx && ctx.waitUntil) {   // v410: bina-token/galat-token requests ka spike => alert (background me, request ko rokta nahi)
+        ctx.waitUntil((async () => { try { const n = await cacheCount('acfail/' + Math.floor(Date.now() / 600000), 660); if (n === 100) await secAlert(env, 'App Check: 10 minute me 100+ bina-token/galat-token requests (bot ya script ho sakta hai)', 'path: ' + pathname.slice(0, 40) + ' • reason: ' + ac); } catch (e) {} })());
+      }
       if (hard && String(env.APPCHECK_MODE || '').toLowerCase() === 'enforce') return json({ ok: false, error: 'App Check token chahiye (app update karein)' }, 401);
     }
     RD.label = 'route:' + pathname.slice(0, 40);
