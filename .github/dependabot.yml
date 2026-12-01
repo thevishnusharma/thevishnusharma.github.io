@@ -1,12 +1,26 @@
-# v409 — weekly dependency + GitHub Actions security updates
+# v409 — weekly security/dependency updates. Bade (major) version-kooden ignore: firebase / firebase-tools / rules-unit-testing / capacitor
+# app ko tod sakte hain; unhe hum khud, test karke, alag se upgrade karenge.
 version: 2
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule: { interval: "weekly" }
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "firebase"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "firebase-tools"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@firebase/rules-unit-testing"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@capacitor/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@capacitor-firebase/*"
+        update-types: ["version-update:semver-major"]
     groups:
-      capacitor: { patterns: ["@capacitor/*", "@capacitor-firebase/*"] }
+      npm-minor-patch:
+        update-types: ["minor", "patch"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule: { interval: "weekly" }
+    open-pull-requests-limit: 3
