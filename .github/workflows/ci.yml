@@ -35,6 +35,11 @@ jobs:
         run: node scripts/stamp-version.js --check
       - name: Precache files maujood hain
         run: node scripts/check-precache.js
+      - name: Secret scan (tracked files)
+        run: node scripts/scan-secrets.js
+      - name: npm audit (production deps, high+)   # v409: pehle report-only; saaf hone par continue-on-error hata dein
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
       - name: Unit tests
         run: node scripts/run-unit-tests.js
 

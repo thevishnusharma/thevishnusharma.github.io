@@ -20,3 +20,7 @@ Cloudflare Workers me bcrypt/Argon2 built-in nahi hain (sirf WebCrypto: PBKDF2).
 3. Paid plan ho to `PBKDF2_ITER=100000`. Free plan par 30000 rehne dein (CPU limit).
 4. Jab sab active students ek baar login kar chuke hon: `LEGACY_HASH_LOGIN=0`.
 Note: pehle se bane PIN hash peppered tab banenge jab PIN dobara set/reset ho (login par PIN maujood nahi hota). Password hash login par turant upgrade.
+
+---
+# v409 (part 2) — CSP / App Check / institute isolation / CI
+Poori guide: docs/SECURITY_HARDENING_v409.md. Naye scripts: `scripts/gen-pepper.js`, `scripts/verify-headers.js`.

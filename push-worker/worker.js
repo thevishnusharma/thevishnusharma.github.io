@@ -45,7 +45,7 @@ async function appCheckResult(request, env, pathname) {
   const mode = String(env.APPCHECK_MODE || 'off').toLowerCase();
   if (mode !== 'monitor' && mode !== 'enforce') return null;
   const m = request.method;
-  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || pathname === '/broadcast') return null;   // /broadcast: GitHub Action, apna secret
+  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || pathname === '/broadcast' || pathname === '/csp-report') return null;   // /broadcast: GitHub Action, apna secret
   let pid = env.PROJECT_ID;
   if (!pid && env.SERVICE_ACCOUNT_JSON) { try { pid = JSON.parse(env.SERVICE_ACCOUNT_JSON).project_id; } catch (e) {} }
   if (!pid) return 'no-project';
@@ -1327,9 +1327,11 @@ async function mintCustomToken(env, uid, claims) {
   const body = b64u(te.encode(JSON.stringify({ iss: sa.client_email, sub: sa.client_email, aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', iat: now, exp: now + 3000, uid, claims })));
   return head + '.' + body + '.' + b64u(await crypto.subtle.sign(RS.name, key, te.encode(head + '.' + body)));
 }
-function authOrigin(request) {
+function authOrigin(request, env) {
   const o = request.headers.get('Origin'); if (!o) return '';
   if (AUTH_ORIGINS.indexOf(o) >= 0 || AUTH_DEV.test(o)) return o;
+  // v409: naya hosting domain (jaise Cloudflare Pages) — Worker var EXTRA_ORIGINS = "https://app.example.com,https://x.pages.dev" (comma se alag, sirf https)
+  if (env && env.EXTRA_ORIGINS && String(env.EXTRA_ORIGINS).split(',').map((x) => x.trim()).filter((x) => /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(x)).indexOf(o) >= 0) return o;
   throw new HttpErr(403, 'Origin allowed nahi hai');
 }
 // v325 multi-institute: student "key" = 10-digit mobile (purane students) ya <instituteId>__<mobile> (alag identity). Dono valid; baaki sab digits tak.
@@ -1862,7 +1864,7 @@ async function handleStudentAuth(request, env, pathname) {
   let origin = '';
   const out = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': origin || 'null', 'Vary': 'Origin', 'Cache-Control': 'no-store', ...(o && o.retryAfter ? { 'Retry-After': String(o.retryAfter) } : {}) } });
   try {
-    origin = authOrigin(request);
+    origin = authOrigin(request, env);
     if (request.method !== 'POST') throw new HttpErr(405, 'POST chahiye');
     if (!env.SERVICE_ACCOUNT_JSON) throw new HttpErr(500, 'SERVICE_ACCOUNT_JSON secret set nahi hai');
     let body; try { body = JSON.parse(await request.text()); } catch (e) { throw new HttpErr(400, 'Bad JSON'); }
@@ -2938,6 +2940,11 @@ const worker = {
   },
   async route(request, env, ctx, pathname) {
     try {
+      if (pathname === '/csp-report') {   // v409: browser ke CSP Report-Only violations (kuch todta nahi; sirf log). Enforce karne se pehle `wrangler tail` me dekhein.
+        if (request.method !== 'POST') throw new HttpErr(405, 'POST chahiye');
+        console.log('[csp-report] ' + (await request.text()).slice(0, 1200).replace(/[\r\n]+/g, ' '));
+        return new Response(null, { status: 204, headers: CORS });
+      }
       if (pathname === '/public/institutes' || pathname === '/public/institute') return await handlePublicInstitutes(request, env, ctx, pathname);   // v408
       if (pathname.indexOf('/apk/') === 0) return await handleApk(request, env, ctx, pathname);   // v288: tez APK download (Cloudflare edge cache)
       if (pathname.indexOf('/student/') === 0 || pathname.indexOf('/admin/otp-') === 0) return await handleStudentAuth(request, env, pathname);

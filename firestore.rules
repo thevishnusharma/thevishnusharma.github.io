@@ -322,6 +322,11 @@ service cloud.firestore {
     // ── v403: naye security switches (config/privacy). DEFAULT OFF => purana behaviour, deploy se kuch nahi badalta.
     //    ON karne ka tareeka: Owner app -> Security Center. Rollback: switch OFF (ya Firebase Console me field false) — rules dobara deploy nahi.
     // v408: anonLockdown ka DEFAULT ON (secretsLockdown/recordsLockdown jaisa pattern): sirf explicit false par OFF.
+    // v409: instituteLockdown ka DEFAULT ON (sirf explicit false par OFF).
+    function instituteLockdownOn() {
+      return !exists(/databases/$(database)/documents/config/privacy) ||
+        get(/databases/$(database)/documents/config/privacy).data.get('instituteLockdown', true) != false;
+    }
     function anonLockdownOn() {
       return !exists(/databases/$(database)/documents/config/privacy) ||
         get(/databases/$(database)/documents/config/privacy).data.get('anonLockdown', true) != false;
@@ -921,7 +926,13 @@ service cloud.firestore {
       // koi bhi signed-in (anonymous student bhi) institutes ki basic
       // list (naam + allowedClasses) padh sake — isme koi sensitive
       // data nahi hai (admin emails yahan kabhi nahi aate).
-      allow read: if isSignedIn();
+      // v409: INSTITUTE-LEVEL ISOLATION. Pehle har signed-in user (aur har admin) KISI BHI institute ka poora doc padh sakta tha
+      //       (lastRegMobile, plan, studentCount...). Ab sirf: apne institute ka student (Worker token claim `instituteId`),
+      //       apne institute ka admin. Owner upar wale rule se. Registration/login ki public list Worker (/public/institutes) se aati hai.
+      //       Switch: config/privacy.instituteLockdown — DEFAULT ON; sirf explicit `false` par purana (sab signed-in padh sakte) behaviour.
+      allow read: if isSignedIn() && (
+        request.auth.token.get('instituteId', '') == instituteId ||
+        !instituteLockdownOn());
 
       // ── Legacy-admin self-migration ──────────────────────────────
       // Purana admin (Owner Panel se nahi, seedha ADMIN_EMAILS list se
@@ -934,7 +945,8 @@ service cloud.firestore {
       // ke ".add()" se bane real institute IDs kabhi is prefix se
       // shuru nahi hote), taaki koi admin kisi real/doosre institute ko
       // kabhi chhed na sake.
-      allow read: if isAdmin();
+      // v409: admin sirf APNA institute (legacy_ self-migration ke liye legacy_ ids bhi) — doosre institute ka doc nahi.
+      allow read: if isAdmin() && (instituteId == adminInstituteId() || instituteId.matches('^legacy_.*') || !instituteLockdownOn());
       allow create: if isAdmin() && instituteId.matches('^legacy_.*');
 
       // ── ADMIN apne institute ke fields (v223: ek hi rule me merge) ───
