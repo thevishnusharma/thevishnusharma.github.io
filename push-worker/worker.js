@@ -1287,6 +1287,8 @@ async function pwCheck(stored, secret, env) {
   return ctEq(b64u(await pbkdf2(p[0] === 'pbkdf2p' ? await pepperIn(env, secret) : secret, unb64u(p[2]), iter)), p[3]);
 }
 // v409: purana unsalted SHA-256 (client-side) login. Default ON (migration). LEGACY_HASH_LOGIN="0" => band: ab sirf PBKDF2; purane students PIN / admin reset se naya password banayein.
+// v409: purane client-side flow ke chhode hue 'proof' (sha256(password) / sha256(PIN)) — plaintext ke barabar, dhimi hashing aur pepper ko bekar kar dete hain => har write/login par HATA diye jaate hain.
+const LEGACY_SECRET_FIELDS = ['hash', 'pinHash', 'lastLoginProof', 'pinProof'];
 const legacyOn = (env) => String(env && env.LEGACY_HASH_LOGIN) !== '0';
 const pwNeedsUpgrade = (env, stored) => pwIter(stored) < pbkTarget(env) || (!!(env && env.PW_PEPPER) && !String(stored || '').startsWith('pbkdf2p$'));
 const pwIter = (stored) => Number(String(stored || '').split('$')[1]) || 0;
@@ -1510,8 +1512,8 @@ async function authLogin(request, env, body) {
     if (legacyFromStudent) { if (sFld(st, 'pinHash')) set.pinHash = sFld(st, 'pinHash'); }
     await fsSetFields(env, 'studentSecrets/' + mobile, set, del);
     if (legacyFromStudent) await fsSetFields(env, 'students/' + mobile, { hasPin: !!sFld(st, 'pinHash') }, ['hash', 'pinHash']);
-  } else if (sec && sFld(sec, 'pw') && pwNeedsUpgrade(env, sFld(sec, 'pw'))) {
-    await fsSetFields(env, 'studentSecrets/' + mobile, { pw: await pwMake(env, password), updatedAt: new Date() }, []);   // iteration upgrade
+  } else if (sec && sFld(sec, 'pw') && (pwNeedsUpgrade(env, sFld(sec, 'pw')) || sFld(sec, 'lastLoginProof') || sFld(sec, 'pinProof'))) {
+    await fsSetFields(env, 'studentSecrets/' + mobile, { pw: await pwMake(env, password), updatedAt: new Date() }, ['lastLoginProof', 'pinProof']);   // iteration/pepper upgrade + purane sha256 proofs saaf
   }
   // v330: email OTP — naya device / pehla login (email abhi jura nahi) par; bharosemand device (30 din) par nahi
   const cfgO = await otpSettings(env);
@@ -1543,7 +1545,7 @@ async function authRegister(request, env, body) {
     await authRegisterProfile(request, env, body, mobile);
     profileSaved = true;
   }
-  await fsSetFields(env, 'studentSecrets/' + mobile, { pw: await pwMake(env, password), pin: await pwMake(env, pin), updatedAt: new Date() }, ['hash', 'pinHash']);
+  await fsSetFields(env, 'studentSecrets/' + mobile, { pw: await pwMake(env, password), pin: await pwMake(env, pin), updatedAt: new Date() }, LEGACY_SECRET_FIELDS);
   await rlFail(env, [[rr, 10, 3600]]);
   return profileSaved ? { ok: true, mobile, profileSaved: true } : { ok: true, mobile };
 }
@@ -1574,7 +1576,7 @@ async function authResetWithPin(request, env, body) {
     let pr = null; if (body.proof) { try { pr = await readBlob(env, body.proof, ['rp']); } catch (e) { pr = null; } }
     if (!pr || pr.k !== mobile) return { ok: true, otpRequired: true, needEmail: false, maskedEmail: maskEmail(remail), challenge: await signBlob(env, { t: 'rs', k: mobile, exp: Date.now() + 15 * 60000 }) };
   }
-  await fsSetFields(env, 'studentSecrets/' + mobile, { pw: await pwMake(env, np), pin: await pwMake(env, pin), updatedAt: new Date() }, ['hash', 'pinHash']);
+  await fsSetFields(env, 'studentSecrets/' + mobile, { pw: await pwMake(env, np), pin: await pwMake(env, pin), updatedAt: new Date() }, LEGACY_SECRET_FIELDS);
   await revokeTrusted(env, mobile);
   await fsSetFields(env, 'students/' + mobile, { hasPin: true }, ['hash', 'pinHash']);
   await rlClear(env, [rp, 'rl:m:' + mobile]);
