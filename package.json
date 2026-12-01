@@ -15,9 +15,9 @@
     "test:rules": "firebase emulators:exec --only firestore,storage --project demo-snaptest \"node tests/security-rules.test.js\""
   },
   "dependencies": {
-    "@capacitor/android": "^6.2.0",
-    "@capacitor/cli": "^6.2.0",
-    "@capacitor/core": "^6.2.0",
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
     "@capacitor/app": "^6.0.0",
     "@capacitor/browser": "^6.0.0",
     "@capacitor/filesystem": "^6.0.0",
@@ -27,9 +27,9 @@
     "firebase": "^10.14.0"
   },
   "devDependencies": {
-    "sharp": "^0.33.5",
+    "sharp": "^0.35.5",
     "@firebase/rules-unit-testing": "^3.0.4",
-    "firebase-tools": "13.29.1",
+    "firebase-tools": "13.35.1",
     "eslint": "^8.57.0",
     "jsdom": "^24.0.0",
     "acorn": "^8.11.0"
