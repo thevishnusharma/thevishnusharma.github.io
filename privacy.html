@@ -83,7 +83,7 @@
 </article></main>
 <script src="/app-config.js"></script>
 <script>
-(function(){try{var c=(window.SNAP_CONFIG||{}),l=c.legal||{};
+(function(){try{var c=(window.VS_CONFIG||{}),l=c.legal||{};
 var m={grievanceOfficer:l.grievanceOfficer,grievanceEmail:l.grievanceEmail||c.supportEmail,grievancePhone:l.grievancePhone||c.supportPhone,grievanceHours:l.grievanceHours||c.supportHours,grievanceAckHours:l.grievanceAckHours,grievanceReplyDays:l.grievanceReplyDays,businessName:l.businessName||c.appName,address:l.address,refundPolicy:l.refundPolicy};
 document.querySelectorAll('[data-cfg]').forEach(function(e){var v=m[e.getAttribute('data-cfg')];if(v!==undefined&&v!==null&&String(v)!==''){e.textContent=v}});
 document.querySelectorAll('[data-cfg-href]').forEach(function(e){var k=e.getAttribute('data-cfg-href'),v=m[k];if(!v)return;e.href=(k==='grievanceEmail'?'mailto:':'tel:')+v;});

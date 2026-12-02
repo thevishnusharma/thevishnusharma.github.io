@@ -1,10 +1,10 @@
 /* v221 Phase 4A: pichli baar ka institute (cache me) ho to splash uska logo/naam/tagline/rang dikhaye. Cache na ho ya
-   SNAP_CONFIG.branding2=false ho (branding.js flag likhta hai) to purana splash image chalta hai. Text sirf textContent se. */
+   VS_CONFIG.branding2=false ho (branding.js flag likhta hai) to purana splash image chalta hai. Text sirf textContent se. */
 (function () {
   try {
-    if (localStorage.getItem("snap_brand2_off") === "1") return;
-    var id = localStorage.getItem("snap_brand_last"); if (!id) return;
-    var b = JSON.parse(localStorage.getItem("snap_brand_" + id) || "null"); if (!b || !b.name) return;
+    if (localStorage.getItem("vs_brand2_off") === "1") return;
+    var id = localStorage.getItem("vs_brand_last"); if (!id) return;
+    var b = JSON.parse(localStorage.getItem("vs_brand_" + id) || "null"); if (!b || !b.name) return;
     var el = document.getElementById("app-splash-screen"); if (!el) return;
     function sh(hex, f) { var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, k = n & 255; function c(x) { return Math.max(0, Math.min(255, Math.round(x * f))); } return "rgb(" + c(r) + "," + c(g) + "," + c(k) + ")"; }
     var col = /^#[0-9a-f]{6}$/i.test(b.brandColor || "") ? b.brandColor : "";
@@ -50,7 +50,7 @@
         // Login-flash fix: pehle se login (student/admin) hai to dashboard dikhne tak splash rakho (max 3.5s),
         // warna splash hatte hi 1 second login screen dikhti thi phir dashboard aata tha.
         var hasSess = false;
-        try { hasSess = !!(localStorage.getItem("savya_student_session") || localStorage.getItem("savya_admin_logged_in")); } catch (e) {}
+        try { hasSess = !!(localStorage.getItem("vishnu_student_session") || localStorage.getItem("vishnu_admin_logged_in")); } catch (e) {}
         var dashReady = !hasSess || waited >= 3500 || ["student-dashboard-home", "admin-dashboard-home"].some(function (i) { var d = document.getElementById(i); return d && d.offsetParent !== null; });
         if (waited >= SPLASH_DURATION_MS && (window.__stylesReady || waited >= 8000) && dashReady) hideSplash();
         else setTimeout(tick, 50);

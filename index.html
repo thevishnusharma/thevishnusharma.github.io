@@ -566,7 +566,7 @@
         <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0;">
           <h4 style="margin:0 0 6px;font-size:.92rem;">🔔 Notifications</h4>
           <p class="muted-text" style="margin-top:0;">You will be notified when a new test is available. Turn it off here if you do not want alerts.</p>
-          <button type="button" id="push-notify-toggle-btn" class="btn-secondary" onclick="window.SavyaPush && window.SavyaPush.toggle()">🔔 Turn On Notifications</button>
+          <button type="button" id="push-notify-toggle-btn" class="btn-secondary" onclick="window.VishnuPush && window.VishnuPush.toggle()">🔔 Turn On Notifications</button>
           <p id="push-notify-status" class="muted-text" style="margin-top:8px;font-size:.8rem;"></p>
         </div>
       </div>
@@ -1451,8 +1451,8 @@
             <button type="button" id="bank-delete-selected-btn" onclick="deleteSelectedBankQuestions()" style="display:none;background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;border:none;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:700;">🗑️ Delete Selected</button>
             <button type="button" id="bank-move-selected-btn" onclick="openMoveChapterModal()" style="display:none;background:linear-gradient(135deg,#0369a1,#0284c7);color:#fff;border:none;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:700;">📦 Move to Chapter</button>
             <button type="button" id="bank-backend-sync-btn" onclick="syncBankFromBackend()" style="background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:600;">🔄 Backend se sync</button>
-            <button type="button" id="bank-clipper-btn" onclick="window.SnapClip&&SnapClip.open()" style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:600;">✂️ Clipper</button>
-            <button type="button" id="bank-clipdrafts-btn" onclick="window.SnapClip&&SnapClip.openDrafts()" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:600;">📥 Clip Drafts</button>
+            <button type="button" id="bank-clipper-btn" onclick="window.VSClip&&VSClip.open()" style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:600;">✂️ Clipper</button>
+            <button type="button" id="bank-clipdrafts-btn" onclick="window.VSClip&&VSClip.openDrafts()" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:600;">📥 Clip Drafts</button>
 
 <!-- Move Chapter Modal -->
 <div id="move-chapter-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center;">
@@ -1878,7 +1878,7 @@ B"></textarea>
         <div class="card">
           <h3 class="section-title">🏆 Top Performers</h3>
           <p class="muted-text">Sabhi students total marks ke hisaab se rank mein dikhte hain. Student par click karein to test-wise marks khulenge. Leaderboard OFF wale test ke marks count nahi hote.</p>
-          <button type="button" class="btn-secondary" onclick="window.SavyaExtras.renderAdminLeaderboard()" style="margin-bottom:10px;">🔄 Refresh</button>
+          <button type="button" class="btn-secondary" onclick="window.VishnuExtras.renderAdminLeaderboard()" style="margin-bottom:10px;">🔄 Refresh</button>
           <div id="admin-leaderboard-list"></div>
         </div>
       </div>
@@ -1973,7 +1973,7 @@ B"></textarea>
           <p id="institute-joincode-status" class="muted-text" style="font-weight:700;">Loading...</p>
           <div class="field-row">
             <label for="institute-joincode-input">Set/Change Code</label>
-            <input type="text" id="institute-joincode-input" placeholder="jaise: SAVYA2026" maxlength="20" style="text-transform:uppercase;" />
+            <input type="text" id="institute-joincode-input" placeholder="jaise: VISHNU2026" maxlength="20" style="text-transform:uppercase;" />
           </div>
           <button type="button" class="btn-primary" onclick="saveInstituteJoinCode()">💾 Save Code</button>
           <button type="button" class="btn-secondary" onclick="disableInstituteJoinCode()" style="margin-left:8px;">🚫 Remove Protection</button>
@@ -2306,7 +2306,7 @@ B"></textarea>
 <script defer src="institute-public.js?v=1"></script>
 <script defer src="firebase-config.js"></script>
 <script defer src="records-lockdown.js"></script>
-<script defer src="snap-key.js"></script>
+<script defer src="vs-key.js"></script>
 <script defer src="server-auth.js"></script>
 <script defer src="otp-ui.js"></script>
 
@@ -2351,7 +2351,7 @@ B"></textarea>
      Ab __ensureLib se sirf actual use-point par load hoti hain:
        - ownerPanel → "🏢 Open Owner Panel" button
        - examManager → OMR hub → "🗂️ Exam Manager" sub-tab
-     SAVYA_CLASS_OPTIONS (owner-panel.js ka ek chhota top-level global,
+     VISHNU_CLASS_OPTIONS (owner-panel.js ka ek chhota top-level global,
      jo script.js/exam-manager.js/id-card.js mein turant chahiye hota
      hai) neeche __ensureLib ke saath hi eager define kar diya gaya hai,
      taaki owner-panel.js load hue bina bhi sahi list turant mile. -->
@@ -2369,7 +2369,7 @@ B"></textarea>
 <script defer src="attendance-v2.js?v=5"></script>
 <script defer src="attendance-v2-student.js?v=5"></script>
 <script defer src="institute-mgmt.js?v=2"></script>
-<script defer src="snap-files.js?v=1"></script>
+<script defer src="vs-files.js?v=1"></script>
 <script defer src="drive-upload.js?v=1"></script>
 <script defer src="lock-config.js?v=1"></script>
 <script defer src="app-lock.js?v=1"></script>

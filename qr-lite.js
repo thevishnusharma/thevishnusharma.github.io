@@ -1,6 +1,6 @@
 /* qr-lite.js — chhota QR-code generator (byte mode, ECC L/M/Q/H, version 1-10, auto mask). Koi network/library nahi chahiye.
-   Use: SnapQR.svg("SA1.abc...", { ecc: "M", size: 320, margin: 2 })  -> SVG string
-        SnapQR.matrix("text", "M") -> array of arrays (true = dark)
+   Use: VSQR.svg("SA1.abc...", { ecc: "M", size: 320, margin: 2 })  -> SVG string
+        VSQR.matrix("text", "M") -> array of arrays (true = dark)
    Attendance QR token (~40 chars) version 3-4 me aata hai — projector par door se bhi scan hota hai. */
 (function (root) {
   "use strict";
@@ -114,6 +114,6 @@
     var t = n + mg * 2;
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + t + " " + t + '" width="' + (o.size || 320) + '" height="' + (o.size || 320) + '" shape-rendering="crispEdges" role="img" aria-label="Attendance QR"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#0b1220"/></svg>';
   }
-  root.SnapQR = { svg: svg, matrix: build };
-  if (typeof module !== "undefined" && module.exports) module.exports = root.SnapQR;
+  root.VSQR = { svg: svg, matrix: build };
+  if (typeof module !== "undefined" && module.exports) module.exports = root.VSQR;
 })(typeof window !== "undefined" ? window : globalThis);

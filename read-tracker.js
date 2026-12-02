@@ -8,21 +8,21 @@
    Ye ek anumaan hai (resume-token / metadata ki wajah se Firebase ke asli number se thoda farak aa sakta hai —
    Owner Panel dono saath dikhata hai).
    Kis user ne padha (owner ke liye): admin/owner = email, student = mobile + naam. Doc ka data/ID kuch nahi jaata.
-   Kill-switch: SNAP_CONFIG.readTracker = false. Ye file na chale to app bilkul pehle jaisa chalta hai. */
+   Kill-switch: VS_CONFIG.readTracker = false. Ye file na chale to app bilkul pehle jaisa chalta hai. */
 (function () {
   "use strict";
   var W = window;
-  if (W.SnapReads) return;
-  var cfg = W.SNAP_CONFIG || {};
+  if (W.VSReads) return;
+  var cfg = W.VS_CONFIG || {};
   if (cfg.readTracker === false) return;
 
-  var API = W.SnapReads = { buf: {}, total: 0, sent: 0, fails: 0, lastErr: "" };
+  var API = W.VSReads = { buf: {}, total: 0, sent: 0, fails: 0, lastErr: "" };
   var MAXROWS = 60, FLUSH_MS = 30000, FLUSH_AT = 400;
 
   function dev() {
     try {
-      var d = localStorage.getItem("snap_rd_dev");
-      if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem("snap_rd_dev", d); }
+      var d = localStorage.getItem("vs_rd_dev");
+      if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem("vs_rd_dev", d); }
       return d;
     } catch (e) { return "nodev"; }
   }
@@ -43,7 +43,7 @@
       }
       var u = W.vishnuFirebase && W.vishnuFirebase.auth && W.vishnuFirebase.auth.currentUser;
       if (r === "admin") return [(u && u.email) || "admin", ""];
-      var ss = null; try { ss = JSON.parse(localStorage.getItem("savya_student_session") || "null"); } catch (e) {}
+      var ss = null; try { ss = JSON.parse(localStorage.getItem("vishnu_student_session") || "null"); } catch (e) {}
       if (ss && (ss.mobile || ss.phone)) return [String(ss.mobile || ss.phone), String(ss.name || "")];
       return ["anon:" + String((u && u.uid) || "?").slice(0, 6), ""];
     } catch (e) { return ["?", ""]; }

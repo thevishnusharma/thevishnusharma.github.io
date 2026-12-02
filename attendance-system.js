@@ -1,17 +1,17 @@
-/* SnapTest Pro — Smart Student Attendance (v314)
-   batch-system.js ke andar plug hota hai (SnapBatch.ext) — koi purani file nahi chhuti.
+/* The Vishnu Sharma — Smart Student Attendance (v314)
+   batch-system.js ke andar plug hota hai (VSBatch.ext) — koi purani file nahi chhuti.
    Admin  : Attendance (dashboard) | Class Schedule | Mark Attendance (Manual + NFC + Auto-submit) | Absent Students (+ parent call) | Reports | NFC Cards & Settings
    Student: "Attendance" tab (Daily / Weekly / Monthly)
    Data   : institutes/{i}/batches/{b}/attendanceSessions/{classId}      (admin-only: poori class ki P/A/L)
             institutes/{i}/batches/{b}/attendanceStudents/{mobile}_{YYYYMM} (student apna padh sake)
             institutes/{i}/nfcCards/{UID}                                (card -> student)
             institutes/{i}/batchSettings/attendance                      (lateMin, autoMin)
-   Roster = SIRF us batch ke members. Kill-switch: SNAP_CONFIG.attendance = false */
+   Roster = SIRF us batch ke members. Kill-switch: VS_CONFIG.attendance = false */
 (function () {
   "use strict";
-  var SB = window.SnapBatch;
+  var SB = window.VSBatch;
   if (!SB || !SB.ext) { console.warn("[attendance] batch-system.js pehle load hona chahiye"); return; }
-  if ((window.SNAP_CONFIG || {}).attendance === false) return;
+  if ((window.VS_CONFIG || {}).attendance === false) return;
   var EXT = SB.ext, X = { cfg: null, cfgInst: "", ro: {}, stu: null, sc: {}, cards: {}, byMob: null };
   var DEF = { lateMin: 10, autoMin: 15 };
 
@@ -165,7 +165,7 @@
   function draft() { if (!M || (M.sub && !M.edit)) return; M.dirty = true; clearTimeout(M.dt); M.dt = setTimeout(flushDraft, 1500); }
   function tally() { var o = { p: 0, a: 0, l: 0, u: 0 }; M.ro.forEach(function (r) { var s = M.marks[r.mobile]; if (s === "P") o.p++; else if (s === "A") o.a++; else if (s === "L") o.l++; else o.u++; }); return o; }
   function openMark(c, it, legacy) {
-    if (!legacy && it && window.SnapAttV2) return window.SnapAttV2.openClass(c, it);   /* v2: naya Manual/QR screen */
+    if (!legacy && it && window.VSAttV2) return window.VSAttV2.openClass(c, it);   /* v2: naya Manual/QR screen */
     closeMark();
     var o = document.createElement("div"); o.id = "att-mark"; o.className = "att-ov"; o.innerHTML = '<div class="att-hd"><button data-x aria-label="Back">←</button><b>Mark Attendance</b></div><div class="att-load">Loading…</div>';
     document.body.appendChild(o); o.querySelector("[data-x]").onclick = closeMark;
@@ -507,7 +507,7 @@
   /* ---------------- batch ko push (sab ko ek jaisa message; kisi ka Present/Absent yahan nahi jaata) ---------------- */
   function pushBatch(c, b, base) {
     try {
-      var V = window.SnapV169; if (!V || !V.notifyBatch) return;
+      var V = window.VSV169; if (!V || !V.notifyBatch) return;
       V.notifyBatch(b, "attendance", "📋 Attendance lag gayi", (base.subject || base.title || "Class") + " (" + tm(base.startMs) + ") — apna Present/Absent status app me dekhein");
     } catch (x) { console.warn("[attendance] push", x); }
   }
@@ -602,6 +602,6 @@
     });
   })();
 
-  window.SnapAttendance = { open: openMark, openLegacy: function (c, it) { openMark(c, it, true); }, nfc: NFC,
+  window.VSAttendance = { open: openMark, openLegacy: function (c, it) { openMark(c, it, true); }, nfc: NFC,
     x: { baseOf: baseOf, classesIn: classesIn, roster: roster, sessRange: sessRange, counts: counts, clearCache: function () { X.sc = {}; X.ro = {}; } } };
 })();

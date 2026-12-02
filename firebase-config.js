@@ -21,7 +21,7 @@ window.vishnuFirebase = {
 };
 
 function startFirebaseAppCheck() {
-  var config = (window.SNAP_CONFIG || {}).appCheck || {};
+  var config = (window.VS_CONFIG || {}).appCheck || {};
   if (!config.enabled) return Promise.resolve("disabled");
 
   var C = window.Capacitor;
@@ -79,9 +79,9 @@ try {
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     window.vishnuFirebase.appCheckReady = startFirebaseAppCheck();
     window.vishnuFirebase.db = firebase.firestore();
-    /* HYBRID MODE (own-backend.js): SNAP_CONFIG.ownBackend me jo collections likhi hain sirf wahi apne backend par jati hain,
+    /* HYBRID MODE (own-backend.js): VS_CONFIG.ownBackend me jo collections likhi hain sirf wahi apne backend par jati hain,
        pending sab Firebase par. enabled:false (default) ho to ye line kuch nahi badalti. */
-    try { if (window.SnapOwnBackend) window.vishnuFirebase.db = window.SnapOwnBackend.wrap(window.vishnuFirebase.db); } catch (e) { console.warn('own-backend wrap fail:', e); }
+    try { if (window.VSOwnBackend) window.vishnuFirebase.db = window.VSOwnBackend.wrap(window.vishnuFirebase.db); } catch (e) { console.warn('own-backend wrap fail:', e); }
     /* v200: kuch mobile network/WebView me Firestore ka normal connection atak jaata hai ("Backend didn't respond within 10 seconds").
        Auto-detect ON: atakne par SDK khud long-polling par chala jaata hai. Fail ho to app pehle jaisa chalta hai. */
     try { window.vishnuFirebase.db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (error) { console.warn("Firestore long-polling setting skip", error && error.message); }
@@ -102,8 +102,8 @@ try {
           if (user) { unsubscribe(); resolve(user); return; }
           if (signInStarted) return;
           signInStarted = true;
-          /* v406: SNAP_CONFIG.anonymousAuth === false => anonymous sign-in NAHI (Firestore rules me anonLockdown ON hone ke baad hi false karein) */
-          if (window.SNAP_CONFIG && window.SNAP_CONFIG.anonymousAuth === false) { unsubscribe(); resolve(null); return; }
+          /* v406: VS_CONFIG.anonymousAuth === false => anonymous sign-in NAHI (Firestore rules me anonLockdown ON hone ke baad hi false karein) */
+          if (window.VS_CONFIG && window.VS_CONFIG.anonymousAuth === false) { unsubscribe(); resolve(null); return; }
           Promise.resolve(window.vishnuFirebase.appCheckReady).then(function () {
             return window.vishnuFirebase.auth.signInAnonymously();
           }).catch(function (error) {
@@ -125,9 +125,9 @@ try {
    Token 1.5 sec me na mile (ya App Check band ho) to request bina header ke chali jaati hai — app kabhi atakta nahi.
    Worker ka APPCHECK_MODE (off/monitor/enforce) decide karta hai ki header na hone par kya ho. Docs: docs/APP_CHECK.md */
 (function () {
-  var W = String((window.SNAP_CONFIG || {}).workerUrl || "").replace(/\/+$/, "");
-  if (!W || typeof window.fetch !== "function" || window.__snapAcFetch) return;
-  window.__snapAcFetch = true;
+  var W = String((window.VS_CONFIG || {}).workerUrl || "").replace(/\/+$/, "");
+  if (!W || typeof window.fetch !== "function" || window.__vsAcFetch) return;
+  window.__vsAcFetch = true;
   var origFetch = window.fetch.bind(window), cached = "", cachedUntil = 0;
 
   function getAppCheckToken() {

@@ -64,5 +64,5 @@ Testing/refreshing baar-baar karte waqt is se agla farak padega: ab
 `localStorage` clear na karo to popup baar-baar nahi aayega. Agar kabhi
 turant popup dekhna ho (testing ke liye), header ke "⬇️ App Install Karein"
 button (jab visible ho) ya browser console mein
-`localStorage.removeItem('savya_install_popup_last_shown')` chala kar reload
+`localStorage.removeItem('vishnu_install_popup_last_shown')` chala kar reload
 karo.

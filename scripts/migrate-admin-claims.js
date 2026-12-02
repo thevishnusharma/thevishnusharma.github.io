@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Dry-run by default. Requires Firebase Admin SDK and Application Default Credentials. */
-const OWNER_EMAIL = String(process.env.SNAPTESTPRO_OWNER_EMAIL || 'thevishnusharmaapp@gmail.com').trim().toLowerCase();
+const OWNER_EMAIL = String(process.env.THEVISHNUSHARMA_OWNER_EMAIL || 'thevishnusharmaapp@gmail.com').trim().toLowerCase();
 const PROJECT_ID = String(process.env.FIREBASE_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT || '').trim();
 const apply = process.argv.includes('--apply');
 const confirmedProject = (process.argv.find((arg) => arg.startsWith('--confirm-project=')) || '').split('=').slice(1).join('=');
@@ -34,9 +34,9 @@ async function main() {
       throw error;
     }
     const claims = Object.assign({}, user.customClaims || {});
-    if (claims.snapRole === role) { console.log(`OK   ${email}: snapRole=${role}`); unchanged++; continue; }
-    console.log(`${apply ? 'SET ' : 'PLAN'} ${email}: snapRole=${role}`);
-    if (apply) await auth.setCustomUserClaims(user.uid, Object.assign(claims, { snapRole: role }));
+    if (claims.vsRole === role) { console.log(`OK   ${email}: vsRole=${role}`); unchanged++; continue; }
+    console.log(`${apply ? 'SET ' : 'PLAN'} ${email}: vsRole=${role}`);
+    if (apply) await auth.setCustomUserClaims(user.uid, Object.assign(claims, { vsRole: role }));
     changed++;
   }
   console.log(`${apply ? 'Applied' : 'Dry run'} complete for project ${PROJECT_ID}: ${changed} change(s), ${unchanged} unchanged, ${missing} missing user(s).`);

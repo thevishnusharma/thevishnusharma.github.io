@@ -6,7 +6,7 @@ const fakeDoc = (p) => ({ path: p });
 global.firebase = { firestore: { FieldValue: { serverTimestamp: () => 'TS' } } };
 const mkDb = () => ({ batch: () => { const ops = []; return { set: (r, d) => ops.push(['set', r.path, d]), delete: (r) => ops.push(['del', r.path]), commit: async () => { ops.forEach((o) => (o[0] === 'set' ? written.push(o) : deleted.push(o))); } }; },
   collection: () => ({ doc: () => ({ collection: () => ({ doc: () => ({ collection: () => ({ doc: (id) => fakeDoc('c/' + id) }) }) }) }) }) });
-global.window = { vishnuFirebase: { enabled: true, db: mkDb() }, SNAP_CONFIG: {} };
+global.window = { vishnuFirebase: { enabled: true, db: mkDb() }, VS_CONFIG: {} };
 const C = require(path.join('..', '..', 'batch-catalog.js'));
 
 const mk = (n, extra) => Array.from({ length: n }, (_, i) => Object.assign({ id: 'i' + String(i).padStart(4, '0'), kind: 'recording', title: 'L' + i, published: true, createdAt: i + 1, url: 'https://secret.example/' + i, ytId: 'dQw4w9WgXcQ' }, extra || {}));
@@ -42,6 +42,6 @@ assert.strictEqual(C.toItem(C.entryOf({ id: 'a', kind: 'announcement', title: 't
   const it2 = mk(700); it2[650].title = 'changed'; assert.strictEqual(await C.sync('inst1', 'b1', it2), true); assert.strictEqual(written.length, 1, 'sirf badla hua doc');
   written.length = 0; assert.strictEqual(await C.sync('inst1', 'b1', mk(100)), true); assert.strictEqual(written.length, 1); assert.deepStrictEqual(deleted.map((d) => d[1]).sort(), ['c/c2', 'c/c3']);
   /* kill-switch */
-  global.window.SNAP_CONFIG.catalog = false; written.length = 0; assert.strictEqual(await C.sync('inst1', 'b2', mk(5)), false); assert.strictEqual(written.length, 0);
+  global.window.VS_CONFIG.catalog = false; written.length = 0; assert.strictEqual(await C.sync('inst1', 'b2', mk(5)), false); assert.strictEqual(written.length, 0);
   console.log('ok test_catalog_v218');
 })().catch((err) => { console.error(err); process.exit(1); });

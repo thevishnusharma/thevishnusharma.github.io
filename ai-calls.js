@@ -1,11 +1,11 @@
 /* In-app AI voice announcements. This never places a phone or VoIP call. */
 (function () {
   "use strict";
-  var OPT_OUT = "savya_ai_calls_optout_v1", PREF_AT = "savya_ai_calls_pref_at_v1";
+  var OPT_OUT = "vishnu_ai_calls_optout_v1", PREF_AT = "vishnu_ai_calls_pref_at_v1";
   var callAudio = null, audioPromise = null, ringTimer = 0, ringContext = null, current = null, turns = [], acceptedAt = 0, listenedSeconds = 0, playbackAt = 0, busy = false, callEpoch = 0, reportChain = Promise.resolve();
   var micStream = null, micCtx = null, liveOn = false, liveToken = 0, replyAudioUrl = null, replyAudioEl = null;
   var $ = function (id) { return document.getElementById(id); };
-  function cfg() { return window.SNAP_CONFIG || {}; }
+  function cfg() { return window.VS_CONFIG || {}; }
   function worker() { return String(cfg().workerUrl || "").replace(/\/+$/, ""); }
   function auth() { try { return typeof getAuth === "function" ? getAuth() : window.vishnuFirebase && window.vishnuFirebase.auth; } catch (e) { return null; } }
   function db() { try { return window.vishnuFirebase && window.vishnuFirebase.enabled ? window.vishnuFirebase.db : (typeof getDB === "function" ? getDB() : null); } catch (e) { return null; } }
@@ -79,7 +79,7 @@
   function studentUI() {
     if ($("ai-call-screen")) return;
     var o = document.createElement("div"); o.id = "ai-call-screen";
-    o.innerHTML = '<div class="aic-card"><div class="aic-mark">☎</div><div class="aic-kicker">SAVYASACHI SIR · AI VOICE</div><h2 id="aic-title">Incoming call</h2><p id="aic-sub">Aapke liye ek audio message</p><div class="aic-wave" id="aic-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p id="aic-state" class="aic-state">Call aa rahi hai…</p><audio id="aic-audio" preload="auto"></audio><div class="aic-controls" id="aic-ring-controls"><button type="button" class="aic-btn decline" id="aic-decline">Decline</button><button type="button" class="aic-btn accept" id="aic-accept">Accept</button></div><div class="aic-controls" id="aic-active-controls" hidden><button type="button" class="aic-btn talk" id="aic-talk">🎙️ Baat karein</button><button type="button" class="aic-btn talk" id="aic-type">⌨️ Type</button><button type="button" class="aic-btn decline" id="aic-end">Call end</button></div><div id="aic-chat" hidden><div id="aic-chat-status" class="aic-chat-status"></div><div class="aic-chat-row"><input id="aic-input" maxlength="320" placeholder="Apna sawaal type karein…"><button type="button" id="aic-send">Bhejein</button></div><button type="button" id="aic-speak" class="aic-speak">🎤 Bolkar sawaal poochhein</button><div id="aic-chat-log" class="aic-chat-log"></div></div><p class="aic-privacy">Yeh app ke andar AI audio message hai. Koi phone call nahi hoti.</p></div>';
+    o.innerHTML = '<div class="aic-card"><div class="aic-mark">☎</div><div class="aic-kicker">VISHNU SHARMA SIR · AI VOICE</div><h2 id="aic-title">Incoming call</h2><p id="aic-sub">Aapke liye ek audio message</p><div class="aic-wave" id="aic-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p id="aic-state" class="aic-state">Call aa rahi hai…</p><audio id="aic-audio" preload="auto"></audio><div class="aic-controls" id="aic-ring-controls"><button type="button" class="aic-btn decline" id="aic-decline">Decline</button><button type="button" class="aic-btn accept" id="aic-accept">Accept</button></div><div class="aic-controls" id="aic-active-controls" hidden><button type="button" class="aic-btn talk" id="aic-talk">🎙️ Baat karein</button><button type="button" class="aic-btn talk" id="aic-type">⌨️ Type</button><button type="button" class="aic-btn decline" id="aic-end">Call end</button></div><div id="aic-chat" hidden><div id="aic-chat-status" class="aic-chat-status"></div><div class="aic-chat-row"><input id="aic-input" maxlength="320" placeholder="Apna sawaal type karein…"><button type="button" id="aic-send">Bhejein</button></div><button type="button" id="aic-speak" class="aic-speak">🎤 Bolkar sawaal poochhein</button><div id="aic-chat-log" class="aic-chat-log"></div></div><p class="aic-privacy">Yeh app ke andar AI audio message hai. Koi phone call nahi hoti.</p></div>';
     document.body.appendChild(o);
     $("aic-decline").onclick = function () { stopRing(); report("declined"); closeStudent(); };
     $("aic-accept").onclick = acceptCall;
@@ -117,12 +117,12 @@
     current = { callId: String(d.aiCallId), instituteId: String(d.instituteId), batchId: String(d.batchId || "") }; acceptedAt = 0; listenedSeconds = 0; playbackAt = 0; turns = [];
     studentUI(); stopRing(); $("ai-call-screen").classList.add("open"); $("aic-ring-controls").hidden = false; $("aic-active-controls").hidden = true; $("aic-chat").hidden = true;
     $("aic-accept").disabled = true;
-    var name = studentName(); $("aic-title").textContent = "Savyasachi Sir (AI) calling…"; $("aic-sub").textContent = name ? "Namaste " + name + " ji, aapke liye ek sandesh hai" : "Aapke liye ek audio message";
+    var name = studentName(); $("aic-title").textContent = "Vishnu Sharma Sir (AI) calling…"; $("aic-sub").textContent = name ? "Namaste " + name + " ji, aapke liye ek sandesh hai" : "Aapke liye ek audio message";
     setStatus("aic-state", "Call aa rahi hai… audio tayyar kar rahe hain"); startRing();
     try {
       var j = await api("/ai-call/details", { callId: current.callId, instituteId: current.instituteId });
       if (epoch !== callEpoch) return;
-      current = j.call; current.batchId = j.call.batchId || ""; $("aic-title").textContent = "Savyasachi Sir (AI)";
+      current = j.call; current.batchId = j.call.batchId || ""; $("aic-title").textContent = "Vishnu Sharma Sir (AI)";
       $("aic-sub").textContent = name ? "Namaste " + name + " ji, aapka message tayyar hai" : "Aapka audio message tayyar hai";
       $("aic-accept").disabled = false;
       var audioCall = current;
@@ -131,7 +131,7 @@
         callAudio = url; $("aic-audio").src = url; $("aic-audio").load(); setStatus("aic-state", "Cloud Hindi voice ready. Accept dabayein.");
       }).catch(function () { if (epoch === callEpoch) setStatus("aic-state", "Accept dabayein. Phone ki Hindi voice se message sunenge."); });
     } catch (e) { if (epoch === callEpoch) { $("aic-accept").disabled = true; setStatus("aic-state", e.message || "Call load nahi hui."); } }
-    window.dispatchEvent(new CustomEvent("snap-ai-call-open"));
+    window.dispatchEvent(new CustomEvent("vs-ai-call-open"));
     setTimeout(function () { if (epoch === callEpoch && current && !acceptedAt && $("ai-call-screen").classList.contains("open")) { report("declined"); closeStudent(); } }, 35000);
   }
   async function playScript() {
@@ -141,7 +141,7 @@
     if (!current) return;
     var audio = $("aic-audio");
     if (callAudio && audio) {
-      try { audio.currentTime = 0; await audio.play(); setStatus("aic-state", "Savyasachi Sir ka message chal raha hai…"); return; } catch (e) {}
+      try { audio.currentTime = 0; await audio.play(); setStatus("aic-state", "Vishnu Sharma Sir ka message chal raha hai…"); return; } catch (e) {}
     }
     var ok = await deviceSpeak(current.script, true);
     if (!ok) setStatus("aic-state", "Audio nahi chal paaya. Screen par message dekhne ke liye Talk dabayein.");
@@ -297,7 +297,7 @@
       if (j.heard) { turns.push({ role: "student", text: j.heard }); addChat("student", j.heard); }
       turns.push({ role: "assistant", text: j.reply }); addChat("assistant", j.reply);
       $("aic-chat").hidden = false;
-      setStatus("aic-state", "Savyasachi Sir bol rahe hain…");
+      setStatus("aic-state", "Vishnu Sharma Sir bol rahe hain…");
       var spoken = await playReply(j.audio, j.reply);
       if (!spoken) setStatus("aic-state", "Awaaz nahi chali" + (j.voiceError ? " (" + j.voiceError + ")" : "") + ". Jawab neeche likha hai.");
       await new Promise(function (r) { setTimeout(r, 400); });
@@ -314,7 +314,7 @@
   function adminUI() {
     if ($("ai-admin-modal")) return;
     var o = document.createElement("div"); o.id = "ai-admin-modal";
-    o.innerHTML = '<div class="aia-panel"><header><div><small>IN-APP ANNOUNCEMENT</small><h2>AI Voice Call</h2></div><button type="button" id="aia-close" aria-label="Band karein">×</button></header><p class="aia-note">Yeh app ke andar call-jaisa audio message hai. Koi phone call nahi hoti. AI draft ko bhejne se pehle date, time aur numbers check karein.</p><label class="aia-label" for="aia-title">Call ka title</label><input id="aia-title" maxlength="80" value="Savyasachi Sir ka zaroori message"><label class="aia-label" for="aia-source">Aap kya batana chahte hain?</label><textarea id="aia-source" maxlength="1600" rows="4" placeholder="Jaise: Kal subah 10 baje Maths test hai. Chapter 5 se 7 tak padhna hai."></textarea><div class="aia-row"><label class="aia-label">Bhasha<select id="aia-language"><option value="hindi">Hindi</option><option value="hinglish">Hinglish</option></select></label><label class="aia-label">Kisko bhejein?<select id="aia-batch"><option value="">Institute ke sabhi opted-in students</option></select></label></div><button type="button" class="aia-primary" id="aia-generate">✨ Hindi call script banayein</button><div id="aia-preview" hidden><label class="aia-label" for="aia-script">Review karein, chahein to edit karein</label><textarea id="aia-script" maxlength="2200" rows="6"></textarea><p id="aia-voice-note" class="aia-help"></p><audio id="aia-preview-audio" controls preload="none"></audio><button type="button" class="aia-secondary" id="aia-preview-device">Phone voice me preview</button><label class="aia-label" for="aia-schedule">Abhi bhejein ya schedule karein</label><input id="aia-schedule" type="datetime-local"><div class="aia-help">Schedule Worker ke 15-minute cron par deliver hoga. Student ko Android notification milegi; tap karne par app call screen kholegi.</div><button type="button" class="aia-primary" id="aia-send">📞 Call bhejein</button></div><div class="aia-auto"><b>Automatic AI calls</b><label><input type="checkbox" id="aia-auto-test"><span><strong>Test se 1 ghanta pehle</strong><small>AI voice reminder ke saath existing text reminder bhi jayega.</small></span></label><label><input type="checkbox" id="aia-auto-result"><span><strong>Result publish hone par</strong><small>Short voice message opted-in students ko jayega.</small></span></label></div><p id="aia-status" role="status"></p><h3>Pichhli calls</h3><div id="aia-history" class="aia-history"></div></div>';
+    o.innerHTML = '<div class="aia-panel"><header><div><small>IN-APP ANNOUNCEMENT</small><h2>AI Voice Call</h2></div><button type="button" id="aia-close" aria-label="Band karein">×</button></header><p class="aia-note">Yeh app ke andar call-jaisa audio message hai. Koi phone call nahi hoti. AI draft ko bhejne se pehle date, time aur numbers check karein.</p><label class="aia-label" for="aia-title">Call ka title</label><input id="aia-title" maxlength="80" value="Vishnu Sharma Sir ka zaroori message"><label class="aia-label" for="aia-source">Aap kya batana chahte hain?</label><textarea id="aia-source" maxlength="1600" rows="4" placeholder="Jaise: Kal subah 10 baje Maths test hai. Chapter 5 se 7 tak padhna hai."></textarea><div class="aia-row"><label class="aia-label">Bhasha<select id="aia-language"><option value="hindi">Hindi</option><option value="hinglish">Hinglish</option></select></label><label class="aia-label">Kisko bhejein?<select id="aia-batch"><option value="">Institute ke sabhi opted-in students</option></select></label></div><button type="button" class="aia-primary" id="aia-generate">✨ Hindi call script banayein</button><div id="aia-preview" hidden><label class="aia-label" for="aia-script">Review karein, chahein to edit karein</label><textarea id="aia-script" maxlength="2200" rows="6"></textarea><p id="aia-voice-note" class="aia-help"></p><audio id="aia-preview-audio" controls preload="none"></audio><button type="button" class="aia-secondary" id="aia-preview-device">Phone voice me preview</button><label class="aia-label" for="aia-schedule">Abhi bhejein ya schedule karein</label><input id="aia-schedule" type="datetime-local"><div class="aia-help">Schedule Worker ke 15-minute cron par deliver hoga. Student ko Android notification milegi; tap karne par app call screen kholegi.</div><button type="button" class="aia-primary" id="aia-send">📞 Call bhejein</button></div><div class="aia-auto"><b>Automatic AI calls</b><label><input type="checkbox" id="aia-auto-test"><span><strong>Test se 1 ghanta pehle</strong><small>AI voice reminder ke saath existing text reminder bhi jayega.</small></span></label><label><input type="checkbox" id="aia-auto-result"><span><strong>Result publish hone par</strong><small>Short voice message opted-in students ko jayega.</small></span></label></div><p id="aia-status" role="status"></p><h3>Pichhli calls</h3><div id="aia-history" class="aia-history"></div></div>';
     document.body.appendChild(o);
     $("aia-close").onclick = closeAdmin; o.addEventListener("click", function (e) { if (e.target === o) closeAdmin(); });
     $("aia-generate").onclick = prepareCall; $("aia-send").onclick = sendCall;
@@ -387,7 +387,7 @@
       if (!prefs.autoResultPublished) return;
       var j = await api("/ai-call/event-result", { instituteId: inst(), examId: String(id), examName: String(ex && ex.examName || "Exam"), className: String(ex && ex.className || "") });
       if (j.sent) toast("Result publish AI call opted-in students ko bhej di.");
-    } catch (e) { console.warn("[SnapAICall] result auto-call fail", e && e.message); toast("Auto result call nahi ja saki: " + (e.message || e)); }
+    } catch (e) { console.warn("[VSAICall] result auto-call fail", e && e.message); toast("Auto result call nahi ja saki: " + (e.message || e)); }
   }
   function openAdmin() { adminUI(); $("ai-admin-modal").classList.add("open"); setStatus("aia-status", ""); loadBatchOptions(); loadHistory(); loadAutoSettings(); }
   async function refreshSettingsUI() {
@@ -400,7 +400,7 @@
     try { await api("/ai-call/settings", { enabled: !!enabled }); localStorage.setItem(PREF_AT, String(Date.now())); }
     catch (e) { toast("Setting save nahi hui: " + e.message); }
     if (enabled) localStorage.removeItem(OPT_OUT); else localStorage.setItem(OPT_OUT, "1");
-    try { window.SnapPush && window.SnapPush.sync && window.SnapPush.sync(); } catch (e) {}
+    try { window.VSPush && window.VSPush.sync && window.VSPush.sync(); } catch (e) {}
   }
   async function syncPreference() {
     if (!session()) return;
@@ -410,9 +410,9 @@
   function init() {
     var tries = 0; var findAdmin = function () { card(); if (!$("ai-call-card") && ++tries < 30) setTimeout(findAdmin, 800); }; findAdmin();
     document.addEventListener("visibilitychange", function () { if (!document.hidden) card(); });
-    document.addEventListener("snap-ai-call", function (e) { openIncoming(e.detail || {}); });
-    document.addEventListener("snap-push-in", function () { card(); });
+    document.addEventListener("vs-ai-call", function (e) { openIncoming(e.detail || {}); });
+    document.addEventListener("vs-push-in", function () { card(); });
   }
-  window.SnapAICall = { openIncoming: openIncoming, syncPreference: syncPreference, refreshSettingsUI: refreshSettingsUI, saveSetting: saveSetting, autoResultPublished: autoResultPublished, isDisabled: function () { return !!localStorage.getItem(OPT_OUT); } };
+  window.VSAICall = { openIncoming: openIncoming, syncPreference: syncPreference, refreshSettingsUI: refreshSettingsUI, saveSetting: saveSetting, autoResultPublished: autoResultPublished, isDisabled: function () { return !!localStorage.getItem(OPT_OUT); } };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", init) : init();
 })();

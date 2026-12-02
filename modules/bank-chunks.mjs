@@ -1,9 +1,9 @@
 /* Student question-bank loader: fetches class/subject chunks only when practice needs them. */
 import { getLegacyAuth, getLegacyStudentSession, setLegacyQuestionBank } from './legacy-bridge.mjs';
 
-  var MANIFEST_URL = "/question-bank/manifest.json", FULL_CACHE = "savya_bank_cache", SYNC_TS = "snap_bank_sync_ts";
+  var MANIFEST_URL = "/question-bank/manifest.json", FULL_CACHE = "vishnu_bank_cache", SYNC_TS = "vs_bank_sync_ts";
   var indexPromise = null, groupPromises = new Map(), resetDone = false;
-  function workerUrl() { return String((window.SNAP_CONFIG || {}).workerUrl || "").replace(/\/+$/, ""); }
+  function workerUrl() { return String((window.VS_CONFIG || {}).workerUrl || "").replace(/\/+$/, ""); }
   function adminUser() {
     var a = getLegacyAuth(), u = a && a.currentUser; return !!(u && !u.isAnonymous && u.email);
   }
@@ -51,7 +51,7 @@ import { getLegacyAuth, getLegacyStudentSession, setLegacyQuestionBank } from '.
     var seen = new Set(), out = [];
     rows.forEach(function (q) { if (!q || q.id == null || seen.has(String(q.id))) return; seen.add(String(q.id)); out.push(q); });
     setLegacyQuestionBank(out); window.__bankChunkScope = scope;
-    try { if (window.SavyaExtras && window.SavyaExtras.syncPracticeFilters) window.SavyaExtras.syncPracticeFilters(); } catch (e) {}
+    try { if (window.VishnuExtras && window.VishnuExtras.syncPracticeFilters) window.VishnuExtras.syncPracticeFilters(); } catch (e) {}
     return out;
   }
   async function loadGroups(groups, index, scope) {
@@ -75,15 +75,15 @@ import { getLegacyAuth, getLegacyStudentSession, setLegacyQuestionBank } from '.
     if (!groups.length) throw new Error("Is class ke liye question bank nahi mila: " + classId);
     return loadGroups(groups, index, "all");
   }
-  window.SnapQuestionBankChunks = { loadSubject: loadSubject, loadAll: loadAll, getIndex: getIndex };
+  window.VSQuestionBankChunks = { loadSubject: loadSubject, loadAll: loadAll, getIndex: getIndex };
   // Weak-topic actions historically sampled the entire questionBank. Load the
   // student's complete class bank before delegating so chunk mode preserves it.
-  if (window.SavyaExtras && typeof window.SavyaExtras.startWeakChapterPractice === "function") {
-    var originalWeakPractice = window.SavyaExtras.startWeakChapterPractice;
-    window.SavyaExtras.startWeakChapterPractice = function () {
+  if (window.VishnuExtras && typeof window.VishnuExtras.startWeakChapterPractice === "function") {
+    var originalWeakPractice = window.VishnuExtras.startWeakChapterPractice;
+    window.VishnuExtras.startWeakChapterPractice = function () {
       var args = arguments;
       if (adminUser()) return originalWeakPractice.apply(this, args);
-      return loadAll().then(function () { return originalWeakPractice.apply(window.SavyaExtras, args); }).catch(function (e) {
+      return loadAll().then(function () { return originalWeakPractice.apply(window.VishnuExtras, args); }).catch(function (e) {
         console.warn("[bank-chunks] weak-topic practice load fail:", e && e.message || e);
         alert("Question bank load nahi hua. Internet check karke dobara try karein.");
         return false;
@@ -94,7 +94,7 @@ import { getLegacyAuth, getLegacyStudentSession, setLegacyQuestionBank } from '.
   window.syncBank = function () {
     if (adminUser() && typeof originalSync === "function") return originalSync.apply(this, arguments);
     window.__bankChunkMode = true; resetOldFullBank();
-    getIndex().then(function () { try { window.SavyaExtras && window.SavyaExtras.syncPracticeFilters && window.SavyaExtras.syncPracticeFilters(); } catch (e) {} })
+    getIndex().then(function () { try { window.VishnuExtras && window.VishnuExtras.syncPracticeFilters && window.VishnuExtras.syncPracticeFilters(); } catch (e) {} })
       .catch(function (e) { console.warn("[bank-chunks] index load fail:", e && e.message || e); });
     return true;
   };

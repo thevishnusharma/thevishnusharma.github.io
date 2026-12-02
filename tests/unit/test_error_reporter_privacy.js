@@ -6,7 +6,7 @@ const vm = require('vm');
 async function main() {
   let posted = '';
   const storage = new Map();
-  const window = { SNAP_CONFIG: { version: 'test', build: '0' }, addEventListener() {} };
+  const window = { VS_CONFIG: { version: 'test', build: '0' }, addEventListener() {} };
   const context = {
     window,
     document: { getElementById() { return null; }, addEventListener() {} },
@@ -24,7 +24,7 @@ async function main() {
     Date, Promise, Map, Object, Array, String, Math, JSON
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', '..', 'error-reporter.js'), 'utf8'), context);
-  window.SnapAlert.report('js', 'Login admin@example.com phone 9876543210 Bearer abcdefghijklmnopqrstuvwxyz012345 apiKey=AIzaSyDUMMYVALUE0123456789', {
+  window.VSAlert.report('js', 'Login admin@example.com phone 9876543210 Bearer abcdefghijklmnopqrstuvwxyz012345 apiKey=AIzaSyDUMMYVALUE0123456789', {
     stack: 'Error: email=admin@example.com mobile=9876543210 token=eyJabcdefgh.abcdefgh.abcdefgh',
     ctx: 'studentName=Sonu Kumar; password=hunter2'
   });

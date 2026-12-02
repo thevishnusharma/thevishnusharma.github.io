@@ -177,7 +177,7 @@ async function getQgenInstituteId(){
   if(_qgInstId)return _qgInstId;
   try{const f=window.parent&&window.parent!==window&&window.parent.getCurrentAdminInstituteId;if(typeof f==="function"){const v=f();if(v){_qgInstId=v;return v}}}catch(e){}
   try{const db=window.vishnuFirebase&&window.vishnuFirebase.db,u=window.firebase&&firebase.auth&&firebase.auth().currentUser;if(db&&u&&u.email){const d=await db.collection("admins").doc(u.email).get();if(d.exists&&d.data().instituteId){_qgInstId=d.data().instituteId;return _qgInstId}}}catch(e){}
-  try{const v=localStorage.getItem("savya_admin_institute_id");if(v){_qgInstId=v;return v}}catch(e){}
+  try{const v=localStorage.getItem("vishnu_admin_institute_id");if(v){_qgInstId=v;return v}}catch(e){}
   return null
 }
 function qgAllowedClasses(){try{const f=window.parent&&window.parent!==window&&window.parent.getCurrentAdminAllowedClasses;if(typeof f==="function")return f()}catch(e){}return null}

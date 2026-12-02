@@ -46,7 +46,7 @@ jaan-boojhkar aisा rakha hai taaki deploy karte hi kisi doosre
 institute ka registration achanak band na ho jaaye (aapke platform
 par aur bhi admins/institutes hain). **Apne khud ke institute ke liye
 protection ON karne ke liye:** Admin → Settings → "🔑 Institute Join
-Code" card mein jaakar ek code set karein (jaise "SAVYA2026"). Baaki
+Code" card mein jaakar ek code set karein (jaise "VISHNU2026"). Baaki
 admins ko bhi bata dein ki wo apna-apna code wahin se set kar sakte
 hain.
 

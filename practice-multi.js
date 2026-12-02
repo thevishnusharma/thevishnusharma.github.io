@@ -1,6 +1,6 @@
 /* Practice Mode v1 — ek hi practice me kai subjects ke kai chapters.
    Purana single-subject card (#practice-mode-card ke andar .pm-legacy) chhupa rehta hai; naya UI #pm-root me banta hai.
-   Question bank wahi (questionBank / SnapQuestionBankChunks), start logic purane startPractice jaisa — bas (subject, chapter) jodiyon se filter. */
+   Question bank wahi (questionBank / VSQuestionBankChunks), start logic purane startPractice jaisa — bas (subject, chapter) jodiyon se filter. */
 (function () {
   "use strict";
   var S = { sel: {}, open: {}, want: 10, q: "", data: null, state: "idle" };
@@ -22,7 +22,7 @@
     return d;
   }
   function ensure() {
-    var C = window.SnapQuestionBankChunks;
+    var C = window.VSQuestionBankChunks;
     if (C && window.__bankChunkMode && window.__bankChunkScope !== "all" && C.loadAll) return C.loadAll();
     return Promise.resolve();
   }
@@ -31,7 +31,7 @@
     S.state = "loading"; draw();
     var done = function (ok) { S.data = build(); S.state = ok ? "ready" : "error"; prune(); draw(); };
     var go = function () { ensure().then(function () { done(true); }, function () { done(Object.keys(build()).length > 0); }); };
-    if (window.__bankChunkMode || window.SnapQuestionBankChunks) { var t = 0, iv = setInterval(function () { t++; if (window.SnapQuestionBankChunks || t > 20) { clearInterval(iv); go(); } }, 150); } else go();
+    if (window.__bankChunkMode || window.VSQuestionBankChunks) { var t = 0, iv = setInterval(function () { t++; if (window.VSQuestionBankChunks || t > 20) { clearInterval(iv); go(); } }, 150); } else go();
   }
   function prune() { Object.keys(S.sel).forEach(function (s) { if (!S.data || !S.data[s]) { delete S.sel[s]; return; } S.sel[s].forEach(function (c) { if (!S.data[s][c]) S.sel[s].delete(c); }); }); }
   function cmp(a, b) { return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" }); }

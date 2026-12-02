@@ -29,8 +29,8 @@
 <script>
 /* v329: institute HAMESHA saaf chuna jaata hai (link/app se tay ya dropdown se). Koi yaad rakha hua/andaza wala institute nahi. */
 var instSel = document.getElementById("institute"), names = {}, locked = "";
-try { var q = new URLSearchParams(location.search).get("inst") || (window.SNAP_CONFIG && window.SNAP_CONFIG.instituteId) || ""; if (/^[A-Za-z0-9_-]{1,64}$/.test(q)) locked = q; } catch (e) {}
-(window.SnapAuth ? window.SnapAuth.institutes() : Promise.reject(new Error("x"))).then(function (list) {
+try { var q = new URLSearchParams(location.search).get("inst") || (window.VS_CONFIG && window.VS_CONFIG.instituteId) || ""; if (/^[A-Za-z0-9_-]{1,64}$/.test(q)) locked = q; } catch (e) {}
+(window.VSAuth ? window.VSAuth.institutes() : Promise.reject(new Error("x"))).then(function (list) {
   list.forEach(function (i) { names[i.id] = i.name; });
   instSel.innerHTML = '<option value="">— Select institute —</option>' + list.map(function (i) { return '<option value="' + String(i.id).replace(/[&<>"']/g, "") + '">' + String(i.name).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }) + "</option>"; }).join("");
   if (locked) { if (!names[locked]) { names[locked] = locked; instSel.insertAdjacentHTML("beforeend", '<option value="' + locked + '">' + locked + "</option>"); } instSel.value = locked; instSel.disabled = true; }
@@ -50,7 +50,7 @@ document.getElementById("delete-form").addEventListener("submit", async function
   if (!window.confirm("Sirf \"" + iname + "\" institute ka account aur linked data permanently delete hoga. Ye undo nahi ho sakta. Kya aap continue karna chahte hain?")) return;
   button.disabled = true; button.textContent = "Deletion request process ho rahi hai…"; status.textContent = "Ownership verify ho rahi hai. Is page ko band na karein.";
   try {
-    await window.SnapAuth.deleteMyAccount(mobile, typed, password, inst);
+    await window.VSAuth.deleteMyAccount(mobile, typed, password, inst);
     document.getElementById("delete-form").hidden = true;
     status.textContent = "Done: your account in \"" + iname + "\" and its linked data have been deleted.";
   } catch (error) {

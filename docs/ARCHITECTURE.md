@@ -6,7 +6,7 @@ The Vishnu Sharma is a vanilla JavaScript PWA served from GitHub Pages and packa
 
 ## Main app loading order
 
-`index.html` loads the Firebase SDKs and app config, then classic scripts for the student/admin app: `script.js`, admin settings, upgrade/update helpers, student features, session, batch tools, file/drive support, OMR, push, offline sync, UI and settings. `modules/app.mjs` is loaded as an ES module after the classic app scripts; it imports the chunked question-bank module and exposes the `window.SnapModules` adapters. The ten extracted classic inline scripts and four style blocks are under `inline/` and remain at their former HTML positions.
+`index.html` loads the Firebase SDKs and app config, then classic scripts for the student/admin app: `script.js`, admin settings, upgrade/update helpers, student features, session, batch tools, file/drive support, OMR, push, offline sync, UI and settings. `modules/app.mjs` is loaded as an ES module after the classic app scripts; it imports the chunked question-bank module and exposes the `window.VSModules` adapters. The ten extracted classic inline scripts and four style blocks are under `inline/` and remain at their former HTML positions.
 
 The complete ordered list is in `index.html`; update this summary when adding or reordering a script. Other entry pages are `owner-app.html` and `question-generator.html`.
 

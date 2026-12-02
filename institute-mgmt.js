@@ -1,5 +1,5 @@
 /* The Vishnu Sharma — Institute Management (v402)
-   batch-system.js ke andar plug hota hai (SnapBatch.ext), batch-phase2.js / attendance-v2.js ki tarah. Purani file/data nahi chhedta.
+   batch-system.js ke andar plug hota hai (VSBatch.ext), batch-phase2.js / attendance-v2.js ki tarah. Purani file/data nahi chhedta.
    Admin sidebar me 5 naye items:
      mgmt     Aaj ka Summary   (students, attendance, fees baaki, naye enquiries, aaj ki classes)
      fees     Fees             (record only — payment gateway nahi; WhatsApp reminder)
@@ -11,12 +11,12 @@
           institutes/{i}/timetable/{batchId}  {slots:[{id,day,start,end,subject,teacher}]}
           institutes/{i}/reports/{mobile_YYYYMM}  {marks:[{t,s,x}],remark}
           (attendance: batches/{b}/attendanceStudents/{mobile_YYYYMM}.days — attendance-v2.js wala hi data, sirf padhta hai)
-   Kill-switch : SNAP_CONFIG.mgmt = false */
+   Kill-switch : VS_CONFIG.mgmt = false */
 (function () {
   "use strict";
-  var SB = window.SnapBatch;
+  var SB = window.VSBatch;
   if (!SB || !SB.ext) { console.warn("[institute-mgmt] batch-system.js pehle load hona chahiye"); return; }
-  if ((window.SNAP_CONFIG || {}).mgmt === false) return;
+  if ((window.VS_CONFIG || {}).mgmt === false) return;
   var EXT = SB.ext, X = { fees: null, leads: null, tt: {}, f: {}, d: { tab: "report" } };
   var DAYS = ["", "Somvar", "Mangalvar", "Budhvar", "Guruvar", "Shukravar", "Shanivar", "Ravivar"];
   var STAGES = [["new", "Naya"], ["called", "Call kiya"], ["demo", "Demo aaya"], ["joined", "Join kiya"], ["lost", "Chhoda"]];
@@ -30,10 +30,10 @@
   function inr(n) { return "₹" + Math.round(+n || 0).toLocaleString("en-IN"); }
   function p2(n) { return n < 10 ? "0" + n : "" + n; }
   function today() { var d = new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
-  function ph(m) { return window.SnapKey && SnapKey.phone ? SnapKey.phone(m) : String(m || ""); }
+  function ph(m) { return window.VSKey && VSKey.phone ? VSKey.phone(m) : String(m || ""); }
   function digits(m) { var d = String(m || "").replace(/\D/g, ""); return d.length === 10 ? "91" + d : d; }
   function wa(m, text) { var n = digits(m); if (!n) return false; window.open("https://wa.me/" + n + "?text=" + encodeURIComponent(text), "_blank"); return true; }
-  function inst() { return (window.SNAP_CONFIG || {}).appName || "The Vishnu Sharma"; }
+  function inst() { return (window.VS_CONFIG || {}).appName || "The Vishnu Sharma"; }
   function parentOf(s) { return (s && (s.parentPhone || s.guardianMobile || s.parentMobile)) || ""; }
   function bname(c, id) { var b = (c.A.batches || []).filter(function (x) { return x.id === id; })[0]; return b ? b.name : "—"; }
   function bopts(c, cur, all) { return (all ? '<option value="all">Sabhi batches</option>' : "") + (c.A.batches || []).map(function (b) { return '<option value="' + e(b.id) + '"' + (cur === b.id ? " selected" : "") + ">" + e(b.name) + "</option>"; }).join(""); }
@@ -401,7 +401,7 @@
   }
 
   function idHtml(c, s, b, till) {
-    var qr = ""; try { qr = window.SnapQR ? SnapQR.svg(String(s.mobile), { ecc: "M", size: 120, margin: 1 }) : ""; } catch (x) {}
+    var qr = ""; try { qr = window.VSQR ? VSQR.svg(String(s.mobile), { ecc: "M", size: 120, margin: 1 }) : ""; } catch (x) {}
     return '<div class="im-ids"><div class="im-id"><div class="h">' + e(inst()) + '</div><div class="ph">' + e((s.name || "?").charAt(0).toUpperCase()) + '</div><div class="b"><b style="font-size:.95rem">' + e(s.name || "") + "</b><br>" + e(bname(c, b)) + "<br>ID: " + e(ph(s.mobile)) + '</div></div><div class="im-id"><div class="h">Student ID</div><div class="b">' + qr + "Mobile: " + e(ph(s.mobile)) + (parentOf(s) ? "<br>Parent: " + e(ph(parentOf(s))) : "") + "<br>Valid till: " + e(till) + "</div></div></div>";
   }
   function bId(c, el, s, list) {
@@ -413,5 +413,5 @@
     $("#im-iall", el).onclick = function () { printOverlay('<div class="im-ids">' + list.map(function (x) { return idHtml(c, x, D.b, T.till).replace(/^<div class="im-ids">|<\/div>$/g, ""); }).join("") + "</div>"); };
   }
 
-  window.SnapMgmt = { version: "v402" };
+  window.VSMgmt = { version: "v402" };
 })();

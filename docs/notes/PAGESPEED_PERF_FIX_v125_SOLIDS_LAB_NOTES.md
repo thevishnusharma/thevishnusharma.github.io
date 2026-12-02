@@ -7,7 +7,7 @@ mein ek naya feature hai — Student dashboard aur Admin dashboard, dono
 mein "📐 Solids Lab" tile se khulta hai.
 
 ## Challenge — yeh app React/JSX use hi nahi karta
-Poora SnapTestPro plain JavaScript hai (koi build-step, koi bundler
+Poora The Vishnu Sharma plain JavaScript hai (koi build-step, koi bundler
 nahi — `<script defer>` tags seedhe browser mein chalte hain). Aapki
 file JSX hai (`.jsx`, React hooks ke saath) — usse bina badle seedha
 `<script>` tag mein daalna kaam nahi karta.

@@ -4,7 +4,7 @@
    Koi personal data nahi: sirf role, instituteId aur lastSeen. */
 (function () {
   "use strict";
-  var OWNER_EMAIL = "thevishnusharmaapp@gmail.com", KEY = "savya_student_session", EVERY = 60000, timer = null, lastId = null;
+  var OWNER_EMAIL = "thevishnusharmaapp@gmail.com", KEY = "vishnu_student_session", EVERY = 60000, timer = null, lastId = null;
   function who() {
     try {
       var a = firebase.auth().currentUser;

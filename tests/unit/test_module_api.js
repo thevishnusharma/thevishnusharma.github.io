@@ -24,9 +24,9 @@ global.window = {
   getCurrentAdminInstituteId: () => 'inst-1',
   getStudentSession: () => ({ mobile: '1234567890' }),
   goStudentSection: () => 'section',
-  SavyaExtras: { ready: true },
+  VishnuExtras: { ready: true },
   SubjectResolver: { ready: true },
-  SnapSafeHtml: { ready: true },
+  VSSafeHtml: { ready: true },
   __bankIdb: { ready: true }
 };
 

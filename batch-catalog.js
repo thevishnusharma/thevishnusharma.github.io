@@ -5,8 +5,8 @@
         koi link/URL nahi). Student 1-5 reads me list dekh leta hai; poora item (link/file) tabhi padhta hai jab kholta/join karta hai.
 
    Sync: admin jab bhi kuch badalta hai (item, subject, chapter, import, bulk) to batch-system.js ka loadAll() chalta hai; uske baad
-         SnapCatalog.sync() items se catalog banakar sirf BADLE huye docs likhta hai (hash se). Admin panel kholne par bhi apne aap theek hota hai.
-   Safety: catalog na ho / fail ho to student ka purana tareeka (poore items) chalta hai. Kill-switch: SNAP_CONFIG.catalog = false */
+         VSCatalog.sync() items se catalog banakar sirf BADLE huye docs likhta hai (hash se). Admin panel kholne par bhi apne aap theek hota hai.
+   Safety: catalog na ho / fail ho to student ka purana tareeka (poore items) chalta hai. Kill-switch: VS_CONFIG.catalog = false */
 (function () {
   "use strict";
   var MAXN = 300, MAXB = 70000;   /* ek doc me max entries / approx bytes (1 MiB limit se bahut door) */
@@ -56,7 +56,7 @@
 
   function DB() { var v = window.vishnuFirebase; return v && v.enabled ? v.db : null; }
   function colOf(inst, b) { return DB().collection("institutes").doc(inst).collection("batches").doc(b).collection("catalog"); }
-  function memoKey(inst, b) { return "snap_cat_h_" + inst + "_" + b; }
+  function memoKey(inst, b) { return "vs_cat_h_" + inst + "_" + b; }
   function mget(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function mset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
@@ -65,7 +65,7 @@
   function sync(inst, b, items, force) {
     try {
       var d = DB(); if (!d || !inst || !b || busy[b]) return Promise.resolve(false);
-      if (window.SNAP_CONFIG && window.SNAP_CONFIG.catalog === false) return Promise.resolve(false);
+      if (window.VS_CONFIG && window.VS_CONFIG.catalog === false) return Promise.resolve(false);
       var docs = build(items), key = memoKey(inst, b), memo = force ? null : mget(key), old = memo && memo.h ? memo.h : {}, oldN = memo ? memo.n || 0 : 0;
       var changed = docs.filter(function (x) { return old[x.id] !== x.h; }), extra = [];
       for (var k = docs.length + 1; k <= oldN; k++) extra.push("c" + k);
@@ -89,7 +89,7 @@
   }
 
   /* ---------- STUDENT: catalog padho -> item-jaise objects (null = catalog nahi, purana tareeka chalao) ---------- */
-  function on() { return !(window.SNAP_CONFIG && window.SNAP_CONFIG.catalog === false); }
+  function on() { return !(window.VS_CONFIG && window.VS_CONFIG.catalog === false); }
   function load(inst, b) {
     if (!on() || !DB()) return Promise.resolve(null);
     return colOf(inst, b).get().then(function (q) {
@@ -116,5 +116,5 @@
 
   var API = { entryOf: entryOf, toItem: toItem, build: build, hash: hash, sync: sync, syncAll: syncAll, drop: drop, load: load, full: full };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
-  if (typeof window !== "undefined") window.SnapCatalog = API;
+  if (typeof window !== "undefined") window.VSCatalog = API;
 })();

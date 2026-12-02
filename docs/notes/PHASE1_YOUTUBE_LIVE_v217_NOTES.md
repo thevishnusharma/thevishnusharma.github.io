@@ -13,7 +13,7 @@
 - Purani class (sirf `liveUrl`, bina `ytId`) ab bhi link kholti hai.
 
 ## Rollback
-`SNAP_CONFIG.youtubeLive=false` (app-config.js) ya GitHub me commit Revert. Naye fields optional hain.
+`VS_CONFIG.youtubeLive=false` (app-config.js) ya GitHub me commit Revert. Naye fields optional hain.
 
 ## Dhyan do
 - Unlisted link forward ho sakta hai; poori suraksha nahi.

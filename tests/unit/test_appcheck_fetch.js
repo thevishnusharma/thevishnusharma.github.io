@@ -6,7 +6,7 @@ assert(code.length > 200, 'wrapper code nahi mila');
 const W = 'https://w.example.workers.dev';
 function setup(state, tokenFn) {
   const seen = [];
-  const win = { SNAP_CONFIG: { workerUrl: W }, vishnuFirebase: { appCheckState: state }, fetch: async (u, i) => { seen.push({ u: String(u), h: new Headers((i && i.headers) || {}).get('X-Firebase-AppCheck'), m: (i && i.method) || 'GET' }); return { ok: true }; } };
+  const win = { VS_CONFIG: { workerUrl: W }, vishnuFirebase: { appCheckState: state }, fetch: async (u, i) => { seen.push({ u: String(u), h: new Headers((i && i.headers) || {}).get('X-Firebase-AppCheck'), m: (i && i.method) || 'GET' }); return { ok: true }; } };
   const ctx = { window: win, Headers, Promise, Date, setTimeout, String, Object, firebase: { appCheck: () => ({ getToken: tokenFn }) } };
   vm.runInNewContext(code, ctx);
   return { win, seen };

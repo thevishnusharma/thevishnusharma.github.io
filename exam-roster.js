@@ -1,4 +1,4 @@
-/* v230 — Exam Roster + Admit Card + Scan Verification (SnapRoster)
+/* v230 — Exam Roster + Admit Card + Scan Verification (VSRoster)
    Flow:  Exam banao -> "🎫 Admit Card & Roster" me students chuno (roll no + set AUTO) -> Admit Card Publish
           -> student apne app me card dekhta/download karta hai -> sheet scan karte waqt roll no roster se match hota hai.
    Scan par: ✅ verified (naam dikhta hai + student auto-link) | ⚠️ set/naam mismatch | ❌ roll registered nahi (anomaly).
@@ -7,7 +7,7 @@
    exam-manager.js sirf chhote hooks se is module ko bulata hai (preload/onScan/guardSave/autoWhy/fieldsFor/linkTarget/tag/open).
    v231: Exam banane se PEHLE "Registration" (exam-registration.js) me students register + roll shuffle + admit card publish ho sakta hai.
          Exam ko Registration se jodne par (linkRegistration) wahi roll/students exam roster me copy ho jaate hain; scan verification waisa hi chalta hai.
-   Kill-switch: SNAP_CONFIG.roster=false -> koi hook kuch nahi karta. */
+   Kill-switch: VS_CONFIG.roster=false -> koi hook kuch nahi karta. */
 (function (root) {
   "use strict";
   var SETS = ["A", "B", "C", "D", "E"], MAX_ROSTER = 3000, CARDS = "studentAdmitCards", EXAMS = "examManagerExams", REGS = "examRegistrations";
@@ -48,7 +48,7 @@
     var next = Math.max(Number(opts.nextRoll) || 1, maxN + 1);
     var fresh = [], seen = {};
     (students || []).forEach(function (s) {
-      var m = (typeof window !== "undefined" && window.SnapKey && window.SnapKey.isKey(s.mobile) ? s.mobile : String(s.mobile || "").replace(/\D/g, "").slice(-10));
+      var m = (typeof window !== "undefined" && window.VSKey && window.VSKey.isKey(s.mobile) ? s.mobile : String(s.mobile || "").replace(/\D/g, "").slice(-10));
       if (m.length !== 10 || have[m] || seen[m]) { skipped++; return; }
       seen[m] = 1; fresh.push({ name: String(s.name || "").trim() || "Student", mobile: m, classId: s.classId || null, rollNumber: s.rollNumber });
     });
@@ -129,7 +129,7 @@
 
   /* ======================= BROWSER PART ======================= */
   var C = {}, last = null, P = { id: null, sel: {}, q: "", tq: "", scope: "class", profile: true, regs: [] }, OV = null;
-  function on() { return !(root.SNAP_CONFIG && root.SNAP_CONFIG.roster === false); }
+  function on() { return !(root.VS_CONFIG && root.VS_CONFIG.roster === false); }
   function X() { return root.__examgrCtx || null; }
   function DB() { return typeof root.getDB === "function" ? root.getDB() : null; }
   function students() { try { return typeof allStudentsCache !== "undefined" && Array.isArray(allStudentsCache) ? allStudentsCache : []; } catch (e) { return []; } }
@@ -139,7 +139,7 @@
     (c || []).forEach(function (x) { if (x != null) e.appendChild(typeof x === "string" ? document.createTextNode(x) : x); });
     return e;
   }
-  function lsKey(id) { return "snap_roster_" + id; }
+  function lsKey(id) { return "vs_roster_" + id; }
   function setData(id, d) { var e = C[id] = C[id] || {}; e.list = (d && d.list) || []; e.nextRoll = (d && d.nextRoll) || 1; e.by = indexList(e.list); return e; }
   function saveLocal(id) { try { var e = C[id]; localStorage.setItem(lsKey(id), JSON.stringify({ list: e.list, nextRoll: e.nextRoll })); } catch (x) {} }
   function load(id, force) {
@@ -185,7 +185,7 @@
     var tx = h("div", { class: "ros-banner-tx" });
     if (v.level === "ok") {
       tx.appendChild(h("strong", { text: "✅ Verified: " + v.entry.name }));
-      tx.appendChild(h("span", { text: "Roll " + v.entry.roll + (v.entry.set ? " • Set " + v.entry.set : "") + " • " + root.SnapAdmit.maskMobile(v.entry.mobile) + (ex.rosterAutoLink === false ? "" : " • Save par student se auto-link hoga") }));
+      tx.appendChild(h("span", { text: "Roll " + v.entry.roll + (v.entry.set ? " • Set " + v.entry.set : "") + " • " + root.VSAdmit.maskMobile(v.entry.mobile) + (ex.rosterAutoLink === false ? "" : " • Save par student se auto-link hoga") }));
     } else {
       tx.appendChild(h("strong", { text: (v.level === "error" ? "❌ ANOMALY" : "⚠️ Check karein") + (v.entry ? " — " + v.entry.name : "") }));
       v.issues.forEach(function (i) { tx.appendChild(h("span", { text: i.msg })); });
@@ -359,7 +359,7 @@
           slice.forEach(function (en, i) {
             k = k.then(function () {
               var c = cardFor(ex, en); c.instituteName = inst;
-              return root.SnapAdmit.render(c, photoOf(en.mobile), 0.8).then(function (cv) {
+              return root.VSAdmit.render(c, photoOf(en.mobile), 0.8).then(function (cv) {
                 if (i > 0 && i % 2 === 0) pdf.addPage();
                 pdf.addImage(cv.toDataURL("image/jpeg", 0.8), "JPEG", 0, (i % 2) * 148.5, 210, 148.5);
                 if (i % 10 === 0) note("⏳ PDF " + (pi + 1) + "/" + parts + " — " + (pi * PER + i + 1) + "/" + total + " cards...");
@@ -391,7 +391,7 @@
     });
   }
   function waLink(en, ex) {
-    var t = "Namaste " + en.name + ", " + (ex.examName || "exam") + " (" + root.SnapAdmit.prettyDate(ex.date) + ") ka Admit Card ready hai. Roll No: " + en.roll + ". The Vishnu Sharma app me \"Admit Card\" se dekhein/download karein.";
+    var t = "Namaste " + en.name + ", " + (ex.examName || "exam") + " (" + root.VSAdmit.prettyDate(ex.date) + ") ka Admit Card ready hai. Roll No: " + en.roll + ". The Vishnu Sharma app me \"Admit Card\" se dekhein/download karein.";
     return "https://wa.me/91" + en.mobile + "?text=" + encodeURIComponent(t);
   }
 
@@ -430,7 +430,7 @@
         h("span", { class: "ros-roll", text: e.roll }),
         h("div", { class: "ros-rn" }, [h("strong", { text: e.name }), h("small", { text: e.mobile + (e.set ? " • Set " + e.set : "") })]),
         h("span", { class: "ros-pill " + (b ? "ok" : ""), text: b ? "✅ " + b.marks : "—" }),
-        h("button", { type: "button", class: "ros-ic", title: "Admit card dekhein", onclick: function () { instName(ex).then(function (n) { var c = cardFor(ex, e); c.instituteName = n; root.SnapAdmit.preview(c, photoOf(e.mobile)); }); } }, ["🎫"]),
+        h("button", { type: "button", class: "ros-ic", title: "Admit card dekhein", onclick: function () { instName(ex).then(function (n) { var c = cardFor(ex, e); c.instituteName = n; root.VSAdmit.preview(c, photoOf(e.mobile)); }); } }, ["🎫"]),
         h("a", { class: "ros-ic", title: "WhatsApp", href: waLink(e, ex), target: "_blank", rel: "noopener" }, ["💬"]),
         ex.registrationId ? null : h("button", { type: "button", class: "ros-ic", title: "Hatayein", onclick: function () { removeEntry(e); } }, ["🗑️"])
       ]));
@@ -557,5 +557,5 @@
     api.regOptions().then(function (arr) { P.regs = arr; fillLinkSel(); renderAll(); });
     renderAll();
   }
-  root.SnapRoster = api;
+  root.VSRoster = api;
 })(typeof window !== "undefined" ? window : globalThis);

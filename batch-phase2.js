@@ -1,5 +1,5 @@
 /* The Vishnu Sharma — Batch Management Phase 2 (v168)
-   batch-system.js ke andar plug hota hai (SnapBatch.ext). Naya kya:
+   batch-system.js ke andar plug hota hai (VSBatch.ext). Naya kya:
    Admin  : Subjects & Chapters | Doubt Solving | Tests & Assignments | Reports & Attendance | Teachers | Institute Settings (Strict Security Mode)
    Student: Subjects (batch dashboard -> subject -> chapter -> content) | Doubts | Assignments | Progress | live attendance
    Data   : institutes/{i}/batches/{b}/{subjects/{s}/chapters/{c}, doubts, assignments/{a}/submissions/{mobile}, attendance, progress, testLinks}
@@ -7,7 +7,7 @@
    Private features (doubts, submissions) tabhi chalte hain jab institute ka Strict Mode ON ho (firestore.rules me student identity verify hoti hai). */
 (function () {
   "use strict";
-  var SB = window.SnapBatch;
+  var SB = window.VSBatch;
   if (!SB || !SB.ext) { console.warn("[batch-phase2] batch-system.js pehle load hona chahiye"); return; }
   var EXT = SB.ext, X = { struct: {}, prog: {}, strict: {}, sv: {} };
   function C() { return SB.ctx(); }
@@ -137,7 +137,7 @@
       q("[data-cd]", function (b) { var i = +b.dataset.cd; if (i >= cur.chapters.length - 1) return; normOrder(cur.chapters, i, i + 1, c, inst, bf, cur.id).then(redraw); });
       q("[data-cx]", function (b) { delChapter(c, cur, cur.chapters.filter(function (x) { return x.id === b.dataset.cx; })[0], redraw); });
       q("[data-cp]", function (b) { var ch = cur.chapters.filter(function (x) { return x.id === b.dataset.cp; })[0]; c.A.f = { batch: bf, subject: cur.name, chapter: ch.name }; c.adminGo("note"); c.toast("Ab '+ Add' dabayein — Subject/Chapter pehle se chuna hua hai"); });
-      q("[data-ctst]", function (b) { var ch = cur.chapters.filter(function (x) { return x.id === b.dataset.ctst; })[0]; if (!ch) return; if (!window.SnapV169) return c.toast("Module load nahi hua — refresh karein"); window.SnapV169.chapterTest(c, bf, cur, ch, redraw); });
+      q("[data-ctst]", function (b) { var ch = cur.chapters.filter(function (x) { return x.id === b.dataset.ctst; })[0]; if (!ch) return; if (!window.VSV169) return c.toast("Module load nahi hua — refresh karein"); window.VSV169.chapterTest(c, bf, cur, ch, redraw); });
     }
   }
   /* order ko 1..n me normalize karke i<->j swap */
@@ -248,7 +248,7 @@
     }).catch(function (e) { m.innerHTML = '<div class="bm-empty">Load nahi hua (' + c0(e.code || e.message) + ")</div>"; });
   } };
   function drawTests(m, c, bf, tab, asg, links) {
-    var inst = c.A.inst; try { window.SnapV169 && window.SnapV169.backfill(links, bf); } catch (e) {}
+    var inst = c.A.inst; try { window.VSV169 && window.VSV169.backfill(links, bf); } catch (e) {}
     c.topBtn(tab === "assign" ? "+ New Assignment" : "+ Link Test", function () { tab === "assign" ? asgForm(c, null, bf, m) : linkForm(c, bf, m); });
     var h = batchBar(c, m) + '<div class="bm-tabs"><button data-tt="assign"' + (tab === "assign" ? ' class="on"' : "") + '>Assignments (' + asg.length + ')</button><button data-tt="tests"' + (tab === "tests" ? ' class="on"' : "") + '>Batch Tests (' + links.length + ")</button></div>";
     if (tab === "tests") {
@@ -265,10 +265,10 @@
     m.querySelectorAll("[data-tt]").forEach(function (b) { b.onclick = function () { c.A.f.tt = b.dataset.tt; EXT.adminViews.tests.render(m, c); }; });
     var ot = m.querySelector("#bx-ot"); ot && (ot.onclick = function (e) { e.preventDefault(); var a = document.getElementById("bm-admin"); a && a.remove(); typeof goAdmin === "function" && goAdmin("tests"); });
     var again = function () { return EXT.adminViews.tests.render(m, c); };
-    m.querySelectorAll("[data-lx]").forEach(function (b) { b.onclick = function () { var l = links[+b.dataset.lx]; if (!c.sure("Test ko batch se unlink karein? (test delete nahi hoga)")) return; sub(c, inst, bf, "testLinks").doc(l.id).delete().then(function () { c.audit("testlink.delete", l.id); try { window.SnapV169 && window.SnapV169.untagTest(l.testId, bf); } catch (e) {} again(); }); }; });
-    m.querySelectorAll("[data-ap]").forEach(function (b) { b.onclick = function () { var a = asg[+b.dataset.ap]; sub(c, inst, bf, "assignments").doc(a.id).update({ published: !a.published, updatedAt: c.FV().serverTimestamp() }).then(function () { c.audit("assignment.publish", a.id); if (!a.published) try { window.SnapV169 && window.SnapV169.assignmentPublished(a); } catch (e) {} again(); }); }; });
+    m.querySelectorAll("[data-lx]").forEach(function (b) { b.onclick = function () { var l = links[+b.dataset.lx]; if (!c.sure("Test ko batch se unlink karein? (test delete nahi hoga)")) return; sub(c, inst, bf, "testLinks").doc(l.id).delete().then(function () { c.audit("testlink.delete", l.id); try { window.VSV169 && window.VSV169.untagTest(l.testId, bf); } catch (e) {} again(); }); }; });
+    m.querySelectorAll("[data-ap]").forEach(function (b) { b.onclick = function () { var a = asg[+b.dataset.ap]; sub(c, inst, bf, "assignments").doc(a.id).update({ published: !a.published, updatedAt: c.FV().serverTimestamp() }).then(function () { c.audit("assignment.publish", a.id); if (!a.published) try { window.VSV169 && window.VSV169.assignmentPublished(a); } catch (e) {} again(); }); }; });
     m.querySelectorAll("[data-ae]").forEach(function (b) { b.onclick = function () { asgForm(c, asg[+b.dataset.ae], bf, m); }; });
-    m.querySelectorAll("[data-ax]").forEach(function (b) { b.onclick = function () { var a = asg[+b.dataset.ax]; if (a.subs.length) return alert("Is assignment par " + a.subs.length + " submissions hain. Safe policy: delete ke bajay Unpublish karein (records surakshit rahenge)."); if (!c.sure('"' + a.title + '" delete karein?')) return; sub(c, inst, bf, "assignments").doc(a.id).delete().then(function () { c.audit("assignment.delete", a.id); if (a.ownFile && a.ownFile.key && window.SnapFiles) window.SnapFiles.remove(a.ownFile.key); again(); }); }; });
+    m.querySelectorAll("[data-ax]").forEach(function (b) { b.onclick = function () { var a = asg[+b.dataset.ax]; if (a.subs.length) return alert("Is assignment par " + a.subs.length + " submissions hain. Safe policy: delete ke bajay Unpublish karein (records surakshit rahenge)."); if (!c.sure('"' + a.title + '" delete karein?')) return; sub(c, inst, bf, "assignments").doc(a.id).delete().then(function () { c.audit("assignment.delete", a.id); if (a.ownFile && a.ownFile.key && window.VSFiles) window.VSFiles.remove(a.ownFile.key); again(); }); }; });
     m.querySelectorAll("[data-sb]").forEach(function (b) { b.onclick = function () { subsView(c, asg[+b.dataset.sb], bf, again); }; });
   }
   function linkForm(c, bf, m) {
@@ -276,7 +276,7 @@
     if (!list.length) return c.toast("Abhi koi test maujood nahi — pehle Tests me test banayein");
     c.form("Batch se Test jodein", [{ k: "batchId", l: "Batch", t: "select", o: c.A.batches.map(function (b) { return [b.id, b.name]; }), r: 1 }, { k: "testId", l: "Test", t: "select", o: list, r: 1 }, { k: "subject", l: "Subject (optional)" }, { k: "chapter", l: "Chapter (optional)" }], { batchId: bf }, function (o) {
       var ve = EXT.validateItem(o, "test"); if (ve) { c.toast(ve); return false; } var d = { instituteId: c.A.inst, batchId: o.batchId, testId: o.testId, title: (ts[o.testId] && (ts[o.testId].title || ts[o.testId].name)) || o.testId, subject: o.subject || "", chapter: o.chapter || "", createdAt: c.FV().serverTimestamp(), createdBy: c.adminEmail() }; EXT.stampIds(d, o);
-      return sub(c, c.A.inst, o.batchId, "testLinks").add(d).then(function () { c.audit("testlink.create", o.testId); c.toast("✅ Test juda"); try { window.SnapV169 && window.SnapV169.tagTest(o.testId, o.batchId, o.subject, o.chapter, true, d.title); } catch (e) {} c.A.f.batch = o.batchId; EXT.adminViews.tests.render(m, c); });
+      return sub(c, c.A.inst, o.batchId, "testLinks").add(d).then(function () { c.audit("testlink.create", o.testId); c.toast("✅ Test juda"); try { window.VSV169 && window.VSV169.tagTest(o.testId, o.batchId, o.subject, o.chapter, true, d.title); } catch (e) {} c.A.f.batch = o.batchId; EXT.adminViews.tests.render(m, c); });
     });
   }
   function asgForm(c, a, bf, m) {
@@ -289,17 +289,17 @@
       var d = { instituteId: c.A.inst, batchId: o.batchId, title: o.title, desc: o.desc || "", subject: o.subject || "", chapter: o.chapter || "", due: o.dueTxt ? new Date(o.dueTxt).getTime() : 0, maxMarks: +o.maxMarks || 0, url: o.url || "", updatedAt: c.FV().serverTimestamp() }; EXT.stampIds(d, o);
       var upP = Promise.resolve(null);
       if (o.file) {
-        if (window.SnapDrive && window.SnapDrive.blocked && window.SnapDrive.blocked(c.A.inst)) { c.toast("Pehle Institute Settings → Mera Storage me apna Drive jodein"); return false; }
-        var sdv = window.SnapDrive && window.SnapDrive.ready();
-        if (!sdv && !(window.SnapFiles && window.SnapFiles.ready())) { c.toast("File storage abhi chalu nahi — link daalein"); return false; }
+        if (window.VSDrive && window.VSDrive.blocked && window.VSDrive.blocked(c.A.inst)) { c.toast("Pehle Institute Settings → Mera Storage me apna Drive jodein"); return false; }
+        var sdv = window.VSDrive && window.VSDrive.ready();
+        if (!sdv && !(window.VSFiles && window.VSFiles.ready())) { c.toast("File storage abhi chalu nahi — link daalein"); return false; }
         c.toast("⏳ Upload ho raha hai… (band na karein)");
-        if (sdv) { upP = (window.SnapQuota ? window.SnapQuota.check(c.A.inst, o.file.size) : Promise.resolve({ ok: true })).then(function (q) { if (!q.ok) throw new Error(q.msg); return window.SnapDrive.upload(o.file, { inst: c.A.inst, batchId: o.batchId }, function (pc) { var bt = document.querySelector(".bm-sheet [data-s]"); bt && (bt.textContent = "Upload " + pc + "%"); }); }).then(function (dd) { window.SnapQuota && window.SnapQuota.add(c.A.inst, dd.size); d.url = dd.url; d.driveId = dd.id; d.fileName = dd.name; return null; }); } else
-        upP = window.SnapFiles.upload(o.file, { inst: c.A.inst, batchId: o.batchId }, function (pc) { var bt = document.querySelector(".bm-sheet [data-s]"); bt && (bt.textContent = "Upload " + pc + "%"); });
+        if (sdv) { upP = (window.VSQuota ? window.VSQuota.check(c.A.inst, o.file.size) : Promise.resolve({ ok: true })).then(function (q) { if (!q.ok) throw new Error(q.msg); return window.VSDrive.upload(o.file, { inst: c.A.inst, batchId: o.batchId }, function (pc) { var bt = document.querySelector(".bm-sheet [data-s]"); bt && (bt.textContent = "Upload " + pc + "%"); }); }).then(function (dd) { window.VSQuota && window.VSQuota.add(c.A.inst, dd.size); d.url = dd.url; d.driveId = dd.id; d.fileName = dd.name; return null; }); } else
+        upP = window.VSFiles.upload(o.file, { inst: c.A.inst, batchId: o.batchId }, function (pc) { var bt = document.querySelector(".bm-sheet [data-s]"); bt && (bt.textContent = "Upload " + pc + "%"); });
       }
       var p = upP.then(function (of) {
         var oldF = a && a.ownFile;
         if (of) d.ownFile = of; else if (a && oldF && o.url && o.url !== a.url) d.ownFile = c.FV().delete();
-        return (a ? sub(c, c.A.inst, a.batchId, "assignments").doc(a.id).update(d) : sub(c, c.A.inst, o.batchId, "assignments").add(Object.assign(d, { published: false, createdAt: c.FV().serverTimestamp(), createdBy: c.adminEmail() }))).then(function (r) { if (oldF && oldF.key && (of || d.ownFile) && window.SnapFiles) window.SnapFiles.remove(oldF.key); return r; });
+        return (a ? sub(c, c.A.inst, a.batchId, "assignments").doc(a.id).update(d) : sub(c, c.A.inst, o.batchId, "assignments").add(Object.assign(d, { published: false, createdAt: c.FV().serverTimestamp(), createdBy: c.adminEmail() }))).then(function (r) { if (oldF && oldF.key && (of || d.ownFile) && window.VSFiles) window.VSFiles.remove(oldF.key); return r; });
       });
       return p.then(function () { c.audit(a ? "assignment.update" : "assignment.create", o.title); c.toast("✅ Save ho gaya"); EXT.adminViews.tests.render(m, c); });
     });
@@ -391,8 +391,8 @@
         '<div class="bm-card"><h3>▶ YouTube</h3><label>Institute ka YouTube channel link (optional)</label><input id="bx-yc" type="url" placeholder="https://www.youtube.com/@aapkachannel" value="' + c0(chUrl) + '"><div class="bm-note">Student ko batch page par "Channel dekho" link dikhega. Sirf https://youtube.com/… link chalega.</div><button class="bm-btn" id="bx-ycs">Save</button>' +
         '<div class="bm-note" style="margin-top:10px">ℹ️ Live/recording ke liye <b>Unlisted</b> YouTube link use karein. Unlisted link koi bhi forward kar sakta hai — ye poori suraksha nahi hai. App link student ko seedha nahi dikhati, sirf andar embed karti hai.</div></div>';
       (function drv() {
-        var box = m.querySelector("#bx-drv"), sd = window.SnapDrive; if (!box || !sd) return;
-        var hasId = !!(window.SNAP_CONFIG || {}).googleClientId;
+        var box = m.querySelector("#bx-drv"), sd = window.VSDrive; if (!box || !sd) return;
+        var hasId = !!(window.VS_CONFIG || {}).googleClientId;
         sd.status(inst, true).then(function (s) {
           var on = s.connected;
           box.innerHTML = "<h3>💾 Mera Storage (Google Drive) — " + (on ? '<span class="bm-badge">Jura hai</span>' : '<span class="bm-badge o">Jura nahi</span>') + "</h3>" +
@@ -409,13 +409,13 @@
         });
       })();
       m.querySelector("#bx-cat").onclick = function () {
-        var bt = this; if (!window.SnapCatalog) return c.toast("Catalog module load nahi hua"); bt.disabled = true;
-        window.SnapCatalog.syncAll(c.A.inst, c.A.batches, c.A.items, true).then(function () { bt.disabled = false; c.toast("✅ Catalog ban gaya (" + c.A.batches.length + " batch)"); }, function () { bt.disabled = false; c.toast("Catalog nahi bana"); });
+        var bt = this; if (!window.VSCatalog) return c.toast("Catalog module load nahi hua"); bt.disabled = true;
+        window.VSCatalog.syncAll(c.A.inst, c.A.batches, c.A.items, true).then(function () { bt.disabled = false; c.toast("✅ Catalog ban gaya (" + c.A.batches.length + " batch)"); }, function () { bt.disabled = false; c.toast("Catalog nahi bana"); });
       };
       m.querySelector("#bx-ycs").onclick = function () {
         var v = m.querySelector("#bx-yc").value.trim();
         if (v && !/^https:\/\/(www\.|m\.)?youtube\.com\/[^\s]{1,150}$/i.test(v)) return c.toast("Sirf https://youtube.com/… link daalein");
-        c.DB().collection("institutes").doc(inst).update({ youtubeChannelUrl: v }).then(function () { try { window.SnapBrand && window.SnapBrand.load(inst, true); } catch (e) {} c.audit("institute.youtubeChannel", inst); c.toast("✅ Save ho gaya"); }).catch(function (e) { c.toast("Nahi hua: " + (e.code || e.message)); });
+        c.DB().collection("institutes").doc(inst).update({ youtubeChannelUrl: v }).then(function () { try { window.VSBrand && window.VSBrand.load(inst, true); } catch (e) {} c.audit("institute.youtubeChannel", inst); c.toast("✅ Save ho gaya"); }).catch(function (e) { c.toast("Nahi hua: " + (e.code || e.message)); });
       };
       m.querySelector("#bx-strict").onclick = function () {
         if (!c.sure(on ? "Strict Mode OFF karein?" : "Strict Mode ON karein?\n\nPehle rules publish ho chuke hon aur students ko ek baar re-login karna hoga.")) return;
@@ -480,7 +480,7 @@
   EXT.hooks.join = function (it, b) {
     try { if (!it || it.kind !== "class" || !b) return; var c = C(), m = me(); if (!m) return;
       var ref = sub(c, c.S.inst, b, "attendance").doc(it.id + "_" + m.mobile), write = function (v) { return ref.set({ mobile: m.mobile, name: m.name, itemId: it.id, joinedAt: c.FV().serverTimestamp(), v: v }); };
-      var chk = window.SnapSession ? window.SnapSession.check(m.mobile) : Promise.resolve(false);
+      var chk = window.VSSession ? window.VSSession.check(m.mobile) : Promise.resolve(false);
       chk.then(function (v) { return write(!!v).catch(function () { return write(!v); }); }).catch(function () {}); } catch (e) {}
   };
 
@@ -498,16 +498,16 @@
 
   /* v199 SPEED: Subjects tab ab saved data se TURANT khulta hai (memory ya phone me saved), fresh data peeche se aata hai
      (2 min me ek hi baar) aur screen sirf tab badalti hai jab subjects/chapters/progress sach me badle. */
-  var XK = function (c, b) { var m = me(); return "snap_bm_x_" + (m ? m.mobile : "") + "_" + b; };
+  var XK = function (c, b) { var m = me(); return "vs_bm_x_" + (m ? m.mobile : "") + "_" + b; };
   function xSig(b) { try { var st = X.struct[b]; return JSON.stringify([(st ? st.subjects : []).map(function (s) { return [s.id, s.name, s.order, (s.chapters || []).map(function (h) { return [h.id, h.name, h.order]; })]; }), Object.keys(X.prog[b] || {}).length, X.nAsg && X.nAsg[b]]); } catch (e) { return String(Date.now()); } }
   function xWarm(c, b) {
     if (X.struct[b] && X.struct[b].stu) return true;
     try {
-      var D = window.SnapDiet, z = D && D.cget && D.cget(XK(c, b), 14 * 864e5); z = z && z.items; if (!z || !Array.isArray(z.subjects)) return false;
+      var D = window.VSDiet, z = D && D.cget && D.cget(XK(c, b), 14 * 864e5); z = z && z.items; if (!z || !Array.isArray(z.subjects)) return false;
       X.struct[b] = { subjects: z.subjects, stu: true, at: 0 }; if (!X.prog[b]) X.prog[b] = z.prog || {}; X.nAsg = X.nAsg || {}; X.nAsg[b] = z.nAsg || 0; return true;
     } catch (e) { return false; }
   }
-  function xSave(c, b) { try { var D = window.SnapDiet; if (D && D.cset && X.struct[b]) D.cset(XK(c, b), 0, { subjects: X.struct[b].subjects, prog: X.prog[b] || {}, nAsg: (X.nAsg && X.nAsg[b]) || 0 }); } catch (e) {} }
+  function xSave(c, b) { try { var D = window.VSDiet; if (D && D.cset && X.struct[b]) D.cset(XK(c, b), 0, { subjects: X.struct[b].subjects, prog: X.prog[b] || {}, nAsg: (X.nAsg && X.nAsg[b]) || 0 }); } catch (e) {} }
   /* network se fresh lena: struct + progress + assignments count ek saath; fail ho to purana data bana rehta hai */
   function xRefresh(c, inst, b) {
     X.fetched = X.fetched || {}; X.nAsg = X.nAsg || {};
@@ -546,8 +546,8 @@
     }).catch(function (e) { if (!drawn) box.innerHTML = '<div class="bm-empty">Load nahi hua. Internet check karein.</div>'; });
   } };
   function rerender(c, b, box) { EXT.studentTabs.subjects.render(b, box, c); }
-  /* v217: institute ka YouTube channel (SnapBrand cache se — koi naya Firestore read nahi) */
-  function chanUrl(c) { try { var d = window.SnapBrand && window.SnapBrand.cached(c.S.inst); var u = d && d.youtubeChannelUrl; return /^https:\/\/(www\.|m\.)?youtube\.com\//i.test(u || "") ? u : ""; } catch (e) { return ""; } }
+  /* v217: institute ka YouTube channel (VSBrand cache se — koi naya Firestore read nahi) */
+  function chanUrl(c) { try { var d = window.VSBrand && window.VSBrand.cached(c.S.inst); var u = d && d.youtubeChannelUrl; return /^https:\/\/(www\.|m\.)?youtube\.com\//i.test(u || "") ? u : ""; } catch (e) { return ""; } }
   function chanLink(c) { var u = chanUrl(c); return u ? '<div class="bm-note"><a href="' + c0(u) + '" target="_blank" rel="noopener noreferrer">▶ Institute ka YouTube channel dekho ↗</a></div>' : ""; }
   function dashPage(c, b, box, subs) {
     var its = itemsOf(c, b), done = X.prog[b.id] || {}, cnt = its.filter(function (i) { return COUNTABLE.indexOf(i.kind) > -1; }), dn = cnt.filter(function (i) { return done[i.id]; }).length, pct = cnt.length ? Math.round(100 * dn / cnt.length) : 0;
@@ -595,7 +595,7 @@
   function privateGate(c, box, what) {
     return strictFor(c).then(function (on) {
       if (!on) { box.innerHTML = '<div class="bm-card bm-empty">' + what + " abhi is institute me band hai.<br><small>Aapke data ko private rakhne ke liye admin ko Security Mode ON karna hoga.</small></div>"; return false; }
-      return window.SnapSession ? window.SnapSession.check(me().mobile).then(function (ok) { if (!ok) box.innerHTML = '<div class="bm-card bm-empty">Is feature ke liye ek baar <b>logout karke dobara login</b> karein (aapka verified session banega).</div>'; return ok; }) : true;
+      return window.VSSession ? window.VSSession.check(me().mobile).then(function (ok) { if (!ok) box.innerHTML = '<div class="bm-card bm-empty">Is feature ke liye ek baar <b>logout karke dobara login</b> karein (aapka verified session banega).</div>'; return ok; }) : true;
     });
   }
   EXT.studentTabs.doubt = { label: "Doubts", render: function (b, box, c) {
@@ -639,7 +639,7 @@
       box.innerHTML = (strict ? "" : '<div class="bm-note">Submission abhi band hai (admin ko Security Mode ON karna hoga). Assignment dekh sakte hain.</div>') + (as.length ? as.map(function (a, ix) {
         var late = a.due && Date.now() > a.due, st = a.my ? (a.my.status === "evaluated" ? '<span class="bm-badge">' + a.my.marks + "/" + (a.maxMarks || 0) + "</span>" : '<span class="bm-badge b">Submitted</span>') : late ? '<span class="bm-badge r">Due nikal gaya</span>' : '<span class="bm-badge o">Pending</span>';
         return '<div class="bm-card"><div class="bm-row"><div class="g"><b>' + c0(a.title) + "</b><small>" + c0([a.subject, a.chapter].filter(Boolean).join(" › ") || "") + (a.due ? " • Due " + new Date(a.due).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "") + "</small></div>" + st + "</div>" +
-          (a.desc ? '<p style="font-size:.84rem;white-space:pre-wrap;margin:6px 0">' + c0(a.desc) + "</p>" : "") + (a.url ? '<a href="' + c0(a.url) + '" target="_blank" rel="noopener">📎 Question / attachment</a>' : "") + (a.ownFile && window.SnapFiles ? '<a href="' + c0(window.SnapFiles.urlOf(a.ownFile)) + '" target="_blank" rel="noopener"' + (/\.pdf$/i.test(a.ownFile.name || "") || /pdf/i.test(a.ownFile.type || "") ? ' onclick="return window.SnapPdf ? (window.SnapPdf.open(this.textContent.replace(/^\\S+\\s/, \'\'), this.href, {}), false) : true"' : "") + '>📎 ' + c0(a.ownFile.name || "File") + "</a>" : "") + (a.my && a.my.feedback ? '<div class="bx-ans"><small>Teacher feedback</small><div>' + c0(a.my.feedback) + "</div></div>" : "") +
+          (a.desc ? '<p style="font-size:.84rem;white-space:pre-wrap;margin:6px 0">' + c0(a.desc) + "</p>" : "") + (a.url ? '<a href="' + c0(a.url) + '" target="_blank" rel="noopener">📎 Question / attachment</a>' : "") + (a.ownFile && window.VSFiles ? '<a href="' + c0(window.VSFiles.urlOf(a.ownFile)) + '" target="_blank" rel="noopener"' + (/\.pdf$/i.test(a.ownFile.name || "") || /pdf/i.test(a.ownFile.type || "") ? ' onclick="return window.VSPdf ? (window.VSPdf.open(this.textContent.replace(/^\\S+\\s/, \'\'), this.href, {}), false) : true"' : "") + '>📎 ' + c0(a.ownFile.name || "File") + "</a>" : "") + (a.my && a.my.feedback ? '<div class="bx-ans"><small>Teacher feedback</small><div>' + c0(a.my.feedback) + "</div></div>" : "") +
           (strict && !(a.my && a.my.status === "evaluated") ? '<div style="margin-top:6px"><button class="bm-btn sm" data-sm="' + ix + '">' + (a.my ? "Submission badlein" : "Submit karein") + "</button></div>" : "") + "</div>"; }).join("") : '<div class="bm-card bm-empty">Abhi koi assignment nahi.</div>');
       box.querySelectorAll("[data-sm]").forEach(function (x) { x.onclick = function () { var a = as[+x.dataset.sm];
         c.form("Submit — " + a.title, [{ k: "text", l: "Aapka jawab", t: "textarea", r: 1 }, { k: "url", l: "Link (Drive / photo, https — optional)" }], { text: a.my ? a.my.text : "", url: a.my ? a.my.url : "" }, function (o) {
@@ -649,5 +649,5 @@
     }).catch(function (e) { box.innerHTML = '<div class="bm-empty">Assignments load nahi hue (' + c0(e.code || e.message) + ")</div>"; });
   } };
 
-  window.SnapBatchP2 = { _X: X, loadStruct: loadStruct, subjectsFor: subjectsFor };
+  window.VSBatchP2 = { _X: X, loadStruct: loadStruct, subjectsFor: subjectsFor };
 })();

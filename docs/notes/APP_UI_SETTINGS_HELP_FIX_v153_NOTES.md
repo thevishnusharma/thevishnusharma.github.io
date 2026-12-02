@@ -23,7 +23,7 @@
 Files: app-ui.js, app-ui.css (?v=5), sw.js (cache v153), index.html (css version only)
 
 ## v154 — Real Notifications list (bell)
-- Bell ab Notifications page kholta hai; naya test publish hote hi entry judti hai (SavyaPush.notifyTestPublished hook), last 30 save.
+- Bell ab Notifications page kholta hai; naya test publish hote hi entry judti hai (VishnuPush.notifyTestPublished hook), last 30 save.
 - Unread par bell pe laal dot, page khulne par read; trash icon se sab saaf; entry tap -> Tests tab.
 
 ## v155 — Admin se Student notifications (in-app)

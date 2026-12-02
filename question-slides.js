@@ -109,14 +109,14 @@
     try { var P = window.__PFW; inst = (P && P.instituteName && P.instituteName("The Vishnu Sharma")) || "The Vishnu Sharma"; } catch (e) { inst = "The Vishnu Sharma"; }
     return subj ? inst + "  •  " + subj : inst;
   }
-  // institute ka logo (branding.js ke SnapBrand se). Institute na ho to default Vishnu logo; institute ho par logo na ho to kuch nahi.
+  // institute ka logo (branding.js ke VSBrand se). Institute na ho to default Vishnu logo; institute ho par logo na ho to kuch nahi.
   function getLogo() {
     var wins = [window];
     try { if (window.parent && window.parent !== window) wins.push(window.parent); } catch (e) {}
     try { if (window.top && window.top !== window) wins.push(window.top); } catch (e) {}
     for (var i = 0; i < wins.length; i++) {
       try {
-        var sb = wins[i].SnapBrand;
+        var sb = wins[i].VSBrand;
         if (sb && typeof sb.ident === "function") {
           var d = sb.ident();
           if (d && d.logo && /^data:image\//.test(d.logo)) return d.logo;
@@ -126,7 +126,7 @@
       } catch (e) {}
     }
     try {
-      var last = localStorage.getItem("snap_brand_last"), b = last && JSON.parse(localStorage.getItem("snap_brand_" + last) || "null");
+      var last = localStorage.getItem("vs_brand_last"), b = last && JSON.parse(localStorage.getItem("vs_brand_" + last) || "null");
       if (b && b.name) return /^data:image\//.test(b.logoDataUrl || "") ? b.logoDataUrl : "";
     } catch (e) {}
     return "vishnu-logo.png";

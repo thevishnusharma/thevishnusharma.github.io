@@ -1,7 +1,7 @@
 # v257 — ASLI KAARAN: Paper Generator purane Firebase se padh raha tha (web 1.4.43, build 257)
 
 ## Kya mila
-question-generator.html me app-config.js load hi nahi hoti thi -> SNAP_CONFIG nahi -> own-backend.js band -> generator
+question-generator.html me app-config.js load hi nahi hoti thi -> VS_CONFIG nahi -> own-backend.js band -> generator
 questions apne backend ki jagah seedha PURANE FIREBASE (Firestore) se padhta/likhta tha.
 Isi liye: generator me delete kiye hue questions bhi the, 9th ke naye questions (jo backend me hain) the hi nahi,
 7550 vs 7499 ka farak, aur generator me upload kiye questions admin tak nahi pahunchte the.

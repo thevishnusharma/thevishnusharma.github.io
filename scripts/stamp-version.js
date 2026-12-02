@@ -5,7 +5,7 @@ const ROOT = path.join(__dirname, '..'), check = process.argv.includes('--check'
 const v = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
 if (!/^\d+\.\d+\.\d+$/.test(v.web) || !Number.isInteger(v.build)) { console.error('version.json invalid'); process.exit(1); }
 const edits = [
-  ['sw.js', /const CACHE_NAME="[^"]*"/, `const CACHE_NAME="snaptestpro-v${v.build}"`],
+  ['sw.js', /const CACHE_NAME="[^"]*"/, `const CACHE_NAME="vishnusharma-v${v.build}"`],
   ['app-config.js', /(\n\s*version:\s*)"[^"]*"/, `$1"${v.web}"`],
   ['app-config.js', /(\n\s*build:\s*)"[^"]*"/, `$1"${v.build}"`],
 ];

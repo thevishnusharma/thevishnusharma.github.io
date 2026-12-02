@@ -1,17 +1,17 @@
-/* SnapDrive (v173) — card-free file storage: file device se seedhe ADMIN ke apne Google Drive me upload,
+/* VSDrive (v173) — card-free file storage: file device se seedhe ADMIN ke apne Google Drive me upload,
    upload hote hi "anyone with link" ban jaata hai aur link apne aap mil jaata hai (hath se link banana nahi padta).
    - Storage institute ke apne Google account (15 GB free) me gina jaata hai — aapka storage / bandwidth kharcha zero.
    - Drive me folder banta hai:  The Vishnu Sharma / <instituteId>  (sirf wahi files jo app ne banayi, scope = drive.file).
-   - Setup: SNAP_CONFIG.googleClientId (app-config.js) me Google OAuth Web Client ID daalni hai (DRIVE_SETUP_HINDI.md dekhein).
-   - Kill-switch: SNAP_CONFIG.driveUpload = false.  Client ID khaali ho to ready() = false aur app purane tareeke par chalta hai. */
+   - Setup: VS_CONFIG.googleClientId (app-config.js) me Google OAuth Web Client ID daalni hai (DRIVE_SETUP_HINDI.md dekhein).
+   - Kill-switch: VS_CONFIG.driveUpload = false.  Client ID khaali ho to ready() = false aur app purane tareeke par chalta hai. */
 (function () {
   "use strict";
-  if (window.SnapDrive) return;
+  if (window.VSDrive) return;
   var SCOPE = "https://www.googleapis.com/auth/drive.file", GSI = "https://accounts.google.com/gsi/client";
   var PART = 8 * 1024 * 1024;                       /* 256 KB ka multiple (Drive ki shart) */
   var tok = null, tokExp = 0, tc = null, gsiP = null, folders = {}, tokEmail = "";   /* tokEmail: is token ka Google account (ek baar fetch, token ke saath cache) */
 
-  function C() { return window.SNAP_CONFIG || {}; }
+  function C() { return window.VS_CONFIG || {}; }
   function ready() { var c = C(); return c.driveUpload !== false && !!c.googleClientId && navigator.onLine !== false; }
   function enc(s) { return encodeURIComponent(String(s)); }
 
@@ -54,7 +54,7 @@
     });
   }
 
-  /* SnapTest Pro/<inst> folder dhoondo, na mile to banao */
+  /* The Vishnu Sharma/<inst> folder dhoondo, na mile to banao */
   function folder(name, parent) {
     var key = (parent || "root") + "/" + name; if (folders[key]) return Promise.resolve(folders[key]);
     var q = "name='" + name.replace(/'/g, "\\'") + "' and mimeType='application/vnd.google-apps.folder' and trashed=false and '" + (parent || "root") + "' in parents";
@@ -64,15 +64,10 @@
     }).then(function (id) { return (folders[key] = id); });
   }
 
-  /* Root folder: naya naam "The Vishnu Sharma"; purana "SnapTest Pro" folder ho to wahi use hota hai (purani files gayab na hon) */
-  function findFolder(name) {
-    var q = "name='" + name + "' and mimeType='application/vnd.google-apps.folder' and trashed=false and 'root' in parents";
-    return api("GET", "https://www.googleapis.com/drive/v3/files?fields=files(id)&q=" + enc(q)).then(function (j) { return j.files && j.files.length ? j.files[0].id : null; });
-  }
+  /* Root folder: "The Vishnu Sharma" (na mile to banao) */
   function rootFolder() {
     if (folders["__root"]) return Promise.resolve(folders["__root"]);
-    return findFolder("The Vishnu Sharma").then(function (id) { return id || findFolder("SnapTest Pro"); })
-      .then(function (id) { return id || folder("The Vishnu Sharma"); }).then(function (id) { return (folders["__root"] = id); });
+    return folder("The Vishnu Sharma").then(function (id) { return (folders["__root"] = id); });
   }
 
   function put(url, blob, headers, onProg) {
@@ -211,8 +206,8 @@
     return saveStatus(inst, false, "");
   }
   function folderUrl(inst) { return getToken().then(function () { return rootFolder(); }).then(function (r) { return folder(String(inst), r); }).then(function (id) { return "https://drive.google.com/drive/folders/" + id; }); }
-  /* upload tabhi band jab Owner ne SNAP_CONFIG.driveRequired=true kiya ho AUR status pata ho ki Drive jura nahi. Default: kabhi block nahi. */
+  /* upload tabhi band jab Owner ne VS_CONFIG.driveRequired=true kiya ho AUR status pata ho ki Drive jura nahi. Default: kabhi block nahi. */
   function blocked(inst) { return !!C().googleClientId && !!st[inst] && ((C().driveRequired === true && st[inst].connected !== true) || (C().driveVerifyRequired === true && !st[inst].verifiedEmail)); }
 
-  window.SnapDrive = { ready: ready, upload: upload, remove: remove, status: status, connect: connect, disconnect: disconnect, folderUrl: folderUrl, blocked: blocked, verifyEmail: verifyEmail, clearVerified: clearVerified, _t: { MAIL: MAIL } };
+  window.VSDrive = { ready: ready, upload: upload, remove: remove, status: status, connect: connect, disconnect: disconnect, folderUrl: folderUrl, blocked: blocked, verifyEmail: verifyEmail, clearVerified: clearVerified, _t: { MAIL: MAIL } };
 })();

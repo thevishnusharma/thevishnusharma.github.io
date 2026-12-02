@@ -54,7 +54,7 @@ else {
     for (const p of PAYLOADS) { a.innerHTML = `<div class="n">${w.__sx(p)}</div><button onclick="pick('${w.__sj(p)}')">x</button>`; assert.strictEqual(a.querySelectorAll('img,script,svg,a').length, 0, p); assert.strictEqual(a.querySelector('.n').textContent, p); }
   });
   t('sanitizeRich: keeps formatting (b i sub sup br ul li span) and strips everything dangerous', () => {
-    const w = mk(); const out = w.SnapSafe.sanitizeRich('<b>x</b><sub>2</sub>H<sup>+</sup><br><ul><li>a</li></ul><span class="k" onclick="alert(1)">s</span><img src="javascript:alert(1)"><iframe src="//e"></iframe><a href="javascript:alert(1)">l</a><script>alert(1)</script><style>*{}</style>');
+    const w = mk(); const out = w.VSSafe.sanitizeRich('<b>x</b><sub>2</sub>H<sup>+</sup><br><ul><li>a</li></ul><span class="k" onclick="alert(1)">s</span><img src="javascript:alert(1)"><iframe src="//e"></iframe><a href="javascript:alert(1)">l</a><script>alert(1)</script><style>*{}</style>');
     assert.ok(out.includes('<b>x</b>') && out.includes('<sub>2</sub>') && out.includes('<sup>+</sup>') && out.includes('<li>a</li>') && out.includes('class="k"'));
     assert.ok(!/onclick|javascript:|<iframe|<script|<a |<style/i.test(out), out);
   });

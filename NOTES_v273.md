@@ -2,7 +2,7 @@
 
 ANALYSIS (jo mila):
 1. Hamesha screen par rehne wale nav bar (#sn-nav student, #an-nav admin, .oa-tab owner) par live blur (backdrop-filter 14px) tha — scroll ke har frame par GPU ko peeche ka content dobara blur karna padta tha. Sabse bada smoothness-kharcha yehi tha.
-2. Neeche ki jagah: student/admin page me padding thi, par gesture-bar (safe-area) joda nahi tha; "Powered by SmarTest Pro" footer nav ke bilkul piche aa jata tha (translucent nav se jhalakta tha); Owner app me floating "+" button last card ke upar aata tha (92px padding kam).
+2. Neeche ki jagah: student/admin page me padding thi, par gesture-bar (safe-area) joda nahi tha; "Powered by The Vishnu Sharma" footer nav ke bilkul piche aa jata tha (translucent nav se jhalakta tha); Owner app me floating "+" button last card ke upar aata tha (92px padding kam).
 3. Popup ke piche nav aana (v272 me fix) — ab nav popup me chhup jata hai.
 4. Pehle se theek: blur sirf kuch elements par, low-end phone par lg-lite (blur band), scan time par sab band, tap delay hata hua, smooth-scroll band.
 FIX:

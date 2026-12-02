@@ -1,25 +1,25 @@
-/* v330 — Email OTP popup (SnapOtp). Student: naya device / pehla login / password reset. Admin + Owner: har login.
+/* v330 — Email OTP popup (VSOtp). Student: naya device / pehla login / password reset. Admin + Owner: har login.
    Worker (/student/otp-*, /admin/otp-*) code bhejta aur jaanchta hai; ye file sirf popup + flow hai. Kabhi throw nahi karti jab OTP chalu hi na ho.
    Hafka: popup sirf tab banta hai jab Worker "otpRequired" kahe — normal login me koi extra request/lag nahi. */
 (function () {
   "use strict";
-  var CSS = "#snap-otp{position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}" +
-    "#snap-otp .so-box{background:#fff;color:#0f172a;width:100%;max-width:380px;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.35)}" +
-    "#snap-otp h3{margin:0 0 6px;font-size:1.05rem}#snap-otp p{margin:6px 0;font-size:.86rem;color:#475569;line-height:1.45}" +
-    "#snap-otp input[type=email],#snap-otp input[type=text]{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px;font-size:1rem}" +
-    "#snap-otp #so-code{letter-spacing:.5em;text-align:center;font-size:1.3rem}" +
-    "#snap-otp .so-row{display:flex;gap:8px;margin-top:10px}#snap-otp button{flex:1;padding:12px;border:0;border-radius:10px;font-weight:700;font-size:.92rem;cursor:pointer}" +
-    "#snap-otp .so-p{background:#4f46e5;color:#fff}#snap-otp .so-s{background:#e2e8f0;color:#0f172a}#snap-otp button:disabled{opacity:.55;cursor:default}" +
-    "#snap-otp .so-err{color:#b91c1c;font-size:.82rem;min-height:1.1em;margin-top:4px}#snap-otp label.so-rem{display:flex;gap:8px;align-items:center;font-size:.82rem;color:#334155;margin:6px 0}";
+  var CSS = "#vs-otp{position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}" +
+    "#vs-otp .so-box{background:#fff;color:#0f172a;width:100%;max-width:380px;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.35)}" +
+    "#vs-otp h3{margin:0 0 6px;font-size:1.05rem}#vs-otp p{margin:6px 0;font-size:.86rem;color:#475569;line-height:1.45}" +
+    "#vs-otp input[type=email],#vs-otp input[type=text]{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px;font-size:1rem}" +
+    "#vs-otp #so-code{letter-spacing:.5em;text-align:center;font-size:1.3rem}" +
+    "#vs-otp .so-row{display:flex;gap:8px;margin-top:10px}#vs-otp button{flex:1;padding:12px;border:0;border-radius:10px;font-weight:700;font-size:.92rem;cursor:pointer}" +
+    "#vs-otp .so-p{background:#4f46e5;color:#fff}#vs-otp .so-s{background:#e2e8f0;color:#0f172a}#vs-otp button:disabled{opacity:.55;cursor:default}" +
+    "#vs-otp .so-err{color:#b91c1c;font-size:.82rem;min-height:1.1em;margin-top:4px}#vs-otp label.so-rem{display:flex;gap:8px;align-items:center;font-size:.82rem;color:#334155;margin:6px 0}";
   function $(r, s) { return r.querySelector(s); }
   function msg(e) { return String((e && e.message) || e || "Kuch galat hua. Dobara try karein."); }
 
   /* opts: { title, needEmail, masked, remember, send(email)->{otpId,sentTo}, verify(code,otpId,remember)->result }  => Promise(result) */
   function ui(opts) {
     return new Promise(function (resolve, reject) {
-      try { var old = document.getElementById("snap-otp"); if (old) old.remove(); } catch (e) {}
-      if (!document.getElementById("snap-otp-css")) { var st = document.createElement("style"); st.id = "snap-otp-css"; st.textContent = CSS; document.head.appendChild(st); }
-      var w = document.createElement("div"); w.id = "snap-otp";
+      try { var old = document.getElementById("vs-otp"); if (old) old.remove(); } catch (e) {}
+      if (!document.getElementById("vs-otp-css")) { var st = document.createElement("style"); st.id = "vs-otp-css"; st.textContent = CSS; document.head.appendChild(st); }
+      var w = document.createElement("div"); w.id = "vs-otp";
       w.innerHTML = '<div class="so-box" role="dialog" aria-modal="true"><h3></h3><p class="so-info"></p>' +
         '<div id="so-s1"><input type="email" id="so-email" placeholder="aapka email" autocomplete="email" inputmode="email"><div class="so-row"><button class="so-s" id="so-c1" type="button">Cancel</button><button class="so-p" id="so-send" type="button">Code bhejein</button></div></div>' +
         '<div id="so-s2" style="display:none"><input type="text" id="so-code" placeholder="••••••" inputmode="numeric" autocomplete="one-time-code" maxlength="6">' +
@@ -70,7 +70,7 @@
   /* ADMIN / OWNER — Firebase email login ke BAAD. OTP chalu na ho / Worker na mile to rukta nahi (rules/Worker khud enforce karte hain jab enforcement ON ho).
      Cancel ya fail par signOut karke error. authInst = firebase.auth() (ya owner ka alag auth). */
   async function admin(authInst) {
-    var A = window.SnapAuth, cfg = window.SNAP_CONFIG || {};
+    var A = window.VSAuth, cfg = window.VS_CONFIG || {};
     var u = authInst && authInst.currentUser;
     if (!u || !A || !A.post || !cfg.workerUrl) return true;
     var c;
@@ -86,5 +86,5 @@
       return true;
     } catch (e) { try { await authInst.signOut(); } catch (e2) {} throw e; }
   }
-  window.SnapOtp = { student: student, admin: admin };
+  window.VSOtp = { student: student, admin: admin };
 })();

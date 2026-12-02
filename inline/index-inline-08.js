@@ -63,7 +63,7 @@
     // v168: SW ne background me koi file nayi pakdi (JS/CSS/HTML) -> reload flag. Reload sirf app background me jaate waqt hota hai
     // (upar visibilitychange), exam/solution ke beech kabhi nahi — isliye student ko kuch dikhta nahi aur agli baar naya version milta hai.
     navigator.serviceWorker.addEventListener('message', function (ev) {
-      if (ev && ev.data && ev.data.type === 'snap-asset-updated') pendingAppUpdate = true;
+      if (ev && ev.data && ev.data.type === 'vs-asset-updated') pendingAppUpdate = true;
     });
 
     // App foreground mein wapas aaye to fresh update-check karo, aur

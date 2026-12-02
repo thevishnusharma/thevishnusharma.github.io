@@ -14,7 +14,7 @@ function boot(config, capacitor, withEnterprise) {
     auth() { return { onAuthStateChanged() { return function () {}; }, signInAnonymously() { return Promise.resolve(); } }; }
   };
   if (withEnterprise) firebase.appCheck.ReCaptchaEnterpriseProvider = class ReCaptchaEnterpriseProvider { constructor(key) { this.key = key; } };
-  const window = { SNAP_CONFIG: { appCheck: config }, Capacitor: capacitor, addEventListener() {} };
+  const window = { VS_CONFIG: { appCheck: config }, Capacitor: capacitor, addEventListener() {} };
   const context = { window, firebase, console: { warn() {} }, Promise, String, Object };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', '..', 'firebase-config.js'), 'utf8'), context);
   return { window, calls };

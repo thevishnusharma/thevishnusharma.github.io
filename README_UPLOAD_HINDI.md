@@ -14,8 +14,8 @@
 सावधानी: अगर आपने `app-config.js`, `firebase-config.js` या `server-auth.js` में हाल में कुछ बदला है, तो पूरी फ़ाइल बदलने की जगह नीचे वाली छोटी पंक्तियाँ ही हाथ से जोड़ें।
 - `app-config.js` में `serverAuth: true,` से ठीक पहले जोड़ें: `anonymousAuth: true,`
 - `firebase-config.js` में `signInStarted = true;` के ठीक बाद जोड़ें:
-  `if (window.SNAP_CONFIG && window.SNAP_CONFIG.anonymousAuth === false) { unsubscribe(); resolve(null); return; }`
-- `server-auth.js` की `afterLogout` में `a.signInAnonymously()` की जगह: `(window.SNAP_CONFIG && window.SNAP_CONFIG.anonymousAuth === false) ? null : a.signInAnonymously()`
+  `if (window.VS_CONFIG && window.VS_CONFIG.anonymousAuth === false) { unsubscribe(); resolve(null); return; }`
+- `server-auth.js` की `afterLogout` में `a.signInAnonymously()` की जगह: `(window.VS_CONFIG && window.VS_CONFIG.anonymousAuth === false) ? null : a.signInAnonymously()`
 
 ## चरण 1: अपलोड और जाँच (इससे ऐप का व्यवहार नहीं बदलता)
 1. GitHub पर "Add file" -> "Upload files" से फ़ाइलें डालें। `tests/` वाली फ़ाइल उसी फ़ोल्डर के अंदर।

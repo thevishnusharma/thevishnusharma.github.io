@@ -60,16 +60,16 @@
       return chain;
     };
 
-    // v120: SAVYA_CLASS_OPTIONS pehle sirf owner-panel.js (ab lazy) mein
+    // v120: VISHNU_CLASS_OPTIONS pehle sirf owner-panel.js (ab lazy) mein
     // define thi. script.js/exam-manager.js/id-card.js sab
-    // "window.SAVYA_CLASS_OPTIONS || <fallback>" pattern se ise turant
+    // "window.VISHNU_CLASS_OPTIONS || <fallback>" pattern se ise turant
     // (page-load par hi) use karte hain — agar yahan eager define na
     // karein to owner-panel.js load hone tak sabko chhota, adhoora
     // fallback list milta rahega. Yeh asli list ki hi copy hai; jab
     // owner-panel.js baad mein load hoti hai to wahi values dobara
     // (harmless) assign kar deti hai.
-    if (!window.SAVYA_CLASS_OPTIONS) {
-      window.SAVYA_CLASS_OPTIONS = [
+    if (!window.VISHNU_CLASS_OPTIONS) {
+      window.VISHNU_CLASS_OPTIONS = [
         { id: "class_9", label: "Class 9" },
         { id: "class_10", label: "Class 10" },
         { id: "class_11", label: "Class 11" },
@@ -80,7 +80,7 @@
     // v179: Owner Panel entry hata diya (alag Owner APK). Exam Manager ke liye safe wrapper neeche rehta hai.
     window.__examgrOpenRegSafe = function () {
       window.__ensureLib("examManager").then(function () {
-        if (window.SnapReg) window.SnapReg.open();
+        if (window.VSReg) window.VSReg.open();
       });
     };
     window.__examgrOpenAddSafe = function () {

@@ -4,7 +4,7 @@
 1. Student Batch page: har open par batch ke SAARE published items + saare available batches + har batch ka request doc + payment doc.
 2. Tests ka live listener: 30 min se purana ho to har open par saare tests dobara gine jaate the.
 3. Bell: har baar 30 notification docs.
-4. Worker: har push par 2 Firestore reads, aur SnapLive ke har segment (3 sec) / file call par admins doc ka 1 read. Read quota khatam => push + live bhi band.
+4. Worker: har push par 2 Firestore reads, aur VSLive ke har segment (3 sec) / file call par admins doc ka 1 read. Read quota khatam => push + live bhi band.
 5. Admin ka loadAll: har action ke baad SAARE batches ke SAARE items dobara.
 
 ## Ab kya hota hai
@@ -16,7 +16,7 @@
   - Admin loadAll: sirf badle huye batch ke items dobara.
 - Worker: admins doc 10 min cache (24 ghante tak stale-ok); push ab payload ke saath => notification doc padhna nahi. Reminder cron bhi bell ko ver se batata hai.
 - Student batch page par naya 🔄 (force refresh). Safety: cache max 4 ghante (admin 30 min); ver doc na mile/offline => cache; fail => purana tareeka.
-- Kill-switch: `SNAP_CONFIG.readDiet = false`.
+- Kill-switch: `VS_CONFIG.readDiet = false`.
 
 ## Deploy order (zaroori)
 1. **firestore.rules publish PEHLE** (`ver/{doc}` ka rule jud gaya).

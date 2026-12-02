@@ -27,7 +27,7 @@ async function run(){
   const idbStore=new Map(); const srv=mkServer();
   for(let i=1;i<=2500;i++) srv.set('q'+i,{t:'old'+i});
   function boot(){
-    const W={ SNAP_CONFIG:{ownBackend:{enabled:true,url:'http://x',collections:['questionBank']}}, indexedDB:mkIDB(idbStore),
+    const W={ VS_CONFIG:{ownBackend:{enabled:true,url:'http://x',collections:['questionBank']}}, indexedDB:mkIDB(idbStore),
       firebase:{firestore:{Timestamp:class{},FieldValue:class{}}}, vishnuFirebase:{authReady:Promise.resolve(),auth:{currentUser:{getIdToken:()=>Promise.resolve('tok')}}},
       addEventListener(){}, document:{addEventListener(){}}, crypto:require('crypto').webcrypto };
     global.fetch=(u)=>srv.fetch(u); global.window=W; 
@@ -36,7 +36,7 @@ async function run(){
     // socket stub: never loads
     W.io=undefined; return W; }
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
-  const mkdb=(W)=>{ const db={collection(){throw new Error('real')}}; return W.SnapOwnBackend.wrap(db); };
+  const mkdb=(W)=>{ const db={collection(){throw new Error('real')}}; return W.VSOwnBackend.wrap(db); };
 
   // ---- run 1: cold start (no cache) -> full load
   let W=boot(); let snaps=[]; let db=mkdb(W);
@@ -77,12 +77,12 @@ async function run(){
   if(!srv.dropped) throw new Error('D: test setup (doc drop) nahi hua');
   if(last.size!==srv.docs.size) throw new Error('D: expected '+srv.docs.size+' got '+last.size);
   console.log('PASS D: chhoota hua doc count check se pakda gaya ('+last.size+' = server)');
-  // E) listener chalu hai; server par naya doc aaya; SnapOwnBackend.refresh() se chupke se aa jaye
+  // E) listener chalu hai; server par naya doc aaya; VSOwnBackend.refresh() se chupke se aa jaye
   W=boot(); W.document=global.document; db=mkdb(W); snaps=[];
   const un2=db.collection('questionBank').onSnapshot(s=>snaps.push({size:s.size,ids:s.docs.map(d=>d.id)}));
   await wait(300);
-  srv.set('late1',{t:'late'}); W.SnapOwnBackend.refresh('questionBank',true); await wait(300);
+  srv.set('late1',{t:'late'}); W.VSOwnBackend.refresh('questionBank',true); await wait(300);
   const l2=snaps[snaps.length-1]; if(!l2.ids.includes('late1')) throw new Error('E: refresh se naya doc nahi aaya');
-  console.log('PASS E: SnapOwnBackend.refresh() se naya doc silently aaya'); un2();
+  console.log('PASS E: VSOwnBackend.refresh() se naya doc silently aaya'); un2();
 }
 run().then(()=>process.exit(0)).catch(e=>{console.error('FAIL',e.message);process.exit(1)});

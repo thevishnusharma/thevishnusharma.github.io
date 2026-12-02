@@ -152,7 +152,7 @@
   function headerHtml() {
     var header = document.querySelector("#paper .paper-header");
     var instr = document.getElementById("paper-instr");
-    var wrap = '<div class="bp-header-wrap">' + (window.SnapBrand && window.SnapBrand.printBar ? window.SnapBrand.printBar() : "");
+    var wrap = '<div class="bp-header-wrap">' + (window.VSBrand && window.VSBrand.printBar ? window.VSBrand.printBar() : "");
     if (header) wrap += header.outerHTML;
     if (instr) wrap += instr.outerHTML;
     wrap += "</div>";

@@ -1,10 +1,10 @@
 /* own-backend.js — HYBRID MODE adapter (The Vishnu Sharma)
  *
  * Kya karta hai: firebase.firestore() ke upar ek patla parda (Proxy) lagata hai. Sirf wahi collections jo
- * SNAP_CONFIG.ownBackend.collections me likhi hain apne free backend par jati hain; pending sab Firebase par
+ * VS_CONFIG.ownBackend.collections me likhi hain apne free backend par jati hain; pending sab Firebase par
  * jaisa ka taisa. Login Firebase Auth hi rehta hai (uska ID token backend ko bheja jata hai).
  *
- * KILL SWITCH: SNAP_CONFIG.ownBackend.enabled = false  (ya collections: [])  -> sab wapas pure Firebase par.
+ * KILL SWITCH: VS_CONFIG.ownBackend.enabled = false  (ya collections: [])  -> sab wapas pure Firebase par.
  *
  * Supported (routed collections par): collection().doc(id).get/set/update/delete, collection().get(),
  * where(==,!=,<,<=,>,>=) / orderBy / limit, onSnapshot (live), add(), db.batch() (set/update/delete),
@@ -18,12 +18,12 @@
  */
 (function (W) {
   'use strict';
-  if (W.SnapOwnBackend) return;
+  if (W.VSOwnBackend) return;
 
   var VERSION = '1.0.0';
   var SOCKET_SRC = 'https://cdn.jsdelivr.net/npm/socket.io-client@4.7.5/dist/socket.io.min.js';
 
-  function cfg() { return (W.SNAP_CONFIG && W.SNAP_CONFIG.ownBackend) || {}; }
+  function cfg() { return (W.VS_CONFIG && W.VS_CONFIG.ownBackend) || {}; }
   function baseUrl() { return String(cfg().url || '').replace(/\/+$/, ''); }
   function routed(name) {
     var c = cfg();
@@ -32,7 +32,7 @@
   function fb() { return W.firebase; }
   function FS() { return fb() && fb().firestore; }
   function err(code, message) { var e = new Error(message || code); e.code = code; return e; }
-  function unsupported(what) { return err('unimplemented', 'Own backend: ' + what + ' is collection par supported nahi hai. Is collection ko SNAP_CONFIG.ownBackend.collections se hata do.'); }
+  function unsupported(what) { return err('unimplemented', 'Own backend: ' + what + ' is collection par supported nahi hai. Is collection ko VS_CONFIG.ownBackend.collections se hata do.'); }
 
   // ------------------------------------------------------------ token + http
   function getToken() {
@@ -48,14 +48,14 @@
       var timer = ctl ? setTimeout(function () { ctl.abort(); }, cfg().timeoutMs || 60000) : null;
       var headers = {};
       if (token) headers.Authorization = 'Bearer ' + token;
-      try { var _b = W.SNAP_CONFIG && W.SNAP_CONFIG.build; if (_b) headers['X-App-Build'] = String(_b); } catch (_e) {}
+      try { var _b = W.VS_CONFIG && W.VS_CONFIG.build; if (_b) headers['X-App-Build'] = String(_b); } catch (_e) {}
       if (body) headers['Content-Type'] = 'application/json';
       return fetch(baseUrl() + path, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined, signal: ctl ? ctl.signal : undefined })
         .then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (j) {
             if (!res.ok) {
               var code = res.status === 401 ? 'unauthenticated' : res.status === 403 ? 'permission-denied' : res.status === 404 ? 'not-found' : res.status === 429 ? 'resource-exhausted' : 'unavailable';
-              if (res.status === 426) { try { W.dispatchEvent(new CustomEvent('snap-update-required')); } catch (_e) {} }
+              if (res.status === 426) { try { W.dispatchEvent(new CustomEvent('vs-update-required')); } catch (_e) {} }
               var e = err(code, (j && j.error) || ('HTTP ' + res.status)); e.status = res.status; throw e;
             }
             return j;
@@ -164,8 +164,8 @@
   // ------------------------------------------------------------ persistent cache (IndexedDB) — v250
   // Bada collection (questionBank) device par save rehta hai. App dobara khulne par poora download nahi hota:
   // saved list turant dikhti hai, phir chupke se sirf badle hue docs (since=) aate hain + count se delete check.
-  // Kill-switch: SNAP_CONFIG.ownBackend.persistCache = []  (khali) -> purana tareeka (har baar poora load).
-  var CACHE_DB = 'snap_own_cache_v1', CACHE_ST = 'kv';
+  // Kill-switch: VS_CONFIG.ownBackend.persistCache = []  (khali) -> purana tareeka (har baar poora load).
+  var CACHE_DB = 'vs_own_cache_v1', CACHE_ST = 'kv';
   function persistOn(name) {
     var l = cfg().persistCache; if (!Array.isArray(l)) l = ['questionBank'];
     return l.indexOf(name) !== -1 && typeof W.indexedDB !== 'undefined' && !!W.indexedDB;
@@ -449,7 +449,7 @@
   // ------------------------------------------------------------ public wrapper
   function wrap(db) {
     if (!db || db.__ownWrapped) return db;
-    if (!W.SnapOwnBackend.status().enabled) return db; // kill-switch: bilkul kuch nahi badalta, app 100% pehle jaisa
+    if (!W.VSOwnBackend.status().enabled) return db; // kill-switch: bilkul kuch nahi badalta, app 100% pehle jaisa
     return new Proxy(db, {
       get: function (t, p) {
         if (p === '__ownWrapped') return true;
@@ -465,12 +465,12 @@
     });
   }
 
-  W.SnapOwnBackend = {
+  W.VSOwnBackend = {
     version: VERSION, wrap: wrap, routed: routed,
-    // v251: dusre code (jaise admin tab badalna) se silent delta refresh maango: SnapOwnBackend.refresh('questionBank')
+    // v251: dusre code (jaise admin tab badalna) se silent delta refresh maango: VSOwnBackend.refresh('questionBank')
     refresh: function (name, force) { return refreshCollection(name, force); },
     status: function () { return { enabled: cfg().enabled !== false && !!baseUrl() && (cfg().collections || []).length > 0, url: baseUrl(), collections: cfg().collections || [], socket: socketState }; },
-    // Console me chalao:  await SnapOwnBackend.whoami()   -> backend ko tumhara Firebase login kaisa dikh raha hai
+    // Console me chalao:  await VSOwnBackend.whoami()   -> backend ko tumhara Firebase login kaisa dikh raha hai
     whoami: function () { return http('GET', '/api/auth/whoami'); }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

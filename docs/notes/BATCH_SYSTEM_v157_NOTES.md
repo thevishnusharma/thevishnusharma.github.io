@@ -28,7 +28,7 @@ Study Material, PPT, Tests link, Announcements), in-app viewer.
   "Enroll Request bhejein". Admin: Batch Management -> Students me "Enrollment Requests" -> Approve/Reject. (Batch form me
   Enrollment = request / band.)
 - Live class: 2 mode — "Meri app ke andar (Jitsi)" ya "Doosri app ka link (Zoom/Meet/YouTube)". External me Go Live par link daalte hain.
-  Note: public meet.jit.si ka embed time-limited ho sakta hai; apna Jitsi/JaaS domain SNAP_CONFIG.liveDomain me daal sakte hain.
+  Note: public meet.jit.si ka embed time-limited ho sakta hai; apna Jitsi/JaaS domain VS_CONFIG.liveDomain me daal sakte hain.
 - Notes/PPT/Recording: direct file upload + link dono. Storage ON ho to 50MB; warna auto-fallback Firestore me max 4MB.
 - Naya rules: firestore.rules (requests, files) + storage.rules (Storage ON karne par).
 

@@ -26,7 +26,7 @@ Student: Attendance tab → Live card → GPS check → QR scan → Present / La
 - Confirmed attendance badalne par kaaran zaroori + Audit Log.
 - School GPS coordinates students ko kabhi nahi milte; student ki raw location store nahi hoti (sirf doori/accuracy).
 - Settings sirf Worker se save hoti hain (validation + audit).
-- Band karne ke liye: `SNAP_CONFIG.attendance = false`.
+- Band karne ke liye: `VS_CONFIG.attendance = false`.
 
 ## Defaults jo maine liye
 Firebase + Cloudflare Worker (Supabase nahi) · Admin = Teacher · Batch = Class+Section · School GPS Settings me.

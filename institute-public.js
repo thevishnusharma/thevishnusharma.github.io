@@ -1,12 +1,12 @@
-/* v408 — SnapInstitutes: institute ka PUBLIC data (registration dropdown, login picker, branding) bina login / bina anonymous-auth.
+/* v408 — VSInstitutes: institute ka PUBLIC data (registration dropdown, login picker, branding) bina login / bina anonymous-auth.
    Source: Worker  GET /public/institutes  aur  GET /public/institute?id=  (edge-cache 60 sec).
    Prefetch: app khulte hi list + (locked / pichhla) institute ka branding peeche se aa jata hai; localStorage me rehta hai,
    isliye Registration kholte hi list turant dikhti hai (stale-while-revalidate). Worker na mile to hi (aur sirf login hone par) Firestore fallback. */
 (function () {
   "use strict";
-  var LIST_KEY = "snap_pub_inst_list_v1", ONE_PFX = "snap_pub_inst_one_v1:", FRESH = 5 * 60 * 1000, STALE_OK = 7 * 24 * 3600 * 1000;
+  var LIST_KEY = "vs_pub_inst_list_v1", ONE_PFX = "vs_pub_inst_one_v1:", FRESH = 5 * 60 * 1000, STALE_OK = 7 * 24 * 3600 * 1000;
   var inflightList = null, inflightOne = {}, mem = null;
-  function cfg() { return window.SNAP_CONFIG || {}; }
+  function cfg() { return window.VS_CONFIG || {}; }
   function base() { return String(cfg().workerUrl || "").replace(/\/+$/, ""); }
   function jget(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -61,8 +61,8 @@
     return inflightOne[id];
   }
   function lockedId() {
-    try { var k = window.SnapKey && SnapKey.preset && SnapKey.preset(); if (k) return k; } catch (e) {}
-    try { return window.SNAP_LOCK_INSTITUTE || localStorage.getItem("snap_last_inst") || ""; } catch (e) { return ""; }
+    try { var k = window.VSKey && VSKey.preset && VSKey.preset(); if (k) return k; } catch (e) {}
+    try { return window.VS_LOCK_INSTITUTE || localStorage.getItem("vs_last_inst") || ""; } catch (e) { return ""; }
   }
   var started = false;
   function prefetch() {
@@ -70,7 +70,7 @@
     var go = function () { list().catch(function () {}); var id = lockedId(); if (id) get(id).catch(function () {}); };
     if (typeof requestIdleCallback === "function") requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 300);
   }
-  window.SnapInstitutes = { list: list, listSWR: listSWR, cachedList: function () { var c = cachedList(); return c ? c.list : null; }, get: get, prefetch: prefetch };
+  window.VSInstitutes = { list: list, listSWR: listSWR, cachedList: function () { var c = cachedList(); return c ? c.list : null; }, get: get, prefetch: prefetch };
   /* app khulte hi + net wapas aate hi + Registration/Login tab dabate hi */
   prefetch();
   window.addEventListener("online", function () { list(true).catch(function () {}); });

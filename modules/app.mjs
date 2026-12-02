@@ -5,5 +5,5 @@ export { auth, tests, results, bank, omr, admin, student, utils } from './legacy
 export { loadSubject, loadAll, getIndex } from './bank-chunks.mjs';
 
 export const modules = createLegacyModules(bankChunks);
-window.SnapModules = modules;
-window.SnapModulesReady = Promise.resolve(modules);
+window.VSModules = modules;
+window.VSModulesReady = Promise.resolve(modules);

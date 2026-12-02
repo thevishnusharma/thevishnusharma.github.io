@@ -185,7 +185,7 @@ html .test-analysis-overlay:not(.hidden){z-index:1000}
 
 /* v273: (1) neeche ki jagah: floating nav + gesture bar ke upar poora content/footer dikhe (admin, student) */
 #student-form,#admin-panel{padding-bottom:calc(var(--snh) + 28px + env(safe-area-inset-bottom,0px))!important}
-#snap-powered-by{margin-bottom:calc(var(--snh) + env(safe-area-inset-bottom,0px) + 8px)}
+#vs-powered-by{margin-bottom:calc(var(--snh) + env(safe-area-inset-bottom,0px) + 8px)}
 #ssp-page,#asp-page{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 /* (2) smooth: hamesha screen par rehne wale nav bar par live blur band (har scroll frame par GPU kaam karta tha) —
    uski jagah thoda zyada safed glass fill; look lagbhag same, scroll/tap zyada smooth. Blur sirf popup/sheet par rehta hai. */

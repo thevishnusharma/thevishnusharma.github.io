@@ -3,7 +3,7 @@
    Logout par unsubscribe. App khula ho tab bhi upar banner dikhta hai. */
 (function () {
   "use strict";
-  var SUB = "snap_owner_topic_v1", TOPIC = "owner_alerts";
+  var SUB = "vs_owner_topic_v1", TOPIC = "owner_alerts";
   function getCap() {
     var w = []; try { if (window.top) w.push(window.top); } catch (e) {}
     w.push(window);
@@ -17,7 +17,7 @@
   function isOwnerEmail(e) {
     e = String(e || "").toLowerCase(); if (!e) return false;
     var list = []; try { if (typeof OWNER_TRUE_EMAIL === "string") list.push(OWNER_TRUE_EMAIL.toLowerCase()); } catch (x) {}
-    try { var o = window.SNAP_CONFIG && window.SNAP_CONFIG.ownerAlertEmail; if (o) list.push(String(o).toLowerCase()); } catch (x) {}
+    try { var o = window.VS_CONFIG && window.VS_CONFIG.ownerAlertEmail; if (o) list.push(String(o).toLowerCase()); } catch (x) {}
     return list.indexOf(e) >= 0;
   }
   var busy = false, lastErr = "";
@@ -34,7 +34,7 @@
     } catch (e) { var m = String((e && (e.message || e.errorMessage)) || e); if (lastErr !== m) { lastErr = m; toast("❌ Push setup error: " + m.slice(0, 120)); } }
     finally { busy = false; }
   }
-  setTimeout(function () { native("createChannel", { id: "snap_updates", name: "Owner alerts", description: "Error alerts aur renewal reminder", importance: 4, visibility: 1, vibration: true, lights: true }).catch(function () {}); }, 1500);
+  setTimeout(function () { native("createChannel", { id: "vs_updates", name: "Owner alerts", description: "Error alerts aur renewal reminder", importance: 4, visibility: 1, vibration: true, lights: true }).catch(function () {}); }, 1500);
   var seen = {};
   function banner(t, b) {
     try {

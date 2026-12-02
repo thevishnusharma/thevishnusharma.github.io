@@ -1,6 +1,6 @@
 /* v220 Phase 3B: demo data — sab isDemo, fixed IDs, 400 se kam writes/commit, URL/secret nahi, asli shape */
 const assert = require('assert'), path = require('path');
-global.window = { SNAP_CONFIG: {} };
+global.window = { VS_CONFIG: {} };
 require(path.join('..', '..', 'owner-demo.js'));
 const T = window.__ownerDemoTest, s = T.build('TS', 1700000000000);
 const all = s.A.concat(s.B);

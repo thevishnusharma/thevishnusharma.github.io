@@ -1,12 +1,12 @@
-/* SnapTest Pro — Smart Attendance v2 — STUDENT side
+/* The Vishnu Sharma — Smart Attendance v2 — STUDENT side
    Student "Attendance" tab = Live session card (agar teacher ne QR session shuru kiya) + purani history (monthly/weekly/daily).
    Flow: GPS check -> QR scan (camera) -> Worker /attendance/verify -> Present / Late / Pending.
    Student kabhi school ki GPS location nahi dekhta; sab verification server par hota hai. */
 (function () {
   "use strict";
-  var SB = window.SnapBatch;
+  var SB = window.VSBatch;
   if (!SB || !SB.ext || !SB.ext.studentTabs || !SB.ext.studentTabs.attendance) return;
-  if ((window.SNAP_CONFIG || {}).attendance === false) return;
+  if ((window.VS_CONFIG || {}).attendance === false) return;
   var EXT = SB.ext, OLD = EXT.studentTabs.attendance, W = { unsub: null, unsubR: null, flow: null, cfg: {} };
   var REASON = { gps_missing: "Location nahi mili", gps_denied: "Location permission nahi di", gps_accuracy: "GPS accuracy kam thi", gps_stale: "Location purani thi", outside: "School area se bahar", geo_not_configured: "School location set nahi", camera: "Camera nahi chala", qr_failed: "QR scan nahi hua", other: "Technical problem" };
   var ERR = { qr_invalid: "Ye QR sahi nahi hai. Teacher ke screen ka QR scan karein.", qr_expired: "QR expire ho gaya. Naya QR scan karein.", not_member: "Aap is batch ke student nahi hain.", session_closed: "Ye session ab band ho chuka hai.", time_window: "Abhi attendance ka time nahi hai.", no_class: "Abhi kisi class ka attendance time nahi hai.", auto_off: "Gate QR attendance abhi chalu nahi hai.", outside: "Aap school area ke bahar hain.", rate_limited: "Bahut zyada koshish. Thodi der baad try karein." };
@@ -20,7 +20,7 @@
     var a = AUTH(), u = a && a.currentUser;
     if (!u) return Promise.reject(Object.assign(new Error("Login nahi hai"), { status: 401 }));
     return u.getIdToken().then(function (t) {
-      var w = String((window.SNAP_CONFIG || {}).workerUrl || "").replace(/\/+$/, ""); if (!w) throw new Error("Server set nahi hai");
+      var w = String((window.VS_CONFIG || {}).workerUrl || "").replace(/\/+$/, ""); if (!w) throw new Error("Server set nahi hai");
       return fetch(w + "/attendance/" + op, { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify(body || {}), cache: "no-store" });
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.ok === false) { var er = new Error(j.error || "Request fail"); er.data = j; er.status = r.status; throw er; } return j; }); });
   }
@@ -149,7 +149,7 @@
   /* =====================================================================
      v401 — GATE QR + AUTO ATTENDANCE (student side)
      ===================================================================== */
-  function mineIds() { try { var l = window.SnapV169 && window.SnapV169.mineList ? window.SnapV169.mineList() : []; return Array.isArray(l) ? l.filter(Boolean) : []; } catch (x) { return []; } }
+  function mineIds() { try { var l = window.VSV169 && window.VSV169.mineList ? window.VSV169.mineList() : []; return Array.isArray(l) ? l.filter(Boolean) : []; } catch (x) { return []; } }
   var GC = { auto: null, at: 0 };
   function gateCard(host) {
     if (!host) return;
@@ -240,5 +240,5 @@
     })();
   })();
 
-  window.SnapAttV2Student = { start: startFlow, startGate: function () { whenReady(startGate); }, watchLive: watchLive };
+  window.VSAttV2Student = { start: startFlow, startGate: function () { whenReady(startGate); }, watchLive: watchLive };
 })();

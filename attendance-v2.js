@@ -1,4 +1,4 @@
-/* SnapTest Pro — Smart Attendance v2 (GPS + Dynamic QR + Manual)  — ADMIN side
+/* The Vishnu Sharma — Smart Attendance v2 (GPS + Dynamic QR + Manual)  — ADMIN side
    attendance-system.js ke BAAD load hota hai aur uske views ko upgrade karta hai (purani file/data nahi tootta).
    Admin views : att_dash (Overview) | att_live (Start Session / Live QR) | att_manual | att_pend (Pending Review)
                  att_sched, att_abs (purane, jaise the) | att_stu (Student Profile) | att_rep (Reports) | att_cfg (Settings)
@@ -6,12 +6,12 @@
    Server      : Cloudflare Worker  {workerUrl}/attendance/*  (QR token, verify, manual, review, end, finalize, settings)
    Data        : institutes/{i}/batches/{b}/attendanceSessions/{sid}   attendanceRecords/{sid}_{mobile}   attendanceLive/{sid}
                  institutes/{i}/attendanceAudit/*   attendanceNotifications/*   batchSettings/attendance
-   Kill-switch : SNAP_CONFIG.attendance = false */
+   Kill-switch : VS_CONFIG.attendance = false */
 (function () {
   "use strict";
-  var SB = window.SnapBatch, OLD = window.SnapAttendance;
+  var SB = window.VSBatch, OLD = window.VSAttendance;
   if (!SB || !SB.ext || !OLD || !OLD.x) { console.warn("[attendance-v2] attendance-system.js pehle load hona chahiye"); return; }
-  if ((window.SNAP_CONFIG || {}).attendance === false) return;
+  if ((window.VS_CONFIG || {}).attendance === false) return;
   var EXT = SB.ext, H = OLD.x, V = { pre: null, live: null, man: null, stu: null, cfg: null, cfgAt: 0, sc: {} };
   var DEFC = { geoEnabled: true, lat: 0, lng: 0, radiusM: 150, maxAccM: 50, locPolicy: "pending", retry: true, qrEnabled: true, qrRotateSec: 30, qrValiditySec: 30, qrGraceSec: 10, startTime: "00:00", endTime: "23:59", lateMin: 10, autoMin: 15, autoMode: false, preMin: 10, postMin: 10, welcome: true, welcomeText: "", manualEnabled: true, teacherCorrection: true, pendingPolicy: "review", notify: { enabled: true, present: false, absent: true, late: false } };
 
@@ -53,7 +53,7 @@
     var a = AUTH(), u = a && a.currentUser;
     if (!u) return Promise.reject(new Error("Login nahi hai"));
     return u.getIdToken().then(function (t) {
-      var w = String((window.SNAP_CONFIG || {}).workerUrl || "").replace(/\/+$/, ""); if (!w) throw new Error("Worker URL set nahi hai (SNAP_CONFIG.workerUrl)");
+      var w = String((window.VS_CONFIG || {}).workerUrl || "").replace(/\/+$/, ""); if (!w) throw new Error("Worker URL set nahi hai (VS_CONFIG.workerUrl)");
       return fetch(w + "/attendance/" + op, { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify(body || {}), cache: "no-store" });
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.ok === false) { var er = new Error(j.error || "Request fail " + r.status); er.data = j; er.status = r.status; throw er; } return j; }); });
   }
@@ -215,9 +215,9 @@
   /* v2 FIX: session shuru hote hi batch ke students ko push (pehle sirf Final Submit par push jata tha) */
   function startPush(b, s) {
     try {
-      if ((window.SNAP_CONFIG || {}).attendanceStartPush === false) return;
-      var V9 = window.SnapV169; if (!V9 || !V9.notifyBatch) return;
-      var k = "snap_attstart_push_" + (s.sid || b), last = +localStorage.getItem(k) || 0; if (Date.now() - last < 10 * 60000) return;   /* dobara dabane par double push nahi */
+      if ((window.VS_CONFIG || {}).attendanceStartPush === false) return;
+      var V9 = window.VSV169; if (!V9 || !V9.notifyBatch) return;
+      var k = "vs_attstart_push_" + (s.sid || b), last = +localStorage.getItem(k) || 0; if (Date.now() - last < 10 * 60000) return;   /* dobara dabane par double push nahi */
       localStorage.setItem(k, String(Date.now()));
       V9.notifyBatch(b, "attendance", "📍 Attendance shuru ho gayi", (s.subject || s.title || "Class") + " — app kholkar abhi attendance lagayein");
     } catch (x) { console.warn("[av2] startPush", x); }
@@ -239,7 +239,7 @@
       '<div class="av2-warn" id="av2-warn">⚠️ QR refresh nahi ho paya — internet check karein. Purana QR grace tak chalega.</div>' +
       '<div class="av2-acts left"><button class="av2-b light" id="av2-fs">⛶ Projector / Fullscreen</button><button class="av2-b light" data-go="att_pend">⏳ Pending</button><button class="av2-b red" id="av2-end">■ End Session</button></div></div></div>';
     var ro = L.ro, nm = {}; ro.forEach(function (r) { nm[r.mobile] = r.name; });
-    function paintQR() { var q = $("#av2-qr"); if (q && L.token && window.SnapQR) q.innerHTML = SnapQR.svg(L.token, { ecc: "M", size: 340, margin: 2 }); }
+    function paintQR() { var q = $("#av2-qr"); if (q && L.token && window.VSQR) q.innerHTML = VSQR.svg(L.token, { ecc: "M", size: 340, margin: 2 }); }
     function counts() {
       var n = { present: 0, late: 0, pending: 0 }; Object.keys(L.recs).forEach(function (k) { var s = L.recs[k].status; if (n[s] !== undefined) n[s]++; });
       var mk = n.present + n.late + n.pending, t = ro.length; if ($("#lP")) { $("#lP").textContent = n.present; $("#lW").textContent = n.pending; $("#lL").textContent = n.late; $("#lE").textContent = Math.max(0, t - mk); $("#lPct").textContent = (t ? Math.round(100 * (n.present + n.late) / t) : 0) + "%"; }
@@ -583,7 +583,7 @@
     api("gate", {}).then(function (r) { showGate(c, r, unsaved); }).catch(function (x) { toast(c, "❌ " + (x.message || x)); });
   }
   function showGate(c, r, unsaved) {
-    var svg = window.SnapQR ? SnapQR.svg(r.token, { ecc: "M", size: 300, margin: 2 }) : "";
+    var svg = window.VSQR ? VSQR.svg(r.token, { ecc: "M", size: 300, margin: 2 }) : "";
     var warn = (!r.autoMode ? '<div class="av2-note warn">⚠️ Auto Attendance abhi <b>OFF</b> hai' + (unsaved ? " (ya Save nahi hui)" : "") + ". Upar toggle ON karke <b>Save Settings</b> dabayein, tab hi ye QR kaam karega.</div>" : "") +
       (!r.geoOk || !r.geoEnabled ? '<div class="av2-note warn">⚠️ School ki location / GPS check band hai. Gate QR ek chhapi hui tasveer hai — bina GPS check ke koi bhi isse door se attendance laga sakta hai. Location set karke GPS check ON rakhein.</div>' : "");
     dlg('<h3>🚪 Gate QR — ' + e(r.instName || "Institute") + "</h3>" + warn + '<div style="display:flex;justify-content:center;padding:6px 0"><div style="width:min(300px,100%)">' + svg + '</div></div>' +
@@ -593,7 +593,7 @@
       sh.querySelector("[data-rot]").onclick = function () { confirmD("Naya Gate QR banayein?", "Gate par lagaya purana QR turant kaam karna band kar dega. Naya QR print karke lagana hoga.", "Haan, naya banayein", function () { close(); api("gate", { rotate: true }).then(function (n) { toast(c, "✅ Naya Gate QR ban gaya"); showGate(c, n, unsaved); }).catch(function (x) { toast(c, "❌ " + (x.message || x)); }); }); };
       sh.querySelector("[data-pr]").onclick = function () {
         var d = document.getElementById("av2-print") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "av2-print" }));
-        var big = window.SnapQR ? SnapQR.svg(r.token, { ecc: "M", size: 460, margin: 2 }) : "";
+        var big = window.VSQR ? VSQR.svg(r.token, { ecc: "M", size: 460, margin: 2 }) : "";
         d.innerHTML = '<div style="text-align:center;font-family:Arial,sans-serif;padding:20px"><h1 style="font-size:34px;margin:0 0 6px">' + e(r.instName || "Institute") + '</h1><p style="font-size:22px;margin:0 0 18px"><b>Attendance ke liye ye QR scan karein</b></p><div style="width:460px;max-width:100%;margin:0 auto">' + big + '</div>' +
           '<ol style="text-align:left;display:inline-block;font-size:19px;line-height:1.7;margin-top:20px"><li>The Vishnu Sharma / apni app kholein</li><li>Campus me aate hi aayi notification par tap karein</li><li>Camera se is QR ko scan karein</li><li>"Attendance lag gayi" dikhne tak rukein</li></ol></div>';
         document.body.classList.add("av2-printing"); setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove("av2-printing"); d.innerHTML = ""; }, 400); }, 50);
@@ -645,5 +645,5 @@
   });
   if (av.att_take) av.att_take.hidden = true;   /* QR/Manual/Pending sirf batch ke andar */
   /* sidebar me sirf 4 host (purane views ke baad naye keys add hue, hidden wale sidebar me nahi aate) */
-  window.SnapAttV2 = { openClass: OLDOPEN, startFor: startFor, api: api, openStudent: function (c, b, mob) { V.pre = { stuB: b, stuM: mob }; go(c, "att_stu"); } };
+  window.VSAttV2 = { openClass: OLDOPEN, startFor: startFor, api: api, openStudent: function (c, b, mob) { V.pre = { stuB: b, stuM: mob }; go(c, "att_stu"); } };
 })();

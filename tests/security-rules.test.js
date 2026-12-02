@@ -17,7 +17,7 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
 (async () => {
   console.log("RULES-TEST VERSION v241 (firestore/storage ek baar per context)");
   env = await initializeTestEnvironment({
-    projectId: "demo-snaptest",
+    projectId: "demo-thevishnusharma",
     firestore: { rules: fs.readFileSync("firestore.rules", "utf8") },
     storage: { rules: fs.readFileSync("storage.rules", "utf8") },
   });
@@ -50,8 +50,8 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   });
   const adminA = env.authenticatedContext("ua", { email: "adminA@x.com" }).firestore();
   const adminB = env.authenticatedContext("ub", { email: "adminB@x.com" }).firestore();
-  const claimAdmin = env.authenticatedContext("uc", { email: "claims-admin@x.com", snapRole: "admin" }).firestore();
-  const claimOwner = env.authenticatedContext("uo", { email: "claims-owner@x.com", snapRole: "owner" }).firestore();
+  const claimAdmin = env.authenticatedContext("uc", { email: "claims-admin@x.com", vsRole: "admin" }).firestore();
+  const claimOwner = env.authenticatedContext("uo", { email: "claims-owner@x.com", vsRole: "owner" }).firestore();
   const stuA = env.authenticatedContext("uid9999").firestore();            // enrolled, A
   const stuNotEnrolled = env.authenticatedContext("uid7777").firestore();  // A student, batch ka member nahi
   const stuB = env.authenticatedContext("uid8888").firestore();            // doosre institute ka
@@ -280,7 +280,7 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   const noDoc = env.authenticatedContext("noadmindoc", { email: "nobody@x.com" });
   const disabledAdmin = env.authenticatedContext("udis", { email: "claims-admin@x.com" });      /* admins/claims-admin@x.com => active:false (upar set) */
   const legacyAdmin = env.authenticatedContext("uleg", { email: "old-legacy-admin@example.com" });  /* purana alag legacy admin (ab sirf ek owner email hai), doc nahi */
-  const ownerSt = env.authenticatedContext("uown", { email: "claims-owner@x.com", snapRole: "owner" });
+  const ownerSt = env.authenticatedContext("uown", { email: "claims-owner@x.com", vsRole: "owner" });
   const adminBs = env.authenticatedContext("ub", { email: "adminB@x.com" });
   await t("Storage: admin-doc ke bina email user NAHI likh sakta", () => assertFails(wr(noDoc, `batches/${A}/b1/n1.pdf`)));
   await t("Storage: disabled (active:false) admin NAHI likh sakta", () => assertFails(wr(disabledAdmin, `batches/${A}/b1/n2.pdf`)));

@@ -37,7 +37,7 @@ export const results = Object.freeze({
 
 export const bank = Object.freeze({
   get questions() { return Array.isArray(window.questionBank) ? window.questionBank : []; },
-  get chunks() { return window.SnapQuestionBankChunks || null; },
+  get chunks() { return window.VSQuestionBankChunks || null; },
   sync: (...args) => optional('syncBank', args),
   render: (...args) => optional('renderBank', args)
 });
@@ -57,12 +57,12 @@ export const admin = Object.freeze({
 export const student = Object.freeze({
   get session() { return optional('getStudentSession') || null; },
   openSection: (...args) => optional('goStudentSection', args),
-  get extras() { return window.SavyaExtras || null; }
+  get extras() { return window.VishnuExtras || null; }
 });
 
 export const utils = Object.freeze({
   get subjectResolver() { return window.SubjectResolver || null; },
-  get safeHtml() { return window.SnapSafeHtml || null; },
+  get safeHtml() { return window.VSSafeHtml || null; },
   get bankIdb() { return window.__bankIdb || null; }
 });
 

@@ -94,13 +94,13 @@ T('panel smoke (fake DOM): build + open + render bina error ke', () => {
     appendChild(c) { this.children.push(c); return c; } addEventListener() {} click() {} scrollIntoView() {} remove() {}
     get classList() { const s = this; return { add() {}, remove() {} }; } set className(v) { this._c = v; } get className() { return this._c || ''; } }
   const doc = { createElement: t => new El(t), createTextNode: t => ({ textContent: t }), getElementById: id => reg[id] || null, body: new El('body'), activeElement: null, querySelectorAll: () => [] };
-  const win = { document: doc, SNAP_CONFIG: {}, localStorage: { getItem() { return null; }, setItem() {} }, console, alert() {}, confirm() { return true; }, Promise, Date, JSON, Object, Math, Array, String, Number, Uint8Array, navigator: {}, setTimeout };
+  const win = { document: doc, VS_CONFIG: {}, localStorage: { getItem() { return null; }, setItem() {} }, console, alert() {}, confirm() { return true; }, Promise, Date, JSON, Object, Math, Array, String, Number, Uint8Array, navigator: {}, setTimeout };
   win.window = win; win.globalThis = win; win.document = doc; vm.createContext(win);
   vm.runInContext(R('exam-registration.js'), win);
-  assert.ok(win.SnapReg && typeof win.SnapReg.open === 'function');
-  win.SnapReg.open();
+  assert.ok(win.VSReg && typeof win.VSReg.open === 'function');
+  win.VSReg.open();
   ['reg-overlay', 'reg-list', 'reg-m-name', 'reg-m-mobile', 'reg-m-btn', 'reg-form-box', 'reg-paste', 'reg-publish-btn', 'reg-pdf-btn', 'reg-m-file'].forEach(id => assert.ok(reg[id], 'missing #' + id));
-  win.SNAP_CONFIG.registration = false; let msg = ''; win.alert = m => { msg = m; }; win.SnapReg.open(); assert.ok(/band/.test(msg));
+  win.VS_CONFIG.registration = false; let msg = ''; win.alert = m => { msg = m; }; win.VSReg.open(); assert.ok(/band/.test(msg));
 });
 T('groupsOf unique sorted', () => assert.deepStrictEqual(P.groupsOf(people(9)), ['Inst A', 'Inst B', 'Inst C']));
 T('exam se jodna: roll registration wale hi, set exam ke sets se roll se; scanIgnoreSet par set null', () => {
@@ -133,7 +133,7 @@ T('wiring: hub button, create form select, loader, sw, rules, flag, hooks', () =
   assert.ok(/"\/exam-registration\.js"/.test(R('sw.js')));
   const rl = R('firestore.rules'); assert.ok(/match \/examRegistrations\/\{regId\}/.test(rl) && /match \/roster\/\{rid\}/.test(rl));
   assert.ok(/registration:\s*true/.test(R('app-config.js')));
-  const em = R('exam-manager.js'); assert.ok(/SnapRoster\.fillRegSelect/.test(em) && /SnapRoster\.linkRegistration\(u,rg\)/.test(em));
+  const em = R('exam-manager.js'); assert.ok(/VSRoster\.fillRegSelect/.test(em) && /VSRoster\.linkRegistration\(u,rg\)/.test(em));
 });
 T('XSS: naya module innerHTML se dynamic data nahi likhta', () => {
   assert.ok(!/innerHTML|insertAdjacentHTML|document\.write/.test(R('exam-registration.js')));
@@ -159,12 +159,12 @@ console.log('registration v231 tests passed: ' + n);
     get: async () => ({ docs: [] }) });
   const batch = () => { const ops = []; return { set: (r, d) => ops.push(() => r.set(d)), delete: r => ops.push(() => r.delete()), commit: async () => { for (const o of ops) await o(); } }; };
   const doc = { createElement: t => new El(t), createTextNode: t => ({ textContent: t }), getElementById: id => reg[id] || null, body: new El('body'), activeElement: null, querySelectorAll: () => [] };
-  const win = { document: doc, SNAP_CONFIG: {}, localStorage: { getItem() { return null; }, setItem() {} }, console, alert(m) { throw new Error('alert: ' + m); }, confirm: () => true, Promise, Date, JSON, Object, Math, Array, String, Number, Uint8Array, navigator: {}, setTimeout,
-    getDB: () => ({ collection: colRef, batch }), firebase: { firestore: { FieldValue: { serverTimestamp: () => ({ __ts: 1 }) } } }, getCurrentAdminInstituteId: () => 'inst1', getCachedAdminInstituteName: () => 'Savya Coaching' };
+  const win = { document: doc, VS_CONFIG: {}, localStorage: { getItem() { return null; }, setItem() {} }, console, alert(m) { throw new Error('alert: ' + m); }, confirm: () => true, Promise, Date, JSON, Object, Math, Array, String, Number, Uint8Array, navigator: {}, setTimeout,
+    getDB: () => ({ collection: colRef, batch }), firebase: { firestore: { FieldValue: { serverTimestamp: () => ({ __ts: 1 }) } } }, getCurrentAdminInstituteId: () => 'inst1', getCachedAdminInstituteName: () => 'Vishnu Coaching' };
   win.window = win; win.globalThis = win; vm.createContext(win); vm.runInContext(R('exam-registration.js'), win);
   const tick = () => new Promise(r => setTimeout(r, 15)), sheet = () => reg['reg-overlay'];
   try {
-    win.SnapReg.open(); await tick();
+    win.VSReg.open(); await tick();
     reg['reg-new-name'].value = 'Demo Mock Test'; reg['reg-new-digits'].value = '2'; find(sheet(), '➕ Registration banayein').onclick(); await tick(); await tick();
     const rid = Object.keys(store).find(k => /^examRegistrations\/[^/]+$/.test(k)); assert.ok(rid, 'registration nahi bani');
     assert.strictEqual(store[rid].instituteId, 'inst1'); assert.strictEqual(store[rid].published, false);
@@ -178,7 +178,7 @@ console.log('registration v231 tests passed: ' + n);
     const r2 = store[rid + '/roster/main'].list; assert.ok(r2.every(e => /^0[1-3]$/.test(e.roll)) && new Set(r2.map(e => e.roll)).size === 3, JSON.stringify(r2));
     assert.strictEqual(store[rid].published, true);
     const cards = Object.keys(store).filter(k => k.startsWith('studentAdmitCards/' + rid.split('/')[1] + '_')); assert.strictEqual(cards.length, 3);
-    const c1 = store[cards[0]]; assert.ok(c1.roll && c1.name && c1.venue === 'Hall 2' && !('setLetter' in c1) && !('photo' in c1) && c1.instituteName === 'Savya Coaching');
+    const c1 = store[cards[0]]; assert.ok(c1.roll && c1.name && c1.venue === 'Hall 2' && !('setLetter' in c1) && !('photo' in c1) && c1.instituteName === 'Vishnu Coaching');
     // publish ke baad late student: turant roll + card
     reg['reg-m-name'].value = 'Late Student'; reg['reg-m-mobile'].value = '9000000004'; reg['reg-m-btn'].onclick(); await tick(); await tick(); await tick();
     const r3 = store[rid + '/roster/main'].list, late = r3.find(e => e.mobile === '9000000004'); assert.ok(late && /^\d\d$/.test(late.roll) && !['01', '02', '03'].includes(late.roll));

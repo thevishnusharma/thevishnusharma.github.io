@@ -11,7 +11,7 @@
 ## Kya badla
 - script.js: admin ko local login-flag se bhi pehchana jata hai -> cache turant dikhta hai + sync apne-aap shuru. Apne backend par banner ruk-ruk ke nahi rokta.
 - own-backend.js: (a) poora load bhi server-count se verify, chhoota to 2 baar dobara. (b) app/tab wapas dikhe ya net aaye to chupke se delta.
-  (c) `SnapOwnBackend.refresh('questionBank')` naya.
+  (c) `VSOwnBackend.refresh('questionBank')` naya.
 - Question Bank ya Paper Generator tab kholte hi dono jagah chupke se refresh (sasta delta, Firebase reads = 0).
 - Hataye gaye button ka zikr empty-state se hataya.
 - index.html / question-generator.html: cache-bust (own-backend v=4, generator ?v=20261030).

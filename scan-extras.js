@@ -1,7 +1,7 @@
-/* v282 — Scan Extras (SnapScanExtras)
+/* v282 — Scan Extras (VSScanExtras)
    1. Double scan warning   2. Roll auto-fix (roster se milte-julte roll)   3. Class result PDF
    4. Question-wise difficulty report   5. Scan awaaz (beep)   6. Offline scan chip
-   exam-manager.js ko chhua nahi gaya: ye file SnapRoster.onScan/clear ko wrap karti hai aur Reports screen mein 2 button jodti hai. */
+   exam-manager.js ko chhua nahi gaya: ye file VSRoster.onScan/clear ko wrap karti hai aur Reports screen mein 2 button jodti hai. */
 (function (root) {
   "use strict";
   var LETTERS = ["A", "B", "C", "D", "E"];
@@ -94,11 +94,11 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function el(id) { return D.getElementById(id); }
   function results(ex) { return ex && Array.isArray(ex.results) ? ex.results : []; }
-  function nameOf(id, roll) { try { return root.SnapRoster ? root.SnapRoster.nameOf(id, roll) : ""; } catch (e) { return ""; } }
+  function nameOf(id, roll) { try { return root.VSRoster ? root.VSRoster.nameOf(id, roll) : ""; } catch (e) { return ""; } }
 
   /* 5. awaaz */
   var audio = null, lastBeep = 0;
-  function soundOn() { try { return localStorage.getItem("snap_scan_sound") !== "0"; } catch (e) { return true; } }
+  function soundOn() { try { return localStorage.getItem("vs_scan_sound") !== "0"; } catch (e) { return true; } }
   function tone(freq, start, dur, type, vol) {
     var o = audio.createOscillator(), g = audio.createGain(); o.type = type || "sine"; o.frequency.value = freq;
     g.gain.setValueAtTime(0.0001, audio.currentTime + start); g.gain.exponentialRampToValueAtTime(vol || 0.25, audio.currentTime + start + 0.01);
@@ -117,33 +117,33 @@
   /* toolbar: sound toggle + offline chip */
   function ensureToolbar() {
     var bar = el("examgr-scan-toolbar"); if (!bar) return null;
-    if (!el("snapx-sound")) {
-      var b = D.createElement("button"); b.type = "button"; b.id = "snapx-sound"; b.className = "btn-secondary"; b.style.cssText = "padding:6px 10px;font-size:12px;";
+    if (!el("vsx-sound")) {
+      var b = D.createElement("button"); b.type = "button"; b.id = "vsx-sound"; b.className = "btn-secondary"; b.style.cssText = "padding:6px 10px;font-size:12px;";
       var paint = function () { b.textContent = soundOn() ? "🔊 Awaaz: ON" : "🔇 Awaaz: OFF"; }; paint();
-      b.addEventListener("click", function () { try { localStorage.setItem("snap_scan_sound", soundOn() ? "0" : "1"); } catch (e) {} paint(); beep("ok"); });
+      b.addEventListener("click", function () { try { localStorage.setItem("vs_scan_sound", soundOn() ? "0" : "1"); } catch (e) {} paint(); beep("ok"); });
       bar.appendChild(b);
     }
-    if (!el("snapx-off")) {
-      var c = D.createElement("div"); c.id = "snapx-off"; c.hidden = true; c.style.cssText = "flex-basis:100%;font-size:12px;font-weight:700;padding:5px 9px;border-radius:8px;"; bar.appendChild(c);
+    if (!el("vsx-off")) {
+      var c = D.createElement("div"); c.id = "vsx-off"; c.hidden = true; c.style.cssText = "flex-basis:100%;font-size:12px;font-weight:700;padding:5px 9px;border-radius:8px;"; bar.appendChild(c);
     }
     return bar;
   }
   var hadPending = false;
   function paintOffline() {
-    ensureToolbar(); var c = el("snapx-off"); if (!c) return;
+    ensureToolbar(); var c = el("vsx-off"); if (!c) return;
     var off = root.navigator && navigator.onLine === false, p = root.OfflineSync && root.OfflineSync.state ? Number(root.OfflineSync.state.pending) || 0 : 0;
     if (off) { c.hidden = false; c.style.cssText += ";background:#fff7ed;color:#c2410c;border:1px solid #fed7aa"; c.textContent = "📴 Offline — scan chalta rahega, result phone mein save hoga" + (p ? " (" + p + " upload pending)" : "") + ". Net aate hi apne aap upload hoga."; hadPending = true; }
     else if (p > 0) { c.hidden = false; c.style.cssText += ";background:#fffbeb;color:#b45309;border:1px solid #fde68a"; c.textContent = "⏳ " + p + " result upload ho rahe hain..."; hadPending = true; }
     else if (hadPending) { hadPending = false; c.hidden = false; c.style.cssText += ";background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0"; c.textContent = "✅ Sab result upload ho gaye."; setTimeout(function () { if (!hadPending) c.hidden = true; }, 4000); }
     else c.hidden = true;
   }
-  root.addEventListener("online", paintOffline); root.addEventListener("offline", paintOffline); root.addEventListener("snap-sync-state", paintOffline);
+  root.addEventListener("online", paintOffline); root.addEventListener("offline", paintOffline); root.addEventListener("vs-sync-state", paintOffline);
 
   /* 1 + 2: scan ke baad box (double scan + roll suggestions) */
   function ensureBox() {
-    var b = el("snapx-box"); if (b) return b;
+    var b = el("vsx-box"); if (b) return b;
     var anchor = el("examgr-scan-name-guess") || el("examgr-scan-graded-head"); if (!anchor || !anchor.parentNode) return null;
-    b = D.createElement("div"); b.id = "snapx-box"; b.hidden = true; b.style.cssText = "margin:8px 0;"; anchor.parentNode.insertBefore(b, anchor.nextSibling); return b;
+    b = D.createElement("div"); b.id = "vsx-box"; b.hidden = true; b.style.cssText = "margin:8px 0;"; anchor.parentNode.insertBefore(b, anchor.nextSibling); return b;
   }
   function note(html, bg, fg, bd) { return '<div style="background:' + bg + ';color:' + fg + ';border:1px solid ' + bd + ';border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;margin-bottom:6px;">' + html + "</div>"; }
   function applyRoll(roll) {
@@ -167,25 +167,25 @@
       if (prev) { kind = "warn"; html += note("⚠️ Roll " + esc(roll) + " pehle scan ho chuka hai (" + (Number(prev.marks) || 0).toFixed(1) + " marks). Naya save karoge to zyada marks wala hi valid rahega.", "#fffbeb", "#92400e", "#fde68a"); }
       if (!roll || roll.indexOf("?") !== -1) { kind = "bad"; html += note("❌ Roll No poora nahi padha gaya: " + esc(roll || "—"), "#fef2f2", "#b91c1c", "#fecaca"); }
     }
-    var id = X() && X().id(), R = root.SnapRoster && root.SnapRoster.load && id ? root.SnapRoster.load(id) : null;
+    var id = X() && X().id(), R = root.VSRoster && root.VSRoster.load && id ? root.VSRoster.load(id) : null;
     function paint(list) {
       if (my !== seq || !box) return;
       var sug = !ignore && list && list.length ? suggestRolls(roll, list, results(ex).map(function (r) { return r.roll; })) : [];
       var out = html;
-      if (sug.length) out += '<div style="font-size:12px;font-weight:700;margin-bottom:4px;">Kya ye roll hai? Tap karo:</div><div style="display:flex;flex-wrap:wrap;gap:6px;">' + sug.map(function (s) { return '<button type="button" class="btn-secondary snapx-roll" data-roll="' + esc(s.roll) + '" style="padding:6px 10px;font-size:13px;' + (s.done ? "opacity:.6;" : "") + '">' + esc(s.roll) + (s.name ? " • " + esc(String(s.name).slice(0, 18)) : "") + (s.done ? " ✔ scan ho chuka" : "") + "</button>"; }).join("") + "</div>";
+      if (sug.length) out += '<div style="font-size:12px;font-weight:700;margin-bottom:4px;">Kya ye roll hai? Tap karo:</div><div style="display:flex;flex-wrap:wrap;gap:6px;">' + sug.map(function (s) { return '<button type="button" class="btn-secondary vsx-roll" data-roll="' + esc(s.roll) + '" style="padding:6px 10px;font-size:13px;' + (s.done ? "opacity:.6;" : "") + '">' + esc(s.roll) + (s.name ? " • " + esc(String(s.name).slice(0, 18)) : "") + (s.done ? " ✔ scan ho chuka" : "") + "</button>"; }).join("") + "</div>";
       box.innerHTML = out; box.hidden = !out;
     }
     paint(null);
     if (!ignore && R && roll) R.then(function (e) { paint(e && e.list); }).catch(function () {});
-    if (!ignore && kind === "ok" && root.SnapRoster && root.SnapRoster.autoWhy) { try { if (root.SnapRoster.autoWhy(ex, det, "")) kind = "warn"; } catch (e) {} }
+    if (!ignore && kind === "ok" && root.VSRoster && root.VSRoster.autoWhy) { try { if (root.VSRoster.autoWhy(ex, det, "")) kind = "warn"; } catch (e) {} }
     beep(kind);
   }
-  D.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".snapx-roll"); if (b) applyRoll(b.dataset.roll); });
+  D.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".vsx-roll"); if (b) applyRoll(b.dataset.roll); });
   function hookRoster() {
-    var S = root.SnapRoster; if (!S || S.__snapx) return !!S; S.__snapx = true;
+    var S = root.VSRoster; if (!S || S.__vsx) return !!S; S.__vsx = true;
     var o = S.onScan, c = S.clear;
     S.onScan = function (ex, det, gr, ocr) { var r = o && o.apply(S, arguments); try { onScan(ex, det); } catch (e) { console.warn("[scan-extras]", e); } return r; };
-    S.clear = function () { var r = c && c.apply(S, arguments); seq++; var b = el("snapx-box"); if (b) { b.hidden = true; b.innerHTML = ""; } return r; };
+    S.clear = function () { var r = c && c.apply(S, arguments); seq++; var b = el("vsx-box"); if (b) { b.hidden = true; b.innerHTML = ""; } return r; };
     return true;
   }
   if (!hookRoster()) { var tries = 0, t = setInterval(function () { if (hookRoster() || ++tries > 40) clearInterval(t); }, 250); }
@@ -211,7 +211,7 @@
         var col = r.wrongPct >= 60 ? "#dc2626" : r.wrongPct >= 35 ? "#f59e0b" : "#16a34a";
         return '<div style="border:1px solid #e5e7eb;border-radius:10px;padding:8px 10px;margin-bottom:6px;"><div style="display:flex;justify-content:space-between;font-weight:800;"><span>Q' + r.q + '</span><span style="color:' + col + ';">' + r.wrongPct + '% galat</span></div><div style="height:6px;background:#e5e7eb;border-radius:4px;margin:5px 0;overflow:hidden;"><div style="height:100%;width:' + r.wrongPct + "%;background:" + col + ';"></div></div><div style="font-size:12px;color:#475569;">Sahi ' + r.rightPct + "% • Blank " + r.blankPct + "% • Key " + esc(r.key) + (r.topWrong ? " • Sabse zyada galat option " + esc(r.topWrong) + " (" + r.topWrongPct + "%)" : "") + "</div>" + (r.keyDoubt ? '<div style="font-size:12px;font-weight:800;color:#b45309;margin-top:3px;">⚠️ Q' + r.q + " ki key galat ho sakti hai — zyada students ne " + esc(r.topWrong) + " bhara, key " + esc(r.key) + " hai. Key check karo.</div>" : "") + "</div>";
       }).join("");
-      overlay("snapx-diff", "📉 Question Difficulty", body);
+      overlay("vsx-diff", "📉 Question Difficulty", body);
     } catch (e) { alert("Report nahi bani: " + (e.message || e)); }
   }
   function clip(ctx, t, w) { t = String(t || ""); if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + "…").width > w) t = t.slice(0, -1); return t + "…"; }
@@ -267,15 +267,15 @@
     finally { btn.disabled = false; btn.textContent = old; }
   }
   function addButtons() {
-    if (el("snapx-btns")) return true; var anchor = el("examgr-rs-img-btn"); if (!anchor || !anchor.parentNode) return false;
-    var w = D.createElement("div"); w.id = "snapx-btns"; w.style.cssText = "display:flex;gap:8px;margin-bottom:12px;";
-    w.innerHTML = '<button type="button" class="btn-primary" id="snapx-pdf-btn" style="flex:1;">📄 Class Result PDF</button><button type="button" class="btn-secondary" id="snapx-diff-btn" style="flex:1;">📉 Question Difficulty</button>';
+    if (el("vsx-btns")) return true; var anchor = el("examgr-rs-img-btn"); if (!anchor || !anchor.parentNode) return false;
+    var w = D.createElement("div"); w.id = "vsx-btns"; w.style.cssText = "display:flex;gap:8px;margin-bottom:12px;";
+    w.innerHTML = '<button type="button" class="btn-primary" id="vsx-pdf-btn" style="flex:1;">📄 Class Result PDF</button><button type="button" class="btn-secondary" id="vsx-diff-btn" style="flex:1;">📉 Question Difficulty</button>';
     anchor.parentNode.parentNode.insertBefore(w, anchor.parentNode.nextSibling);
-    el("snapx-pdf-btn").addEventListener("click", function () { classPdf(this); }); el("snapx-diff-btn").addEventListener("click", showDifficulty);
+    el("vsx-pdf-btn").addEventListener("click", function () { classPdf(this); }); el("vsx-diff-btn").addEventListener("click", showDifficulty);
     return true;
   }
   if (!ensureToolbar()) { var n3 = 0, t3 = setInterval(function () { if (ensureToolbar() || ++n3 > 40) { clearInterval(t3); paintOffline(); } }, 250); } else paintOffline();
   if (!addButtons()) { var n2 = 0, t2 = setInterval(function () { if (addButtons() || ++n2 > 40) clearInterval(t2); }, 250); }
 
-  root.SnapScanExtras = { pure: pure, beep: beep, showDifficulty: showDifficulty, classPdf: function () { var b = el("snapx-pdf-btn"); return b && classPdf(b); } };
+  root.VSScanExtras = { pure: pure, beep: beep, showDifficulty: showDifficulty, classPdf: function () { var b = el("vsx-pdf-btn"); return b && classPdf(b); } };
 })(typeof window !== "undefined" ? window : { document: null });

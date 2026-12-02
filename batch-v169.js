@@ -8,13 +8,13 @@
 */
 (function () {
   "use strict";
-  var W = window, KEY = "snap_my_batches_v169";
-  var API = W.SnapV169 = {};
+  var W = window, KEY = "vs_my_batches_v169";
+  var API = W.VSV169 = {};
 
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function norm(t) { return String(t == null ? "" : t).toLowerCase().replace(/\s+/g, " ").trim(); }
   function sess() { try { return typeof getStudentSession === "function" ? getStudentSession() : null; } catch (e) { return null; } }
-  function mob() { var s = sess(); return s ? (window.SnapKey && SnapKey.isKey(s.mobile) ? s.mobile : String(s.mobile || "").replace(/\D/g, "").slice(-10)) : ""; }
+  function mob() { var s = sess(); return s ? (window.VSKey && VSKey.isKey(s.mobile) ? s.mobile : String(s.mobile || "").replace(/\D/g, "").slice(-10)) : ""; }
   function DB() { var v = W.vishnuFirebase; return v && v.enabled ? v.db : null; }
   function FV() { return firebase.firestore.FieldValue; }
   function adminEmail() { try { return (W.vishnuFirebase.auth.currentUser.email || "").toLowerCase(); } catch (e) { return ""; } }
@@ -35,7 +35,7 @@
     mine = ids; cm = mob();
     try { localStorage.setItem(KEY, JSON.stringify({ m: cm, ids: ids })); } catch (e) {}
     if (changed) {
-      try { W.dispatchEvent(new CustomEvent("snap-batches-changed")); } catch (e) {}
+      try { W.dispatchEvent(new CustomEvent("vs-batches-changed")); } catch (e) {}
       try { if (typeof renderStudentTestCards === "function" && document.getElementById("test-cards-list")) renderStudentTestCards(); } catch (e) {}
     }
   }
@@ -82,7 +82,7 @@
       return d.collection("institutes").doc(i).collection("notifications").add({
         type: String(type || "batch"), batchId: String(batchId), title: String(title).slice(0, 100), body: String(body || "").slice(0, 300),
         createdAt: FV().serverTimestamp(), createdBy: adminEmail()
-      }).then(function (ref) { try { W.SnapPush && W.SnapPush.send(ref.id, { type: String(type || "batch"), title: title, body: body, batchId: batchId }); } catch (e) {} return true; })
+      }).then(function (ref) { try { W.VSPush && W.VSPush.send(ref.id, { type: String(type || "batch"), title: title, body: body, batchId: batchId }); } catch (e) {} return true; })
         .catch(function (e) { console.warn("[v169 notify]", e); return false; });
     } catch (e) { return Promise.resolve(false); }
   }

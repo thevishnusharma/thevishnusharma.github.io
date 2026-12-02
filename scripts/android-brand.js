@@ -14,21 +14,21 @@ function readBrand() {
 }
 /* res/values: app ke apne colors (library ke colorPrimary/Dark ko override) — status bar aur app ka rang */
 function colorsXml(col) {
-  return '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="colorPrimary">' + col + '</color>\n    <color name="colorPrimaryDark">' + shade(col, 0.75) + '</color>\n    <color name="snap_splash_bg">' + col + '</color>\n</resources>\n';
+  return '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="colorPrimary">' + col + '</color>\n    <color name="colorPrimaryDark">' + shade(col, 0.75) + '</color>\n    <color name="vs_splash_bg">' + col + '</color>\n</resources>\n';
 }
 /* styles.xml: Android 12+ system splash ka rang + icon (pehle ke versions ke liye android:background splash.png hi rehta hai) */
 function patchStyles(xml, hasIcon) {
   if (xml.includes('windowSplashScreenBackground')) return xml;
   const re = /(<style name="AppTheme\.NoActionBarLaunch"[^>]*>)([\s\S]*?)(<\/style>)/;
   if (!re.test(xml)) return xml;
-  const add = '\n        <item name="windowSplashScreenBackground">@color/snap_splash_bg</item>' + (hasIcon ? '\n        <item name="windowSplashScreenAnimatedIcon">@drawable/snap_splash_icon</item>' : '') + '\n    ';
+  const add = '\n        <item name="windowSplashScreenBackground">@color/vs_splash_bg</item>' + (hasIcon ? '\n        <item name="windowSplashScreenAnimatedIcon">@drawable/vs_splash_icon</item>' : '') + '\n    ';
   return xml.replace(re, (m, a, b, c) => a + b.replace(/\s*$/, '') + add + c);
 }
 async function apply(A, logoPath) {
   if (disabled()) { console.log('branding2=false: native splash/rang chhoda nahi gaya'); return false; }
   const b = readBrand(); if (!b) { console.log('institute-brand.json nahi — default splash/rang'); return false; }
   const res = path.join(A, 'src/main/res'), col = b.brandColor;
-  fs.writeFileSync(path.join(res, 'values', 'snap_brand.xml'), colorsXml(col));
+  fs.writeFileSync(path.join(res, 'values', 'vs_brand.xml'), colorsXml(col));
   let sharp = null; try { sharp = require('sharp'); } catch (e) { console.warn('sharp nahi mila — sirf rang lagega, logo nahi'); }
   const logo = logoPath && fs.existsSync(logoPath) ? logoPath : (fs.existsSync(path.join(ROOT, 'institute-icon.img')) ? path.join(ROOT, 'institute-icon.img') : '');
   const W = { r: 255, g: 255, b: 255, alpha: 1 };
@@ -45,7 +45,7 @@ async function apply(A, logoPath) {
     /* Android 12+ icon: 288dp canvas ka beech ka ~hissa dikhta hai, isliye card chhota aur transparent canvas me */
     const C = 768, k = Math.round(C * 0.5), cd = await card(k, 1, 0.22);
     const dir = path.join(res, 'drawable-nodpi'); fs.mkdirSync(dir, { recursive: true });
-    await sharp({ create: { width: C, height: C, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: cd, left: Math.round((C - k) / 2), top: Math.round((C - k) / 2) }]).png().toFile(path.join(dir, 'snap_splash_icon.png'));
+    await sharp({ create: { width: C, height: C, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: cd, left: Math.round((C - k) / 2), top: Math.round((C - k) / 2) }]).png().toFile(path.join(dir, 'vs_splash_icon.png'));
     hasIcon = true;
   }
   /* purane Android (ya splash drawable) ke liye: har splash.png wahi size me, brand rang + beech me logo card */

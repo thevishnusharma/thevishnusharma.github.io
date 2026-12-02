@@ -27,7 +27,7 @@
   window.ouiShowFilter = function (f) { _ownerDashFilter = f; window.ouiTab("inst"); markFilters(); ownerDashApplyFilter(); };
 
   /* ---------- naya institute sheet ---------- */
-  window.ouiOpenSheet = function () { if ((window.SNAP_CONFIG || {}).onboarding !== false && window.ownerWizardOpen) { window.ownerWizardOpen(); return; } try { ownerRenderNewInstituteClassCheckboxes(); } catch (e) {} var s = $("oa-sheet"); if (s) s.classList.remove("hidden"); };
+  window.ouiOpenSheet = function () { if ((window.VS_CONFIG || {}).onboarding !== false && window.ownerWizardOpen) { window.ownerWizardOpen(); return; } try { ownerRenderNewInstituteClassCheckboxes(); } catch (e) {} var s = $("oa-sheet"); if (s) s.classList.remove("hidden"); };
   window.ouiCloseSheet = function () { var s = $("oa-sheet"); if (s) s.classList.add("hidden"); };
   window.ouiAddInst = function (e) {
     e.preventDefault();
@@ -116,7 +116,7 @@
     w.innerHTML = '<div style="background:#fff;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 22px"><div style="font-weight:800;font-size:1rem;margin-bottom:4px">🔒 Security Center</div><div id="oa-sec-b" style="font-size:.8rem;color:#64748b">Load ho raha hai…</div></div>';
     document.body.appendChild(w);
     ref.get().then(function (d) {
-      var cur = d.exists ? d.data() : {}, serverAuth = !!(window.SNAP_CONFIG && window.SNAP_CONFIG.serverAuth), h = "";
+      var cur = d.exists ? d.data() : {}, serverAuth = !!(window.VS_CONFIG && window.VS_CONFIG.serverAuth), h = "";
       h += '<div style="font-size:.76rem;margin:6px 0 10px;color:' + (serverAuth ? "#166534" : "#b45309") + '">Worker login (serverAuth): <b>' + (serverAuth ? "ON ✅" : "OFF ⚠️ — password/PIN brute-force rok nahi, app-config.js me ON karein") + "</b></div>";
       SEC.forEach(function (s) {
         h += '<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #f1f5f9"><input type="checkbox" data-k="' + s[0] + '" ' + ((cur[s[0]] === undefined ? (s[3] !== false) : cur[s[0]] === true) ? "checked" : "") + ' style=""margin-top:3px;width:18px;height:18px"><span><b style="font-size:.84rem">' + s[1] + '</b><br><span style="font-size:.74rem;color:#64748b">' + s[2] + "</span></span></label>";
@@ -130,7 +130,7 @@
         function count() { return admins.get().then(function (q) { var n = 0, on = 0; q.forEach(function (d) { n++; if ((d.data() || {}).otpRequired === true) on++; }); return { n: n, on: on, q: q }; }); }
         function paint() {
           count().then(function (c) { st.textContent = "Abhi " + c.on + " / " + c.n + " admins par zabardasti lagu hai."; }, function () { st.textContent = "Padh nahi paaye."; });
-          try { var u = ownerGetAuth().currentUser; if (u && window.SnapAuth && SnapAuth.post) u.getIdToken().then(function (t) { return SnapAuth.post("/admin/otp-config", { idToken: t }); }).then(function (c) { st.textContent += c.required ? "  ✅ Email OTP chalu (Worker)" : "  ⚠️ Email OTP band: Worker me email service set nahi, ya switch OFF"; }, function () {}); } catch (e) {}
+          try { var u = ownerGetAuth().currentUser; if (u && window.VSAuth && VSAuth.post) u.getIdToken().then(function (t) { return VSAuth.post("/admin/otp-config", { idToken: t }); }).then(function (c) { st.textContent += c.required ? "  ✅ Email OTP chalu (Worker)" : "  ⚠️ Email OTP band: Worker me email service set nahi, ya switch OFF"; }, function () {}); } catch (e) {}
         }
         function setAll(v) {
           if (v && !confirm("Sabhi admins par email OTP zabardasti lagu karein? Unhe ek baar logout/login karke code daalna hoga.")) return;

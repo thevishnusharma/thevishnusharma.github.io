@@ -95,7 +95,7 @@
     else if (g("[data-x]")) close();
     else if ((t = g("[data-st]"))) S.st = t.getAttribute("data-st");
     else if ((t = g("[data-why]"))) { setWhy(t.getAttribute("data-k"), +t.getAttribute("data-why")); return; }
-    else if ((t = g("[data-ok]"))) { var i = idxOf(t.getAttribute("data-ok")); S.ans = null; if (i > -1 && window.SavyaExtras && window.SavyaExtras.removeMistake) window.SavyaExtras.removeMistake(i); return; }
+    else if ((t = g("[data-ok]"))) { var i = idxOf(t.getAttribute("data-ok")); S.ans = null; if (i > -1 && window.VishnuExtras && window.VishnuExtras.removeMistake) window.VishnuExtras.removeMistake(i); return; }
     else if ((t = g("[data-rv]"))) { var k = t.getAttribute("data-rv"); S.keys = (k === "due" ? due() : S.items.filter(function (x) { return ckey(x) === k; })).map(key); S.rv = k; S.pos = 0; S.ans = null; }
     else if ((t = g("[data-pr]"))) { var k2 = t.getAttribute("data-pr"); practice(S.items.filter(function (x) { return ckey(x) === k2; })); return; }
     else if ((t = g("[data-op]"))) S.ans = +t.getAttribute("data-op");

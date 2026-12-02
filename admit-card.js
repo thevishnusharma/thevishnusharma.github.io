@@ -1,18 +1,18 @@
 /* v230 — Admit Card (shared renderer + student view)
-   - SnapAdmit.render(card, photo)  -> Promise<canvas>   (admin print + student dono yahi use karte hain)
+   - VSAdmit.render(card, photo)  -> Promise<canvas>   (admin print + student dono yahi use karte hain)
    - Student dashboard par "🎫 Admit Card" card; studentAdmitCards/{examId}_{mobile} se padhta hai.
    - Admit card localStorage me cache hota hai: exam hall me internet na ho tab bhi dikhe.
-   - Sab text canvas par draw hota hai (HTML injection ka khatra nahi). Kill-switch: SNAP_CONFIG.admitCard=false */
+   - Sab text canvas par draw hota hai (HTML injection ka khatra nahi). Kill-switch: VS_CONFIG.admitCard=false */
 (function (root) {
   "use strict";
   var W = 1240, H = 877; /* A5 landscape @150dpi — A4 portrait par 2 card aate hain */
   var NAVY = "#1e1b4b", GOLD = "#fbbf24", INK = "#111827", GRAY = "#6b7280", LINE = "#c7d2fe", SOFT = "#eef2ff";
 
   function admitId(examId, roll) { return String(examId || "").slice(0, 5).toUpperCase() + "-" + String(roll || ""); }
-  /* "Powered by The Vishnu Sharma" tag (Owner Panel hidePoweredBy ya SNAP_CONFIG.brandMark=false par nahi) */
+  /* "Powered by The Vishnu Sharma" tag (Owner Panel hidePoweredBy ya VS_CONFIG.brandMark=false par nahi) */
   function markText() {
-    if (root.SNAP_CONFIG && root.SNAP_CONFIG.brandMark === false) return "";
-    var B = root.SnapBrand; if (B && B.mark) return B.mark.on() ? B.mark.text : "";
+    if (root.VS_CONFIG && root.VS_CONFIG.brandMark === false) return "";
+    var B = root.VSBrand; if (B && B.mark) return B.mark.on() ? B.mark.text : "";
     return "Powered by The Vishnu Sharma";
   }
   function maskMobile(m) { m = String(m || "").replace(/\D/g, "").slice(-10); return m.length === 10 ? "XXXXXX" + m.slice(6) : ""; }
@@ -56,7 +56,7 @@
       /* header */
       c.fillStyle = NAVY; c.fillRect(10, 10, W - 20, 118);
       c.textAlign = "center"; c.fillStyle = "#fff";
-      var inst = String(card.instituteName || (window.SnapBrand && SnapBrand.plain ? SnapBrand.plain("The Vishnu Sharma") : "The Vishnu Sharma")).toUpperCase();
+      var inst = String(card.instituteName || (window.VSBrand && VSBrand.plain ? VSBrand.plain("The Vishnu Sharma") : "The Vishnu Sharma")).toUpperCase();
       fit(c, inst, W - 120, 44, "bold"); c.fillText(inst, W / 2, 72);
       c.fillStyle = GOLD; c.font = "bold 24px Arial, 'Noto Sans Devanagari', 'Nirmala UI', Mangal, sans-serif"; c.fillText("ADMIT CARD  •  प्रवेश पत्र", W / 2, 110);
       /* exam band */
@@ -124,8 +124,8 @@
   /* preview modal: image + Download / Print / Share */
   function preview(card, photoSrc) {
     return render(card, photoSrc, 1).then(function (cv) {
-      var old = document.getElementById("snap-admit-preview"); if (old) old.remove();
-      var ov = document.createElement("div"); ov.id = "snap-admit-preview"; ov.className = "test-analysis-overlay examgr-overlay-full";
+      var old = document.getElementById("vs-admit-preview"); if (old) old.remove();
+      var ov = document.createElement("div"); ov.id = "vs-admit-preview"; ov.className = "test-analysis-overlay examgr-overlay-full";
       var sh = document.createElement("div"); sh.className = "test-analysis-sheet ros-sheet";
       var x = document.createElement("button"); x.type = "button"; x.className = "test-analysis-close"; x.textContent = "✕"; x.onclick = function () { ov.remove(); };
       var im = document.createElement("img"); im.className = "ros-card-img"; im.alt = "Admit card"; im.src = cv.toDataURL("image/png");
@@ -152,9 +152,9 @@
   }
 
   /* ---------- student side ---------- */
-  function cfgOn() { try { return !(root.SNAP_CONFIG && root.SNAP_CONFIG.admitCard === false); } catch (e) { return true; } }
-  function sMobile() { try { var s = typeof root.getStudentSession === "function" ? root.getStudentSession() : null; return s && s.mobile ? (root.SnapKey && root.SnapKey.isKey(s.mobile) ? String(s.mobile) : String(s.mobile).replace(/\D/g, "").slice(-10)) : ""; } catch (e) { return ""; } }
-  function ck(m) { return "snap_admit_" + m; }
+  function cfgOn() { try { return !(root.VS_CONFIG && root.VS_CONFIG.admitCard === false); } catch (e) { return true; } }
+  function sMobile() { try { var s = typeof root.getStudentSession === "function" ? root.getStudentSession() : null; return s && s.mobile ? (root.VSKey && root.VSKey.isKey(s.mobile) ? String(s.mobile) : String(s.mobile).replace(/\D/g, "").slice(-10)) : ""; } catch (e) { return ""; } }
+  function ck(m) { return "vs_admit_" + m; }
   function readCache(m) { try { return JSON.parse(localStorage.getItem(ck(m)) || "null") || { at: 0, cards: [] }; } catch (e) { return { at: 0, cards: [] }; } }
   function writeCache(m, cards) { try { localStorage.setItem(ck(m), JSON.stringify({ at: Date.now(), cards: cards })); } catch (e) {} }
   function today() { var d = new Date(), p = function (n) { return String(n).padStart(2, "0"); }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
@@ -179,8 +179,8 @@
   }
   function openList() {
     var m = sMobile(); if (!m) { alert("Pehle student login karein."); return; }
-    var old = document.getElementById("snap-admit-list"); if (old) old.remove();
-    var ov = document.createElement("div"); ov.id = "snap-admit-list"; ov.className = "test-analysis-overlay examgr-overlay-full";
+    var old = document.getElementById("vs-admit-list"); if (old) old.remove();
+    var ov = document.createElement("div"); ov.id = "vs-admit-list"; ov.className = "test-analysis-overlay examgr-overlay-full";
     var sh = document.createElement("div"); sh.className = "test-analysis-sheet ros-sheet";
     var x = document.createElement("button"); x.type = "button"; x.className = "test-analysis-close"; x.textContent = "✕"; x.onclick = function () { ov.remove(); };
     var tt = document.createElement("div"); tt.className = "test-analysis-title"; tt.textContent = "🎫 Mere Admit Cards";
@@ -218,6 +218,6 @@
   }
 
   var api = { render: render, preview: preview, admitId: admitId, prettyDate: prettyDate, maskMobile: maskMobile, DEFAULT_NOTES: DEFAULT_NOTES, W: W, H: H, upcoming: upcoming, openList: openList };
-  root.SnapAdmit = api;
+  root.VSAdmit = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

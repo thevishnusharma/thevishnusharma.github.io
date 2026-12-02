@@ -1,5 +1,5 @@
 // v257: question-generator.html me app-config.js, own-backend.js aur firebase-config.js se PEHLE hona chahiye.
-// Warna SNAP_CONFIG nahi milti -> generator backend ki jagah purane Firebase se questions padhta/likhta hai.
+// Warna VS_CONFIG nahi milti -> generator backend ki jagah purane Firebase se questions padhta/likhta hai.
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const h=fs.readFileSync(path.join(__dirname,'..','..','question-generator.html'),'utf8');
 const pos=n=>h.search(new RegExp('<script src="'+n.replace('.','\\.')+'[^"]*"'));

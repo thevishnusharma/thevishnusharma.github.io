@@ -12,7 +12,7 @@
     var p = $("sn-page"); if (p && p.style.display === "block") return "sn-page";
     return "";
   }
-  function ctx() { try { return window.SnapBatch && window.SnapBatch.ctx ? window.SnapBatch.ctx() : null; } catch (e) { return null; } }
+  function ctx() { try { return window.VSBatch && window.VSBatch.ctx ? window.VSBatch.ctx() : null; } catch (e) { return null; } }
   function push() { try { history.pushState(Object.assign({}, history.state || {}, { ov: 1 }), "", location.href); pushed = true; } catch (e) {} }
   function check() {
     raf = 0; var t = top();

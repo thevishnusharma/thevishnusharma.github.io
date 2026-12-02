@@ -56,7 +56,7 @@ service cloud.firestore {
     function isOwner() {
       return request.auth != null &&
         (
-          request.auth.token.get('snapRole', '') == 'owner' ||
+          request.auth.token.get('vsRole', '') == 'owner' ||
           (request.auth.token.email == "thevishnusharmaapp@gmail.com" && verifiedOwnerOk())
         );
     }
@@ -103,7 +103,7 @@ service cloud.firestore {
       return request.auth != null &&
         request.auth.token.email != null &&
         (
-          (request.auth.token.get('snapRole', '') == 'admin' && adminDocActive() == true)
+          (request.auth.token.get('vsRole', '') == 'admin' && adminDocActive() == true)
           ||
           (
             request.auth.token.email in [
@@ -133,7 +133,7 @@ service cloud.firestore {
       return request.auth != null &&
         request.auth.token.email != null &&
         (
-          request.auth.token.get('snapRole', '') == 'admin'
+          request.auth.token.get('vsRole', '') == 'admin'
           ||
           request.auth.token.email in [
             "thevishnusharmaapp@gmail.com"
@@ -1059,7 +1059,7 @@ service cloud.firestore {
           // (admin ne Go Live par daala; End Class par hat jaata hai)
 
           allow delete: if isAdmin() && instituteId == adminInstituteId();
-          // v216: SnapLive ka chat/hands (live class) hata diya — ab live sirf YouTube link se.
+          // v216: VSLive ka chat/hands (live class) hata diya — ab live sirf YouTube link se.
         }
 
         // v218 Phase 2: catalog — published items ki chhoti list (koi link nahi). Admin likhe; student wahi padhe jo items padh sakta hai.

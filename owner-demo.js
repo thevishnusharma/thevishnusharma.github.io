@@ -3,7 +3,7 @@
    - Sab docs me isDemo:true. Fixed IDs (deterministic) — reset kabhi asli data nahi chhoota.
    - Students ke secrets/sessions nahi bante => koi login nahi kar sakta. Mobile = 0000000001..20 (nakli series).
    - Seed 2 commits me (institute-dependent rules ke liye), har commit <= 400 writes.
-   Kill-switch: SNAP_CONFIG.demo = false. */
+   Kill-switch: VS_CONFIG.demo = false. */
 (function () {
   "use strict";
   if (window.ownerDemoSeed) return;
@@ -112,7 +112,7 @@
   };
 
   function mount() {
-    if ((window.SNAP_CONFIG || {}).demo === false) return;
+    if ((window.VS_CONFIG || {}).demo === false) return;
     var host = document.getElementById("oa-v-set"); if (!host || document.getElementById("owner-demo-card")) return;
     var c = document.createElement("div"); c.id = "owner-demo-card"; c.className = "oa-card"; c.style.cssText = "margin:12px 0;padding:12px";
     c.innerHTML = '<b>🧪 Demo Institute</b><div style="font-size:.8rem;margin:6px 0;line-height:1.5">Ek click me nakli institute (20 students, 2 batches, 2 tests, 40 results). Stats me nahi ginta. Reset sirf demo data hataata hai.</div>' +
