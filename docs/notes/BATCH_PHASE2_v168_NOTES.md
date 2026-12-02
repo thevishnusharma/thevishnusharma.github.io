@@ -6,7 +6,7 @@ Purana kuch delete/replace nahi hua — sab usi Batch system ke andar plug hota 
 ## Kya ban gaya (section-wise)
 | Master prompt | Status |
 |---|---|
-| 1 Existing app me integrate | ✅ pura code inspect karke usi `SnapBatch` me extension hooks |
+| 1 Existing app me integrate | ✅ pura code inspect karke usi `VSBatch` me extension hooks |
 | 2 Multi-institute / instituteId | ✅ har naye record par `instituteId` + rules me path-match validation (batch tree) |
 | 3 Strict isolation | ✅ **Strict Mode** (per institute) — niche dekhein. ⚠️ sirf Batch system ke data par; purane (tests/results/leaderboard) collections par nahi |
 | 4 Admin panel nav | ✅ Dashboard, Batch Mgmt, Live, Recorded, Notes, PPT, Tests & Assignments, Doubt Solving, Students, Teachers, Reports, Institute Settings |
@@ -14,8 +14,8 @@ Purana kuch delete/replace nahi hua — sab usi Batch system ke andar plug hota 
 | 6–7 Student My Batches + Batch Dashboard | ✅ progress bar, live/next class, announcements, subject cards, teachers, recent recordings & notes, assignments count |
 | 8 Subjects (own ID, order, status) | ✅ `batches/{b}/subjects/{id}`; same naam alag batch me alag content. ❌ Subject Image |
 | 9 Chapters | ✅ add/edit/delete(safe)/reorder/on-off, har chapter me Live, Recorded, Notes, Study, PPT, Tests, Doubts |
-| 10 Live class | ✅ SnapLive (teacher camera/screen+mic, chat, raise hand) + Jitsi + external link. ✅ **attendance** (join par record) |
-| 11 Recording auto-save | ✅ **SnapLive** — apna live + auto recording (Jitsi/Zoom ke bina), details `SNAPLIVE_v168_NOTES.md`. R2 bucket + Worker binding chahiye. Limits: one-to-many, Chrome/Android, iPhone nahi |
+| 10 Live class | ✅ VSLive (teacher camera/screen+mic, chat, raise hand) + Jitsi + external link. ✅ **attendance** (join par record) |
+| 11 Recording auto-save | ✅ **VSLive** — apna live + auto recording (Jitsi/Zoom ke bina), details `VSLIVE_v168_NOTES.md`. R2 bucket + Worker binding chahiye. Limits: one-to-many, Chrome/Android, iPhone nahi |
 | 12–13 Notes / PPT | ✅ subject→chapter dropdown (parent-child validated), file ab permanent token-link ke bajay `storagePath` se rules ke baad open hoti hai |
 | 14 Tests & Assignments | ✅ Assignments (submit, due, marks, feedback, evaluate) + existing tests ko batch/chapter se link. ❌ Naya per-batch test engine (MCQ/multi/TF/short/long) nahi bana — maujooda test engine use hota hai |
 | 15 Doubts | ✅ student ask (text+photo), apne doubts, admin answer/status/delete |

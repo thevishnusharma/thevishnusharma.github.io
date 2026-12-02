@@ -1,6 +1,6 @@
 # Admin and owner custom-claim migration
 
-The Firestore rules now recognize the trusted `snapRole` token claim (`admin` or `owner`) while retaining the existing email allow-list as a compatibility fallback. Admin claims still require an active `admins/{email}` document, and the institute active check continues to apply. This preserves owner disable behavior during and after migration.
+The Firestore rules now recognize the trusted `vsRole` token claim (`admin` or `owner`) while retaining the existing email allow-list as a compatibility fallback. Admin claims still require an active `admins/{email}` document, and the institute active check continues to apply. This preserves owner disable behavior during and after migration.
 
 ## Preview and apply
 
@@ -12,6 +12,6 @@ node scripts/migrate-admin-claims.js
 node scripts/migrate-admin-claims.js --apply --confirm-project=your-project-id
 ```
 
-The first command is read-only and reports each role change. Review the project and account list before running the second command. It preserves unrelated existing custom claims, sets `snapRole=admin` only for active `admins/{email}` documents, and sets `snapRole=owner` on the configured owner account. Set `SNAPTESTPRO_OWNER_EMAIL` only if the owner account has intentionally changed. Inactive/missing admin accounts are not granted claims. Users must refresh their ID token or sign in again before the new role appears in it.
+The first command is read-only and reports each role change. Review the project and account list before running the second command. It preserves unrelated existing custom claims, sets `vsRole=admin` only for active `admins/{email}` documents, and sets `vsRole=owner` on the configured owner account. Set `THEVISHNUSHARMA_OWNER_EMAIL` only if the owner account has intentionally changed. Inactive/missing admin accounts are not granted claims. Users must refresh their ID token or sign in again before the new role appears in it.
 
 The Admin SDK is a privileged maintenance dependency. Do not put service-account JSON, private keys or ADC files in this repository. Firebase Admin Node.js SDK setup and current runtime requirements are documented by [Firebase](https://firebase.google.com/docs/admin/setup).

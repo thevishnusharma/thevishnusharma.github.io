@@ -5,14 +5,14 @@ Flow: Admin notification bhejta hai → Firestore me save → free Cloudflare Wo
 ## Ek baar ka setup (~15 min)
 
 ### 1) Firebase se 2 file lein (free)
-- Firebase Console → Project settings → **Your apps → Add app → Android**. Package name: `com.snaptestpro.app` (jo APP_ID ho wahi). Download **google-services.json**.
+- Firebase Console → Project settings → **Your apps → Add app → Android**. Package name: `com.thevishnusharma.app` (jo APP_ID ho wahi). Download **google-services.json**.
 - Project settings → **Service accounts → Generate new private key** → ek JSON file milegi.
 
 ### 2) Cloudflare Worker (free plan, card nahi)
-- dash.cloudflare.com → Workers & Pages → Create → Hello World → naam: `snaptestpro-push` → Deploy → **Edit code**.
+- dash.cloudflare.com → Workers & Pages → Create → Hello World → naam: `thevishnusharma-push` → Deploy → **Edit code**.
 - `push-worker/worker.js` ka poora code paste karein → Deploy.
 - Worker → Settings → Variables and Secrets → **Secret** `SERVICE_ACCOUNT_JSON` = service account JSON ka poora text.
-- Worker ka URL (`https://snaptestpro-push.xxxx.workers.dev`) copy karein.
+- Worker ka URL (`https://thevishnusharma-push.xxxx.workers.dev`) copy karein.
 
 ### 3) Code me URL
 `native-push.js` me `PUSH_WORKER_URL` ki jagah apna Worker URL daalein.
@@ -35,7 +35,7 @@ Student phone par login → Notification permission **Allow** → app poori band
 
 ---
 ## Question bank auto-publish (KV) — ek baar ka setup
-1. Cloudflare → Workers & Pages → **KV** → Create namespace: `snaptest-bank`.
-2. Worker → Settings → **Bindings** → Add → **KV namespace** → Variable name: `BANK_KV` → namespace `snaptest-bank` → Deploy.
+1. Cloudflare → Workers & Pages → **KV** → Create namespace: `thevishnusharma-bank`.
+2. Worker → Settings → **Bindings** → Add → **KV namespace** → Variable name: `BANK_KV` → namespace `thevishnusharma-bank` → Deploy.
 3. `push-worker/worker.js` ka naya code Worker me paste karke Deploy.
 4. Uske baad admin ke bank badalte hi bank apne-aap publish ho jata hai (45 second baad). Manual export/upload ki zaroorat nahi.

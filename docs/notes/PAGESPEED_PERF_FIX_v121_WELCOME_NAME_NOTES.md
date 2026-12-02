@@ -7,7 +7,7 @@ baad woh text badalkar "Welcome, <Coaching Naam> 👋" ho jaata tha —
 matlab har baar ek visible flash/delay hota tha.
 
 ## Fix — localStorage cache + instant paint
-1. Naya localStorage key (`savya_admin_institute_name`) — jab bhi
+1. Naya localStorage key (`vishnu_admin_institute_name`) — jab bhi
    asli naam Firestore se successfully fetch hota hai, wahin cache ho
    jaata hai.
 2. Naya function `paintAdminWelcomeInstant()` — bilkul SYNCHRONOUS

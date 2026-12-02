@@ -47,14 +47,14 @@ input[type=text]{padding:9px;border:1px solid #cbd5e1;border-radius:8px;width:10
 'use strict';
 var $=function(i){return document.getElementById(i)};
 var WORKER='https://vishnupush.thevishnusharmaapp.workers.dev';
-var cfg=(window.SNAP_CONFIG&&window.SNAP_CONFIG.ownBackend)||{};
+var cfg=(window.VS_CONFIG&&window.VS_CONFIG.ownBackend)||{};
 var BACK=String(cfg.url||'').replace(/\/+$/,'');
 var COLL='questionBank', PRI={firebase:0,idb:1,local:2,worker:3};
 var backendIds=null, groups={}; // groups["source|class"] = {src,cls,docs:[{id,data}]}
 function log(m){var e=$('log');e.textContent+=(e.dataset.i?'':'');e.dataset.i=1;e.textContent+='\n'+m;e.scrollTop=e.scrollHeight}
 function user(){var a=window.vishnuFirebase&&window.vishnuFirebase.auth;return a&&a.currentUser}
 function tok(){var u=user();return u?u.getIdToken():Promise.resolve('')}
-function api(method,path,body){return tok().then(function(t){return fetch(BACK+path,{method:method,headers:Object.assign({Authorization:'Bearer '+t,'X-App-Build':String(cfg.build||(window.SNAP_CONFIG&&window.SNAP_CONFIG.build)||'')},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined})})
+function api(method,path,body){return tok().then(function(t){return fetch(BACK+path,{method:method,headers:Object.assign({Authorization:'Bearer '+t,'X-App-Build':String(cfg.build||(window.VS_CONFIG&&window.VS_CONFIG.build)||'')},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined})})
  .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error((j&&j.error)||('HTTP '+r.status));return j})})}
 function conv(v){ // Firestore/plain value -> backend JSON
   if(v===undefined)return undefined; if(v===null||typeof v!=='object')return v;
@@ -83,7 +83,7 @@ $('scan').onclick=async function(){
     log('Backend ki list le raha hu…'); await loadBackendIds(); log('Backend me abhi: '+backendIds.size+' question');
     try{var w=await fetch(WORKER+'/bank').then(function(r){return r.json()}); if(Array.isArray(w)){log('Worker copy: '+w.length);w.forEach(function(q){add('worker',q.id,q)})}}catch(e){log('Worker copy nahi mili: '+e.message)}
     try{var a=window.__bankIdb&&await window.__bankIdb.get(); if(a&&a.length){log('Is browser ki saved copy (IndexedDB): '+a.length);a.forEach(function(q){add('idb',q.id,q)})}}catch(e){}
-    try{var l=JSON.parse(localStorage.getItem('savya_bank_cache')||'null'); var la=Array.isArray(l)?l:(l&&l.arr||l&&l.data); if(Array.isArray(la)&&la.length){log('Browser localStorage copy: '+la.length);la.forEach(function(q){add('local',q.id,q)})}}catch(e){}
+    try{var l=JSON.parse(localStorage.getItem('vishnu_bank_cache')||'null'); var la=Array.isArray(l)?l:(l&&l.arr||l&&l.data); if(Array.isArray(la)&&la.length){log('Browser localStorage copy: '+la.length);la.forEach(function(q){add('local',q.id,q)})}}catch(e){}
     render(); log('Scan poora. Upar dekho kaun-sa group backend me nahi hai.');
   }catch(e){log('❌ '+e.message)}
   this.disabled=false};

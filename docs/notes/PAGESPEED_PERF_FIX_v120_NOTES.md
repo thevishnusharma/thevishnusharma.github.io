@@ -28,7 +28,7 @@ jab actual zaroorat pade:
 
 ## Ek zaroori dependency handle ki
 `owner-panel.js` mein ek chhota top-level global tha
-(`window.SAVYA_CLASS_OPTIONS` — 4 classes ki list) jo `script.js`,
+(`window.VISHNU_CLASS_OPTIONS` — 4 classes ki list) jo `script.js`,
 `exam-manager.js`, aur `id-card.js` teeno turant (page-load par hi)
 use karte the, hamesha `|| fallback` ke saath. Agar owner-panel.js
 lazy kar dete bina kuch aur kiye, to yeh teeno files ko owner-panel.js
@@ -36,7 +36,7 @@ load hone tak sirf adhoora fallback list milta.
 
 **Fix:** wahi 4-class list ab `index.html` ke `__ensureLib` wale
 inline script mein bhi turant define hai (eager, chhota-sa, ~150
-bytes) — asli SAVYA_CLASS_OPTIONS ki hi copy. owner-panel.js baad mein
+bytes) — asli VISHNU_CLASS_OPTIONS ki hi copy. owner-panel.js baad mein
 load hone par wahi values dobara assign karti hai — harmless.
 
 ## Service Worker
@@ -53,8 +53,8 @@ karein.
 - `index.html` ke saare 8 inline `<script>` blocks (asli HTML parser
   se extract karke, comments ke andar "<script>" jaise false-positive
   text ko ignore karte hue) — sab `node --check` se syntax-clean.
-- `SAVYA_CLASS_OPTIONS` ka poore repo mein har use-site check kiya —
-  sab jagah `window.SAVYA_CLASS_OPTIONS || fallback` pattern hai,
+- `VISHNU_CLASS_OPTIONS` ka poore repo mein har use-site check kiya —
+  sab jagah `window.VISHNU_CLASS_OPTIONS || fallback` pattern hai,
   isliye race-safe hai.
 - `owner-panel.js`/`exam-manager.js` ke andar koi bhi top-level
   (IIFE ke bahar) side-effect nahi mila jo page-load par turant

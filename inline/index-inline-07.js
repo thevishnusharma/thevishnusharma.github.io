@@ -1158,36 +1158,36 @@ var BUILTIN_SUBJECTS = window.SubjectResolver ? window.SubjectResolver.STANDARD_
 ];
 var BUILTIN_CHAPTERS = window.SubjectResolver ? window.SubjectResolver.SUBJECT_CHAPTERS : {};
 
-function getCustomSubjects() { try { return JSON.parse(localStorage.getItem('savya_custom_subjects')||'[]'); } catch(e){return[];} }
-function getCustomChapters(s) { try { var a=JSON.parse(localStorage.getItem('savya_custom_chapters')||'{}'); return a[s]||[]; } catch(e){return[];} }
-function getDeletedSubjects() { try { return JSON.parse(localStorage.getItem('savya_deleted_subjects')||'[]'); } catch(e){return[];} }
-function getDeletedChapters(s) { try { var a=JSON.parse(localStorage.getItem('savya_deleted_chapters')||'{}'); return a[s]||[]; } catch(e){return[];} }
+function getCustomSubjects() { try { return JSON.parse(localStorage.getItem('vishnu_custom_subjects')||'[]'); } catch(e){return[];} }
+function getCustomChapters(s) { try { var a=JSON.parse(localStorage.getItem('vishnu_custom_chapters')||'{}'); return a[s]||[]; } catch(e){return[];} }
+function getDeletedSubjects() { try { return JSON.parse(localStorage.getItem('vishnu_deleted_subjects')||'[]'); } catch(e){return[];} }
+function getDeletedChapters(s) { try { var a=JSON.parse(localStorage.getItem('vishnu_deleted_chapters')||'{}'); return a[s]||[]; } catch(e){return[];} }
 
 function saveCustomSubject(subj) {
   if (!subj) return;
   var del=getDeletedSubjects(), di=del.indexOf(subj);
-  if(di>-1){del.splice(di,1);localStorage.setItem('savya_deleted_subjects',JSON.stringify(del));}
+  if(di>-1){del.splice(di,1);localStorage.setItem('vishnu_deleted_subjects',JSON.stringify(del));}
   var list=getCustomSubjects();
-  if(!list.includes(subj)){list.push(subj);localStorage.setItem('savya_custom_subjects',JSON.stringify(list));}
+  if(!list.includes(subj)){list.push(subj);localStorage.setItem('vishnu_custom_subjects',JSON.stringify(list));}
 }
 function saveCustomChapter(subject,chapter) {
   if(!subject||!chapter)return;
   try {
-    var delAll=JSON.parse(localStorage.getItem('savya_deleted_chapters')||'{}');
-    if(delAll[subject]){delAll[subject]=delAll[subject].filter(function(c){return c!==chapter;});localStorage.setItem('savya_deleted_chapters',JSON.stringify(delAll));}
-    var all=JSON.parse(localStorage.getItem('savya_custom_chapters')||'{}');
+    var delAll=JSON.parse(localStorage.getItem('vishnu_deleted_chapters')||'{}');
+    if(delAll[subject]){delAll[subject]=delAll[subject].filter(function(c){return c!==chapter;});localStorage.setItem('vishnu_deleted_chapters',JSON.stringify(delAll));}
+    var all=JSON.parse(localStorage.getItem('vishnu_custom_chapters')||'{}');
     if(!all[subject])all[subject]=[];
-    if(!all[subject].includes(chapter)){all[subject].push(chapter);localStorage.setItem('savya_custom_chapters',JSON.stringify(all));}
+    if(!all[subject].includes(chapter)){all[subject].push(chapter);localStorage.setItem('vishnu_custom_chapters',JSON.stringify(all));}
   }catch(e){}
 }
 function deleteSubject(subj) {
   var list=getCustomSubjects().filter(function(s){return s!==subj;});
-  localStorage.setItem('savya_custom_subjects',JSON.stringify(list));
-  if(BUILTIN_SUBJECTS.includes(subj)){var del=getDeletedSubjects();if(!del.includes(subj)){del.push(subj);localStorage.setItem('savya_deleted_subjects',JSON.stringify(del));}}
+  localStorage.setItem('vishnu_custom_subjects',JSON.stringify(list));
+  if(BUILTIN_SUBJECTS.includes(subj)){var del=getDeletedSubjects();if(!del.includes(subj)){del.push(subj);localStorage.setItem('vishnu_deleted_subjects',JSON.stringify(del));}}
 }
 function deleteChapter(subject,chapter) {
-  try{var all=JSON.parse(localStorage.getItem('savya_custom_chapters')||'{}');if(all[subject]){all[subject]=all[subject].filter(function(c){return c!==chapter;});localStorage.setItem('savya_custom_chapters',JSON.stringify(all));}}catch(e){}
-  if((BUILTIN_CHAPTERS[subject]||[]).includes(chapter)){try{var d=JSON.parse(localStorage.getItem('savya_deleted_chapters')||'{}');if(!d[subject])d[subject]=[];if(!d[subject].includes(chapter)){d[subject].push(chapter);localStorage.setItem('savya_deleted_chapters',JSON.stringify(d));}}catch(e){}}
+  try{var all=JSON.parse(localStorage.getItem('vishnu_custom_chapters')||'{}');if(all[subject]){all[subject]=all[subject].filter(function(c){return c!==chapter;});localStorage.setItem('vishnu_custom_chapters',JSON.stringify(all));}}catch(e){}
+  if((BUILTIN_CHAPTERS[subject]||[]).includes(chapter)){try{var d=JSON.parse(localStorage.getItem('vishnu_deleted_chapters')||'{}');if(!d[subject])d[subject]=[];if(!d[subject].includes(chapter)){d[subject].push(chapter);localStorage.setItem('vishnu_deleted_chapters',JSON.stringify(d));}}catch(e){}}
 }
 // Actual question bank (Firestore se load hua) ke andar jo subjects/chapters
 // already istemal ho rahe hain, unhe bhi list mein shamil karte hain — sirf
@@ -1282,13 +1282,13 @@ window.setBankSubject=function(subject){
 // ── Class dropdowns (v32) — Bulk Upload tab (mandatory, koi default nahi
 // hai taaki har bulk upload se pehle admin ko active choice karni pade)
 // aur Bank Edit modal (existing question ki Class dikhane/badalne ke
-// liye), dono yahi ek hi shared list use karte hain. SAVYA_CLASS_OPTIONS
+// liye), dono yahi ek hi shared list use karte hain. VISHNU_CLASS_OPTIONS
 // owner-panel.js mein define hoti hai (Owner Panel ki "Allowed Classes"
 // wali hi list — Class 9/10/11/12), isliye poore app mein ek hi jagah se
 // Class options control hote hain.
 function fillClassSelectOptions(sel, sel_val) {
   if (!sel) return;
-  var opts = window.SAVYA_CLASS_OPTIONS || [
+  var opts = window.VISHNU_CLASS_OPTIONS || [
     { id: "class_9", label: "Class 9" }, { id: "class_10", label: "Class 10" },
     { id: "class_11", label: "Class 11" }, { id: "class_12", label: "Class 12" }
   ];

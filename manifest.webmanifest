@@ -34,7 +34,7 @@
   },
   "protocol_handlers": [
     {
-      "protocol": "web+snaptestpro",
+      "protocol": "web+thevishnusharma",
       "url": "/?q=%s"
     }
   ],

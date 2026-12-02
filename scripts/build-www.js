@@ -55,7 +55,7 @@ else console.warn('WARN: SW registration block not found — app copy may regist
 const lockId = (process.env.INSTITUTE_ID || '').trim();
 if (lockId) {
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(lockId)) { console.error('INSTITUTE_ID galat hai:', lockId); process.exit(1); }
-  fs.writeFileSync(path.join(OUT, 'lock-config.js'), 'window.SNAP_LOCK_INSTITUTE = ' + JSON.stringify(lockId) + ';\n');
+  fs.writeFileSync(path.join(OUT, 'lock-config.js'), 'window.VS_LOCK_INSTITUTE = ' + JSON.stringify(lockId) + ';\n');
   console.log('app locked to institute:', lockId);
 }
 console.log('www ready:', n, 'files');

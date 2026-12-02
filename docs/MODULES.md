@@ -1,6 +1,6 @@
 # JavaScript module map
 
-The app is a classic-script application being moved gradually to ES modules. `modules/app.mjs` imports the bank module and publishes `window.SnapModules`; `modules/legacy-modules.mjs` exports the auth, tests, results, bank, OMR, admin, student and utility facades. `modules/legacy-bridge.mjs` is the explicit adapter for classic globals that ES modules cannot read as lexical bindings.
+The app is a classic-script application being moved gradually to ES modules. `modules/app.mjs` imports the bank module and publishes `window.VSModules`; `modules/legacy-modules.mjs` exports the auth, tests, results, bank, OMR, admin, student and utility facades. `modules/legacy-bridge.mjs` is the explicit adapter for classic globals that ES modules cannot read as lexical bindings.
 
 | Domain | Current implementation | Module boundary |
 |---|---|---|

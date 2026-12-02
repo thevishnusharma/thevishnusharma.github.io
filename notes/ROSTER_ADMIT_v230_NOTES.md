@@ -13,7 +13,7 @@
 
 ## Files
 Naye: `exam-roster.js` (admin, lazy: exam-manager ke saath), `admit-card.js` (student + shared renderer), `tests/unit/test_roster_admit_v230.js`.
-Badle: `exam-manager.js` (13 chhote hooks, `window.SnapRoster` na ho to purana behaviour), `index.html`, `inline/index-inline-06.js`, `sw.js`, `exam-manager.css`, `app-config.js` (kill-switch `roster`, `admitCard`), `firestore.rules`.
+Badle: `exam-manager.js` (13 chhote hooks, `window.VSRoster` na ho to purana behaviour), `index.html`, `inline/index-inline-06.js`, `sw.js`, `exam-manager.css`, `app-config.js` (kill-switch `roster`, `admitCard`), `firestore.rules`.
 
 ## ZAROORI deploy steps
 1. **Firestore rules publish karein** (firestore.rules) — warna roster save aur admit card publish "permission denied" dega.
@@ -82,10 +82,10 @@ Browser se seedha Google Form banana possible nahi (Google OAuth chahiye), isliy
 - Firestore rules me `photos/{pid}` add hua — **firestore.rules dobara publish karein.**
 
 ---
-# v233 — "Powered by SnapTest Pro" tag
+# v233 — "Powered by The Vishnu Sharma" tag
 
-Institute jo bhi output banaye usme tag: **Admit Card** (canvas footer, isliye PDF/preview/download sab me), **Result Sheet**, **Question-paper print (booklet / 4-column)** (pehle sirf naam wale institute ko aata tha; ab har institute ko tag-only patti). **OMR sheet** (HTML aur .docx) ke title me pehle se "SnapTest Pro" hai — alag se nahi badla.
-- Helper: `SnapBrand.mark` (`on()`, `text`, `html()`), branding.js me.
+Institute jo bhi output banaye usme tag: **Admit Card** (canvas footer, isliye PDF/preview/download sab me), **Result Sheet**, **Question-paper print (booklet / 4-column)** (pehle sirf naam wale institute ko aata tha; ab har institute ko tag-only patti). **OMR sheet** (HTML aur .docx) ke title me pehle se "The Vishnu Sharma" hai — alag se nahi badla.
+- Helper: `VSBrand.mark` (`on()`, `text`, `html()`), branding.js me.
 - Institute-wise chhupana: Owner Panel → institute → "Powered by chhupayein" (`hidePoweredBy`) ON ho to tag nahi aata (white-label plan ke liye).
 - Sab jagah band: `app-config.js` → `brandMark: false`.
 - Abhi tag nahi: ID card (app ke andar ka view), CSV files, OMR sheet par alag footer, exam-manager ki baaki reports.

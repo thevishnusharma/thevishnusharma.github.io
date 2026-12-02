@@ -2,11 +2,11 @@
    Purane Settings cards (ID Card, Join Code, Password...) jaise the waise rehte hain — ye unke UPAR judta hai. */
 (function () {
   "use strict";
-  var C = function () { return window.SNAP_CONFIG || {}; };
+  var C = function () { return window.VS_CONFIG || {}; };
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  function bi() { var S = window.SnapBrand; return S && S.ident ? S.ident({ name: "The Vishnu Sharma" }) : { brand: false, name: "The Vishnu Sharma", sub: "", powered: false }; }
-  function bl(sz) { var S = window.SnapBrand; return S && S.logoHtml ? S.logoHtml(sz) : '<img src="icon-512-maskable.png" alt="" style="width:' + sz + 'px;height:' + sz + 'px">'; }
+  function bi() { var S = window.VSBrand; return S && S.ident ? S.ident({ name: "The Vishnu Sharma" }) : { brand: false, name: "The Vishnu Sharma", sub: "", powered: false }; }
+  function bl(sz) { var S = window.VSBrand; return S && S.logoHtml ? S.logoHtml(sz) : '<img src="icon-512-maskable.png" alt="" style="width:' + sz + 'px;height:' + sz + 'px">'; }
   var digits = function (s) { return String(s || "").replace(/\D/g, "").slice(-10); };
 
   var IC = {
@@ -171,7 +171,7 @@
     },
     privacy: function (done) { done("Privacy & Terms", "Aapke data ke baare me", legal(true)); }
   };
-  function apkState() { var u = window.SnapAppUpdate; return u && u.state && u.state.available ? u.state : null; }
+  function apkState() { var u = window.VSAppUpdate; return u && u.state && u.state.available ? u.state : null; }
   function apkCard() {
     var st = apkState(); if (!st) return "";
     return '<div class="asp-card" style="border:1.5px solid #fdba74;background:linear-gradient(135deg,#fff7ed,#fff)"><div class="asp-line"><div class="asp-ic" style="background:' + TILE.amb + '">' + ico("dl") + '</div><div class="asp-tx"><b>New APK available' + (st.name ? " (" + esc(st.name) + ")" : "") + '</b><p>' + esc(st.notes || "A new version of the app is ready.") + '</p></div></div><div class="asp-act"><button type="button" class="asp-btn" data-go="apkdl">' + ico("dl") + ' Download &amp; Update</button></div></div>';
@@ -210,7 +210,7 @@
 
   /* ---------- page shell ---------- */
   function openPage(key) {
-    if (key === "recfix") { (async function () { try { var r = await window.SnapRecordsBackfill({ dry: true }); if (!r.recordsToFix) { toast("Sab results pehle se theek hain ✅ (" + r.students + " students check hue)"); return; } if (confirm(r.recordsToFix + " purane results me institute tag lagana hai (" + r.students + " students). Karein?")) { var a = await window.SnapRecordsBackfill({ dry: false }); toast("Done ✅ " + a.recordsToFix + " results fix hue"); } } catch (e) { toast("Fix nahi hua: " + (e.message || e)); } })(); return; }
+    if (key === "recfix") { (async function () { try { var r = await window.VSRecordsBackfill({ dry: true }); if (!r.recordsToFix) { toast("Sab results pehle se theek hain ✅ (" + r.students + " students check hue)"); return; } if (confirm(r.recordsToFix + " purane results me institute tag lagana hai (" + r.students + " students). Karein?")) { var a = await window.VSRecordsBackfill({ dry: false }); toast("Done ✅ " + a.recordsToFix + " results fix hue"); } } catch (e) { toast("Fix nahi hua: " + (e.message || e)); } })(); return; }
     if (key === "owner") { try { if (typeof window.__openOwnerPanelSafe === "function") window.__openOwnerPanelSafe(); else toast("Owner Panel available nahi"); } catch (e) {} return; }
     var f = pages[key]; if (!f) return;
     giveBack();
@@ -237,10 +237,10 @@
     else if (g === "lo") { var b3 = $("admin-logout-btn"); b3 ? b3.click() : toast("Logout button not found"); }
     else if (g === "update") { toast("⏳ Checking for updates...");
       var webCheck = function () { if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function (r) { if (!r) return toast("✅ You are on the latest version"); return r.update().then(function () { if (r.installing || r.waiting) { toast("⬆️ New version found — reloading"); setTimeout(function () { location.reload(); }, 1200); } else toast("✅ You are on the latest version"); }); }).catch(function () { toast("Update check nahi ho paya"); }); else toast("✅ You are on the latest version"); };
-      if (window.SnapAppUpdate && SnapAppUpdate.check) SnapAppUpdate.check({ manual: true }).then(function (st) { if (st && st.available) toast("📲 New APK available — download", 5000); else webCheck(); }, webCheck); else webCheck(); }
-    else if (g === "apkdl") { if (window.SnapAppUpdate) SnapAppUpdate.show(); }
-    else if (g === "cache") { toast("⏳ Cache saaf ho raha hai..."); var keep = {}; try { Object.keys(localStorage).forEach(function (k2) { if (/session|auth|firebase|savya_student|admin/i.test(k2)) keep[k2] = localStorage.getItem(k2); }); } catch (e) {}
-      Promise.resolve(window.caches && caches.keys ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k2) { return caches.delete(k2); })); }) : 0).then(function () { return navigator.serviceWorker && navigator.serviceWorker.getRegistrations ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.update(); })); }) : 0; }).catch(function () {}).then(function () { try { localStorage.removeItem("savya_bank_cache"); localStorage.removeItem("snap_bank_sync_ts"); } catch (e) {} setTimeout(function () { location.reload(); }, 600); }); }
+      if (window.VSAppUpdate && VSAppUpdate.check) VSAppUpdate.check({ manual: true }).then(function (st) { if (st && st.available) toast("📲 New APK available — download", 5000); else webCheck(); }, webCheck); else webCheck(); }
+    else if (g === "apkdl") { if (window.VSAppUpdate) VSAppUpdate.show(); }
+    else if (g === "cache") { toast("⏳ Cache saaf ho raha hai..."); var keep = {}; try { Object.keys(localStorage).forEach(function (k2) { if (/session|auth|firebase|vishnu_student|admin/i.test(k2)) keep[k2] = localStorage.getItem(k2); }); } catch (e) {}
+      Promise.resolve(window.caches && caches.keys ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k2) { return caches.delete(k2); })); }) : 0).then(function () { return navigator.serviceWorker && navigator.serviceWorker.getRegistrations ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.update(); })); }) : 0; }).catch(function () {}).then(function () { try { localStorage.removeItem("vishnu_bank_cache"); localStorage.removeItem("vs_bank_sync_ts"); } catch (e) {} setTimeout(function () { location.reload(); }, 600); }); }
     else if (g === "pub") { toast("⏳ Publish ho raha hai..."); if (window.publishBankManual) window.publishBankManual().then(function (m) { toast(m); }); else toast("Available nahi"); }
     else if (g === "bankexp") { if (window.exportBankJson) window.exportBankJson(); else toast("Export available nahi"); }
     else if (g === "bank") { if (window.refreshBankNow) { window.refreshBankNow(); toast("🔄 Bank refresh chalu ho gaya"); } else toast("Bank refresh available nahi"); }
@@ -262,14 +262,14 @@
           '<div class="asp-sec">OWNER</div><div class="asp-grp">' + row("crown", "ind", "Owner Panel", "Har institute ka admin manage karein", "owner") + '</div>' +
           '<button type="button" class="asp-row asp-logout" id="asp-logout"><span class="asp-ic" style="background:' + TILE.red + '">' + ico("out") + '</span><span class="asp-tx"><b style="color:#b91c1c">Admin Logout</b><small>Is device se admin logout</small></span></button>';
         var first = box.querySelector(".card"); if (first && first.nextSibling) box.insertBefore(m, first.nextSibling); else box.insertBefore(m, box.firstChild);
-        try { window.addEventListener("snap-apk-update", function () { var e = $("asp-data-sub"); if (e) e.textContent = apkState() ? "New APK available — update now" : "Update, cache, bank, seed"; }); } catch (e) {}
+        try { window.addEventListener("vs-apk-update", function () { var e = $("asp-data-sub"); if (e) e.textContent = apkState() ? "New APK available — update now" : "Update, cache, bank, seed"; }); } catch (e) {}
         try { var jcEl = $("institute-joincode-status"); if (jcEl && window.MutationObserver) new MutationObserver(jcMenuSub).observe(jcEl, { childList: true, characterData: true, subtree: true }); jcMenuSub(); } catch (e) {}
         loadInst().then(function (i) { var n = $("asp-hero-nm"); if (!n || !i) return; if (i.name) { n.textContent = i.name; $("asp-hero-av").textContent = initials(i.name); } var st = $("asp-hero-st"); if (st && i.active === false) { st.className = "asp-pill r"; st.innerHTML = "<i></i>Deactivated"; } });
         $("asp-logout").addEventListener("click", function () { var b = $("admin-logout-btn"); if (b) b.click(); else toast("Logout button not found"); });
       }
     } catch (e) { console.warn("[asp] mount fail", e); }
   }
-  window.SnapAdminSettings = { mount: mount, open: openPage };
+  window.VSAdminSettings = { mount: mount, open: openPage };
   function hook() {
     var o = window.renderAdminSettingsEmail;
     if (typeof o === "function" && !o.__asp) { var w = function () { var r = o.apply(this, arguments); mount(); return r; }; w.__asp = 1; window.renderAdminSettingsEmail = w; }

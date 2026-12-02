@@ -50,7 +50,7 @@ ax.text(3, 137.6, "A.  USER APPS  (sabka code ek hi repo me)", fontsize=14, colo
 apps = [
     ("Student App", ["Web (PWA) + Android APK", "Login: mobile + PIN", "Tests dena, result, admit card,", "daily challenge, notifications"]),
     ("Admin / Teacher App", ["Wahi Web + APK, role login se", "Login: email + password", "Tests, question bank, records,", "batches, OMR, fees, students"]),
-    ("Owner App", ["owner-app.html + Owner APK", "com.snaptestpro.owner", "Tabs: Home, Institutes, Alerts,", "Reads (naya), Settings"]),
+    ("Owner App", ["owner-app.html + Owner APK", "com.thevishnusharma.owner", "Tabs: Home, Institutes, Alerts,", "Reads (naya), Settings"]),
     ("Institute APK", ["Har institute ka apna APK", "Owner Panel -> 'APK banao'", "Branding + lock (appLock)", "GitHub Actions banata hai"]),
 ]
 for i, (t, ls_) in enumerate(apps):

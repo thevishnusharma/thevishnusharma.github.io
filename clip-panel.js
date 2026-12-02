@@ -1,13 +1,13 @@
 /* v248  The Vishnu Sharma Clipper panel (admin).
    - Clipper ke liye key banana / band karna
    - "Photo se test": gallery ki photo -> backend /api/clip -> AI -> PDF Drafts
-   - PDF Draft ki original photo dekhna (SnapClip.showImage)
+   - PDF Draft ki original photo dekhna (VSClip.showImage)
    Sab kuch apne backend (Render) se; Firebase ke reads nahi lagte. Popup kholna turant hota hai. */
 (function (root) {
   "use strict";
   var ov = null;
 
-  function base() { var c = root.SNAP_CONFIG && root.SNAP_CONFIG.ownBackend; return (c && c.enabled !== false && c.url) ? String(c.url).replace(/\/+$/, "") : ""; }
+  function base() { var c = root.VS_CONFIG && root.VS_CONFIG.ownBackend; return (c && c.enabled !== false && c.url) ? String(c.url).replace(/\/+$/, "") : ""; }
   function token() {
     try { var a = typeof getAuth === "function" ? getAuth() : null; return a && a.currentUser ? a.currentUser.getIdToken() : Promise.resolve(""); } catch (e) { return Promise.resolve(""); }
   }
@@ -15,7 +15,7 @@
     return token().then(function (t) {
       var h = Object.assign({}, extra || {});
       if (t) h.Authorization = "Bearer " + t;
-      var b = root.SNAP_CONFIG && root.SNAP_CONFIG.build; if (b) h["X-App-Build"] = String(b);
+      var b = root.VS_CONFIG && root.VS_CONFIG.build; if (b) h["X-App-Build"] = String(b);
       return h;
     });
   }
@@ -159,8 +159,8 @@
 
 
   /* ===================== 📥 Clip Drafts (Clipper se aaye sawaal) ===================== */
-  function lastPick() { try { return JSON.parse(localStorage.getItem("snap_clip_last") || "{}"); } catch (e) { return {}; } }
-  function savePick(p) { try { localStorage.setItem("snap_clip_last", JSON.stringify(p)); } catch (e) {} }
+  function lastPick() { try { return JSON.parse(localStorage.getItem("vs_clip_last") || "{}"); } catch (e) { return {}; } }
+  function savePick(p) { try { localStorage.setItem("vs_clip_last", JSON.stringify(p)); } catch (e) {} }
   function clipDrafts() {
     var arr = (typeof pdfDraftQuestions !== "undefined" && pdfDraftQuestions) || [];
     return arr.filter(function (d) { return d && d.status === "pending" && d.clipMeta; })
@@ -256,8 +256,8 @@
     var acts = el("div", "display:flex;flex-wrap:wrap;gap:6px;margin-top:10px");
     var B = function (t, bg, fg, fn) { var b = el("button", BTN + "padding:8px 11px;font-size:.82rem;background:" + bg + ";color:" + fg, t); b.type = "button"; b.onclick = function () { fn(b); }; return b; };
     acts.appendChild(B("✏️ Edit", "#e0e7ff", "#3730a3", function () {
-      if (!root.SnapQEdit) { alert("Editor load nahi hua, page refresh karein."); return; }
-      root.SnapQEdit.open({ title: "Clip sawaal edit", q: d, note: d.sourcePdf, onSave: function (f) {
+      if (!root.VSQEdit) { alert("Editor load nahi hua, page refresh karein."); return; }
+      root.VSQEdit.open({ title: "Clip sawaal edit", q: d, note: d.sourcePdf, onSave: function (f) {
         var payload = Object.assign({}, f, { needsReview: false, sourcePdf: "Clip • ✏️ Aapne check kiya", clipMeta: Object.assign({}, m, { answerSource: "manual" }) });
         Object.assign(d, payload);
         try { getDB().collection("pdfDrafts").doc(d.id).set(payload, { merge: true }).catch(function (e) { alert("Draft save nahi hua: " + (e && e.message || e)); }); } catch (e) {}
@@ -297,6 +297,6 @@
     }
   }
 
-  root.SnapClip = { open: open, showImage: showImage, openDrafts: openDrafts };
+  root.VSClip = { open: open, showImage: showImage, openDrafts: openDrafts };
 
 })(window);

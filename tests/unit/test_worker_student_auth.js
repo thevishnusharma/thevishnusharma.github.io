@@ -362,7 +362,7 @@ global.fetch = async (url, init = {}) => {
     assert.ok(![...kvm.keys()].some((k) => k.startsWith('td:9123456784:')), 'bharosemand devices hat gaye');
   });
   await t('OTP admin: config/send/verify use the Firebase session; claim otpAuth (this login session only) is added and existing claims are kept', async () => {
-    reset(); mails.length = 0; otpCfgReset(); idtk.users = { uid_admin: JSON.stringify({ snapRole: 'admin', instituteId: 'inst_A' }) };
+    reset(); mails.length = 0; otpCfgReset(); idtk.users = { uid_admin: JSON.stringify({ vsRole: 'admin', instituteId: 'inst_A' }) };
     sdoc('admins/ad@example.com', { active: true, instituteId: 'inst_A' });
     const T = idTok({ email: 'ad@example.com', email_verified: true }); const authTime = JSON.parse(Buffer.from(T.split('.')[1], 'base64url')).auth_time;
     let j = await (await callO('/admin/otp-config', { idToken: T })).json(); assert.strictEqual(j.required, true); assert.strictEqual(j.verified, false);
@@ -370,7 +370,7 @@ global.fetch = async (url, init = {}) => {
     assert.strictEqual((await callO('/admin/otp-verify', { idToken: T, otpId: s.otpId, code: '000000' })).status, 400);
     assert.strictEqual((await callO('/admin/otp-verify', { idToken: idTok({ email: 'ad@example.com', sub: 'uid_other' }), otpId: s.otpId, code: lastCode() })).status, 400);   // doosre user ka code nahi chalta
     assert.strictEqual((await callO('/admin/otp-verify', { idToken: T, otpId: s.otpId, code: lastCode() })).status, 200);
-    const claims = JSON.parse(idtk.users.uid_admin); assert.deepStrictEqual(claims.otpAuth, [authTime]); assert.strictEqual(claims.snapRole, 'admin'); assert.strictEqual(claims.instituteId, 'inst_A');
+    const claims = JSON.parse(idtk.users.uid_admin); assert.deepStrictEqual(claims.otpAuth, [authTime]); assert.strictEqual(claims.vsRole, 'admin'); assert.strictEqual(claims.instituteId, 'inst_A');
     const T2 = idTok({ email: 'ad@example.com', otpAuth: [authTime], auth_time: authTime }); j = await (await callO('/admin/otp-config', { idToken: T2 })).json(); assert.strictEqual(j.verified, true);
     const T3 = idTok({ email: 'ad@example.com', otpAuth: [authTime], auth_time: authTime + 500 }); j = await (await callO('/admin/otp-config', { idToken: T3 })).json(); assert.strictEqual(j.verified, false);   // nayi (chori ki) login session verified nahi
   });

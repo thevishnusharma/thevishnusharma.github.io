@@ -59,7 +59,7 @@
     for (var i = 0; i < 4; i++) {
       (function (i) {
         var row = el("div", "display:flex;align-items:center;gap:8px;margin-top:8px");
-        var r = el("input", "width:20px;height:20px;flex-shrink:0"); r.type = "radio"; r.name = "snap-qe-ans"; r.checked = ans === i; r.setAttribute("aria-label", "Sahi option " + "ABCD"[i]);
+        var r = el("input", "width:20px;height:20px;flex-shrink:0"); r.type = "radio"; r.name = "vs-qe-ans"; r.checked = ans === i; r.setAttribute("aria-label", "Sahi option " + "ABCD"[i]);
         var b = el("span", "font-weight:800;width:18px", "ABCD"[i]);
         var inp = el("input", INPUT + ";margin-top:0"); inp.type = "text";
         inp.value = (q.optionsHI && q.optionsHI[i]) || (q.options && q.options[i]) || (q.optionsEN && q.optionsEN[i]) || "";
@@ -171,5 +171,5 @@
     });
   }
 
-  window.SnapQEdit = { open: open, editDraft: editDraft, editBank: editBank, close: close };
+  window.VSQEdit = { open: open, editDraft: editDraft, editBank: editBank, close: close };
 })();

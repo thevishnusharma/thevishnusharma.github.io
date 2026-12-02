@@ -18,8 +18,8 @@ naya update na hua ho:
 1. Har card ka poora "snapshot" (naam, class, ID number, institute
    naam/logo, owner-signature naam, issue-date, photo) ab localStorage
    mein cache hota hai — Student ke liye mobile ke hisaab se
-   (`savya_idcard_student_<mobile>`), Admin ke liye email ke hisaab se
-   (`savya_idcard_admin_<email>`).
+   (`vishnu_idcard_student_<mobile>`), Admin ke liye email ke hisaab se
+   (`vishnu_idcard_admin_<email>`).
 2. Section khulte hi (async fetch shuru hone se PEHLE) agar cache mile
    to poora card usi se turant paint ho jaata hai — 0ms, koi loading
    nahi.

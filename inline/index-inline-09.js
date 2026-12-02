@@ -25,7 +25,7 @@
   //   hamesha turant khulta hai.
   // ══════════════════════════════════════════════════════════════
   let deferredInstallPrompt = null;
-  const INSTALL_POPUP_LAST_SHOWN_KEY = 'savya_install_popup_last_shown';
+  const INSTALL_POPUP_LAST_SHOWN_KEY = 'vishnu_install_popup_last_shown';
   const INSTALL_POPUP_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 ghante
 
   function isStandaloneMode() {

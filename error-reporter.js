@@ -2,19 +2,19 @@
    Kya pakadta hai:
      - JS errors, unhandled promise errors, script/css load fail
      - Firestore/Firebase errors (permission-denied, quota/resource-exhausted, unavailable...)
-     - Firebase SDK load na hona, bahut slow load (LCP/startup), login/save fail (SnapAlert.report se)
+     - Firebase SDK load na hona, bahut slow load (LCP/startup), login/save fail (VSAlert.report se)
    Alert Cloudflare Worker (/alert) par jata hai -> Worker owner ko push (FCM topic "owner_alerts") aur
    (optional) Telegram bhejta hai. Worker down/offline ho to alert phone me queue hota hai, baad me chala jata hai.
    Student ke liye koi toast/popup nahi. Ye file kabhi koi error throw nahi karti. */
 (function () {
   "use strict";
-  if (window.SnapAlert) return;
+  if (window.VSAlert) return;
 
-  var Q_KEY = "snap_alert_q_v1", COOL_KEY = "snap_alert_cool_v1", SLOW_KEY = "snap_alert_slow_v1";
+  var Q_KEY = "vs_alert_q_v1", COOL_KEY = "vs_alert_cool_v1", SLOW_KEY = "vs_alert_slow_v1";
   var SESSION_MAX = 12, COOLDOWN_MS = 30 * 60 * 1000, QUEUE_MAX = 25;
   var sent = 0, booted = Date.now(), seenSession = {}, flushing = false;
 
-  function cfg() { return window.SNAP_CONFIG || {}; }
+  function cfg() { return window.VS_CONFIG || {}; }
   function url() {
     var c = cfg();
     return String(c.alertUrl || ((c.workerUrl || "https://vishnupush.thevishnusharmaapp.workers.dev") + "/alert"));
@@ -135,7 +135,7 @@
     } catch (e) {}
   }
 
-  window.SnapAlert = { report: function (t, m, x, sv) { report(t, m, x, sv); }, flush: flush };
+  window.VSAlert = { report: function (t, m, x, sv) { report(t, m, x, sv); }, flush: flush };
 
   /* ---- JS errors + resource load fail ---- */
   window.addEventListener("error", function (e) {

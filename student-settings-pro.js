@@ -5,9 +5,9 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  function bi() { var S = window.SnapBrand; return S && S.ident ? S.ident({ name: "The Vishnu Sharma" }) : { brand: false, name: "The Vishnu Sharma", sub: "", powered: false }; }
-  function bl(sz) { var S = window.SnapBrand; return S && S.logoHtml ? S.logoHtml(sz) : '<img src="icon-512-maskable.png" alt="" style="width:' + sz + 'px;height:' + sz + 'px">'; }
-  var C = function () { return window.SNAP_CONFIG || {}; };
+  function bi() { var S = window.VSBrand; return S && S.ident ? S.ident({ name: "The Vishnu Sharma" }) : { brand: false, name: "The Vishnu Sharma", sub: "", powered: false }; }
+  function bl(sz) { var S = window.VSBrand; return S && S.logoHtml ? S.logoHtml(sz) : '<img src="icon-512-maskable.png" alt="" style="width:' + sz + 'px;height:' + sz + 'px">'; }
+  var C = function () { return window.VS_CONFIG || {}; };
   var IC = {
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
     bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8"/><path d="M10 21a2 2 0 0 0 4 0"/>',
@@ -39,7 +39,7 @@
   };
   var ico = function (n) { return '<svg class="ssp-i" viewBox="0 0 24 24">' + (IC[n] || "") + "</svg>"; };
   var TILE = { pur: "linear-gradient(135deg,#c084fc,#7e22ce)", orc: "linear-gradient(135deg,#fb923c,#c2410c)", idg: "linear-gradient(135deg,#818cf8,#3730a3)", ind: "linear-gradient(135deg,#6366f1,#4338ca)", amb: "linear-gradient(135deg,#fbbf24,#ea580c)", tea: "linear-gradient(135deg,#2dd4bf,#0f766e)", blu: "linear-gradient(135deg,#60a5fa,#1d4ed8)", gry: "linear-gradient(135deg,#94a3b8,#475569)", pnk: "linear-gradient(135deg,#f472b6,#be185d)", red: "linear-gradient(135deg,#f87171,#b91c1c)" };
-  var OPT_OUT = "savya_push_optout_v1";
+  var OPT_OUT = "vishnu_push_optout_v1";
   function txt(id) { var e = $(id); return e ? String(e.textContent || "").trim() : ""; }
   function initials(n) { var p = String(n || "S").trim().split(/\s+/); return ((p[0] || "S")[0] + (p[1] ? p[1][0] : "")).toUpperCase(); }
   function toast(m, ms) {
@@ -123,7 +123,7 @@
     if (o.offline) return n || o.unknown ? "Offline • " + (n || "") + " changes pending sync" : "Offline • using saved data";
     return n || o.unknown ? "Syncing changes…" : "Everything is synced";
   }
-  function apkState() { var u = window.SnapAppUpdate; return u && u.state && u.state.available ? u.state : null; }
+  function apkState() { var u = window.VSAppUpdate; return u && u.state && u.state.available ? u.state : null; }
   function apkCard() {
     var st = apkState(); if (!st) return "";
     return '<div class="ssp-card" style="border:1.5px solid #fdba74;background:linear-gradient(135deg,#fff7ed,#fff)"><div class="ssp-line"><div class="ssp-ic" style="background:' + TILE.amb + '">' + ico("dl") + '</div><div class="ssp-tx"><b>New APK available' + (st.name ? " (" + esc(st.name) + ")" : "") + '</b><p>' + esc(st.notes || "A new version of the app is ready.") + '</p></div></div><div class="ssp-act"><button type="button" class="ssp-btn" data-sgo="apkdl">' + ico("dl") + ' Download &amp; Update</button></div></div>';
@@ -198,15 +198,15 @@
       if (key === "notif") {
         var aiToggle = $("ssp-ai-call-toggle");
         if (aiToggle) {
-          aiToggle.onchange = function () { var enabled = !!aiToggle.checked; if (window.SnapAICall) window.SnapAICall.saveSetting(enabled); var st = $("ssp-ai-call-status"); if (st) st.textContent = enabled ? "AI voice calls are on." : "AI voice calls are off."; };
-          window.SnapAICall && window.SnapAICall.refreshSettingsUI && window.SnapAICall.refreshSettingsUI();
+          aiToggle.onchange = function () { var enabled = !!aiToggle.checked; if (window.VSAICall) window.VSAICall.saveSetting(enabled); var st = $("ssp-ai-call-status"); if (st) st.textContent = enabled ? "AI voice calls are on." : "AI voice calls are off."; };
+          window.VSAICall && window.VSAICall.refreshSettingsUI && window.VSAICall.refreshSettingsUI();
         }
       }
       if (key === "notif" && window.MutationObserver) { var bt = $("push-notify-toggle-btn"); if (bt) { pnObs = new MutationObserver(function () { var on = pnOn(), t = $("ssp-pn-t"), p = $("ssp-pn-p"); if (t) t.textContent = on ? "Notifications are ON" : "Notifications are OFF"; if (p) { p.className = "ssp-pill" + (on ? "" : " r"); p.innerHTML = "<i></i>" + (on ? "Chalu hai" : "Band hai"); } var s = $("ssp-pn-sub"); if (s) s.textContent = "Naye test ka alert • " + (on ? "ON" : "OFF"); }); pnObs.observe(bt, { childList: true, characterData: true, subtree: true }); } }
     });
   }
   function closePage() { var pg = $("ssp-page"); if (pg) pg.style.display = "none"; giveBack(); }
-  window.SnapStudentSettings = { close: closePage, open: openPage };
+  window.VSStudentSettings = { close: closePage, open: openPage };
 
   function webCheck() {
     if (!navigator.serviceWorker) return toast("Update check is not available on this device.");
@@ -231,10 +231,10 @@
     }
     if (g === "back") { ev.preventDefault(); closePage(); }
     else if (g === "sync") { if (window.OfflineSync) OfflineSync.syncNow(); else toast("Sync not available"); }
-    else if (g === "apkdl") { if (window.SnapAppUpdate) SnapAppUpdate.show(); }
+    else if (g === "apkdl") { if (window.VSAppUpdate) VSAppUpdate.show(); }
     else if (g === "update") {
       toast("⏳ Checking for updates...");
-      if (window.SnapAppUpdate && SnapAppUpdate.check) SnapAppUpdate.check({ manual: true }).then(function (st) { if (st && st.available) toast("📲 New APK available — download", 5000); else webCheck(); }, webCheck); else webCheck();
+      if (window.VSAppUpdate && VSAppUpdate.check) VSAppUpdate.check({ manual: true }).then(function (st) { if (st && st.available) toast("📲 New APK available — download", 5000); else webCheck(); }, webCheck); else webCheck();
     }
     else if (g === "cache") {
       if (!confirm("Clear cache and refresh the app? You will stay logged in.")) return;
@@ -247,19 +247,19 @@
     ev.preventDefault();
     var s = typeof window.getStudentSession === "function" ? window.getStudentSession() : null;
     var mobile = String(s && s.mobile || ""), typed = String($("ssp-delete-confirm") && $("ssp-delete-confirm").value || "").replace(/\D/g, ""), password = String($("ssp-delete-password") && $("ssp-delete-password").value || "");
-    var phone = window.SnapKey ? SnapKey.phone(mobile) : mobile, inst = String(s && s.instituteId || ""), appInst = String(window.SNAP_CONFIG && SNAP_CONFIG.instituteId || "");
+    var phone = window.VSKey ? VSKey.phone(mobile) : mobile, inst = String(s && s.instituteId || ""), appInst = String(window.VS_CONFIG && VS_CONFIG.instituteId || "");
     if (!/^\d{10}$/.test(phone) || typed !== phone || !password) { toast("Please re-check your mobile number and password."); return; }
     /* v329: institute ka apna app hai (APK) to sirf usi institute ka account is app se delete hoga */
     if (appInst && inst && appInst !== inst) { toast("Ye account is app ke institute ka nahi hai — delete nahi hoga."); return; }
     if (!confirm("Your account and linked data will be permanently deleted. This cannot be undone. Do you want to continue?")) return;
     var b = f.querySelector('button[type="submit"]'); if (b) { b.disabled = true; b.textContent = "⏳ Deleting account and data..."; }
     Promise.resolve().then(function () {
-      if (!window.SnapAuth || !SnapAuth.deleteMyAccount) throw new Error("Secure deletion service failed to load.");
-      return SnapAuth.deleteMyAccount(mobile, phone, password, inst || appInst);
+      if (!window.VSAuth || !VSAuth.deleteMyAccount) throw new Error("Secure deletion service failed to load.");
+      return VSAuth.deleteMyAccount(mobile, phone, password, inst || appInst);
     }).then(function () {
       try {
-        var saved = JSON.parse(localStorage.getItem("savya_records") || "[]");
-        if (Array.isArray(saved)) localStorage.setItem("savya_records", JSON.stringify(saved.filter(function (r) { return (window.SnapKey && SnapKey.isKey(r.mobile) ? r.mobile : String(r.mobile || "").replace(/\D/g, "").slice(-10)) !== mobile; })));
+        var saved = JSON.parse(localStorage.getItem("vishnu_records") || "[]");
+        if (Array.isArray(saved)) localStorage.setItem("vishnu_records", JSON.stringify(saved.filter(function (r) { return (window.VSKey && VSKey.isKey(r.mobile) ? r.mobile : String(r.mobile || "").replace(/\D/g, "").slice(-10)) !== mobile; })));
       } catch (e) {}
       [localStorage, sessionStorage].forEach(function (store) { try { for (var i = store.length - 1; i >= 0; i--) { var key = store.key(i); if (key && key.indexOf(mobile) >= 0) store.removeItem(key); } } catch (e) {} });
       try { if (typeof window.clearStudentSession === "function") window.clearStudentSession(); } catch (e) {}
@@ -304,8 +304,8 @@
       ["student-welcome-name", "student-dp-name", "idcard-class", "idcard-inst-name", "student-streak-badge"].forEach(function (id) { var e = $(id); e && mo.observe(e, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["style"] }); });
     }
     var n = 0, iv = setInterval(function () { paintHero(); if (++n > 20) clearInterval(iv); }, 1000);
-    window.addEventListener("snap-sync-state", function () { paintSync(); var ds = $("ssp-data-sub"); if (ds) ds.textContent = syncSub(); });
-    window.addEventListener("snap-apk-update", function () { var ds = $("ssp-data-sub"); if (ds) ds.textContent = apkState() ? "New APK available — update now" : syncSub(); });
+    window.addEventListener("vs-sync-state", function () { paintSync(); var ds = $("ssp-data-sub"); if (ds) ds.textContent = syncSub(); });
+    window.addEventListener("vs-apk-update", function () { var ds = $("ssp-data-sub"); if (ds) ds.textContent = apkState() ? "New APK available — update now" : syncSub(); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
   setTimeout(mount, 1500);

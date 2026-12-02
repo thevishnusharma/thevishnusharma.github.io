@@ -122,17 +122,17 @@ function makeEnv(rosterDoc) {
   ctx.getDB = () => ({ collection: () => ({ doc: () => ({ collection: () => ({ doc: () => ({ get: async () => ({ exists: !!rosterDoc, data: () => rosterDoc }) }) }) }) }) });
   const exm = { sets: 2, rollDigits: 2, rosterCount: rosterDoc ? rosterDoc.list.length : 0, results: [], examName: 'T' };
   ctx.__examgrCtx = { id: () => 'EX1', exam: () => exm, all: () => ({ EX1: exm }), patch: async (i, o) => { patches.push(o); Object.assign(exm, o); return true; }, refresh() {}, ensureResults: async () => [] };
-  ctx.SnapAdmit = A; vm.createContext(ctx);
+  ctx.VSAdmit = A; vm.createContext(ctx);
   vm.runInContext(R('exam-roster.js'), ctx);
   return { ctx, exm, alerts, patches, setConfirm: v => { confirmAns = v; } };
 }
 const doc = { list: roster.list, nextRoll: 4 };
 T('module: guardSave roster load hone se pehle save rokta hai', () => {
-  const e = makeEnv(doc), g = e.ctx.SnapRoster.guardSave('EX1', e.exm, { roll: '47', setLetter: 'A' }, {}, '');
+  const e = makeEnv(doc), g = e.ctx.VSRoster.guardSave('EX1', e.exm, { roll: '47', setLetter: 'A' }, {}, '');
   assert.strictEqual(g.block, true); assert.ok(/load ho raha/.test(e.alerts[0]));
 });
 (async () => {
-  const e = makeEnv(doc), S = e.ctx.SnapRoster; await S.load('EX1');
+  const e = makeEnv(doc), S = e.ctx.VSRoster; await S.load('EX1');
   const t = (name, fn) => { try { fn(); n++; console.log('  PASS ' + name); } catch (x) { console.log('  FAIL ' + name + '\n   ' + (x.stack || x)); process.exitCode = 1; } };
   t('module: guardSave flow', () => {
     e.setConfirm(false); assert.strictEqual(S.guardSave('EX1', e.exm, { roll: '47', setLetter: 'A' }, {}, '').block, true);
@@ -157,18 +157,18 @@ T('module: guardSave roster load hone se pehle save rokta hai', () => {
     assert.strictEqual(S.tag('EX1', '01'), ' · Priya Singh'); assert.strictEqual(S.tag('EX1', '55'), ''); assert.strictEqual(S.tag('NOPE', '01'), '');
   });
   const e2 = makeEnv({ list: [{ roll: '01', name: '<b>x</b>', mobile: M(9), set: 'A' }], nextRoll: 2 });
-  await e2.ctx.SnapRoster.load('EX1');
-  t('module: tag HTML escape karta hai (XSS)', () => assert.ok(!/<b>/.test(e2.ctx.SnapRoster.tag('EX1', '01')) && /&lt;b&gt;/.test(e2.ctx.SnapRoster.tag('EX1', '01'))));
-  t('module: kill-switch (SNAP_CONFIG.roster=false) par hooks kuch nahi karte', () => {
-    e.ctx.SNAP_CONFIG = { roster: false };
+  await e2.ctx.VSRoster.load('EX1');
+  t('module: tag HTML escape karta hai (XSS)', () => assert.ok(!/<b>/.test(e2.ctx.VSRoster.tag('EX1', '01')) && /&lt;b&gt;/.test(e2.ctx.VSRoster.tag('EX1', '01'))));
+  t('module: kill-switch (VS_CONFIG.roster=false) par hooks kuch nahi karte', () => {
+    e.ctx.VS_CONFIG = { roster: false };
     assert.strictEqual(S.guardSave('EX1', e.exm, { roll: '47' }, {}, '').block, false); assert.strictEqual(S.autoWhy(e.exm, { roll: '47' }, ''), '');
     assert.strictEqual(S.linkTarget('EX1', { roll: '01', setLetter: 'A' }), null); assert.deepStrictEqual(Object.keys(S.fieldsFor('EX1', '47', 'A', '')), []);
-    e.ctx.SNAP_CONFIG = { roster: true };
+    e.ctx.VS_CONFIG = { roster: true };
   });
   t('module: roster na ho to purana behaviour (koi block nahi)', () => {
     const e3 = makeEnv(null); e3.exm.rosterCount = 0;
-    assert.strictEqual(e3.ctx.SnapRoster.guardSave('EX1', e3.exm, { roll: '47' }, {}, '').block, false);
-    assert.strictEqual(e3.ctx.SnapRoster.autoWhy(e3.exm, { roll: '47' }, ''), '');
+    assert.strictEqual(e3.ctx.VSRoster.guardSave('EX1', e3.exm, { roll: '47' }, {}, '').block, false);
+    assert.strictEqual(e3.ctx.VSRoster.autoWhy(e3.exm, { roll: '47' }, ''), '');
   });
   console.log('\n' + n + ' roster tests passed');
 })();
@@ -176,7 +176,7 @@ T('module: guardSave roster load hone se pehle save rokta hai', () => {
 /* ---------- wiring ---------- */
 T('exam-manager.js me saare hooks maujood aur syntax theek', () => {
   const s = R('exam-manager.js');
-  ['window.__examgrCtx', 'SnapRoster.onScan(e,a,t,De)', 'SnapRoster.onOcr(d)', 'SnapRoster.clear()', 'SnapRoster.autoWhy(a,d,De)', 'SnapRoster.guardSave(e,a,G,F,De)', 'SnapRoster.fieldsFor(e,G.roll,F.setLetter,De)', 'SnapRoster.linkTarget(e,i)', '_roAutoLink', 'SnapRoster.tag(A,n.roll)', 'e===\"roster\"', 'SnapRoster.preload(a)', 'SnapRoster.load(a)']
+  ['window.__examgrCtx', 'VSRoster.onScan(e,a,t,De)', 'VSRoster.onOcr(d)', 'VSRoster.clear()', 'VSRoster.autoWhy(a,d,De)', 'VSRoster.guardSave(e,a,G,F,De)', 'VSRoster.fieldsFor(e,G.roll,F.setLetter,De)', 'VSRoster.linkTarget(e,i)', '_roAutoLink', 'VSRoster.tag(A,n.roll)', 'e===\"roster\"', 'VSRoster.preload(a)', 'VSRoster.load(a)']
     .forEach(h => assert.ok(s.includes(h), h));
   new vm.Script(s); // parse
 });

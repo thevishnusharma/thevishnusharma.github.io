@@ -25,9 +25,9 @@ const files = {
 let activeClass = 'class_10';
 let weakPracticeQuestionCount = 0;
 const window = {
-  SNAP_CONFIG: { workerUrl: '' },
+  VS_CONFIG: { workerUrl: '' },
   __bankIdb: { get: async () => null, put: async () => true, delete: async () => true },
-  SavyaExtras: {
+  VishnuExtras: {
     syncPracticeFilters() {},
     startWeakChapterPractice() { weakPracticeQuestionCount = window.questionBank.length; }
   },
@@ -49,7 +49,7 @@ global.alert = () => {};
   assert.strictEqual(Array.from(math, (q) => q.id).join(','), 'm1,m2');
   assert.ok(Array.from(math).every((q) => q.classId === 'class_10'));
 
-  await window.SavyaExtras.startWeakChapterPractice(['Chapter 1'], 15);
+  await window.VishnuExtras.startWeakChapterPractice(['Chapter 1'], 15);
   assert.strictEqual(weakPracticeQuestionCount, 3, 'weak-topic flow loads all subjects for the active class');
   assert.ok(window.questionBank.every((q) => q.classId === 'class_10'), 'no other-class rows are loaded');
 

@@ -17,7 +17,7 @@ Ye ek hi zip hai: grading server-side (v375) + answer key hiding (v376). Pehle w
 1. Cloudflare dashboard -> Workers & Pages -> **vishnupush** -> Edit code.
 2. Zip ke `push-worker/worker.js` ka poora text purane code ki jagah paste karein.
 3. **Deploy** dabayein.
-4. Check: browser me `https://vishnupush.thevishnusharmaapp.workers.dev` kholein -> `{"ok":true,"service":"snaptestpro-push"}` aana chahiye.
+4. Check: browser me `https://vishnupush.thevishnusharmaapp.workers.dev` kholein -> `{"ok":true,"service":"thevishnusharma-push"}` aana chahiye.
 (Naya secret/variable/binding nahi chahiye. Purane SERVICE_ACCOUNT_JSON, PROJECT_ID waise hi rahenge.)
 
 ## STEP 2 — Site files GitHub par

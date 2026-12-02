@@ -7,11 +7,11 @@ function extract(name) { const i = script.indexOf('async function ' + name); ass
 function harness(over = {}) {
   const log = { alerts: [], panels: [], sessions: [], modes: [], registered: [], logins: [], remembered: [], serials: [] };
   const g = {
-    window: { SNAP_CONFIG: { termsVersion: 'tv1' }, SnapKey: { on: () => true, compose: (i, p) => i + '__' + p, remember: (i) => log.remembered.push(i) }, SavyaIdCard: { getOrAssignStudentSerial: (db, i, k) => { log.serials.push([i, k]); return Promise.resolve(); } } },
+    window: { VS_CONFIG: { termsVersion: 'tv1' }, VSKey: { on: () => true, compose: (i, p) => i + '__' + p, remember: (i) => log.remembered.push(i) }, VishnuIdCard: { getOrAssignStudentSerial: (db, i, k) => { log.serials.push([i, k]); return Promise.resolve(); } } },
     alert: (m) => log.alerts.push(String(m)), showStudentAuthPanel: (p) => log.panels.push(p), setStudentSession: (s) => log.sessions.push(s), showMode: (m) => log.modes.push(m), watchStudentAccountStatus: () => {}, getDB: () => ({}),
-    SnapAuth: { register: async (...a) => { log.registered.push(a); if (over.register) return over.register(...a); return { ok: true }; }, login: async (...a) => { log.logins.push(a); if (over.login) return over.login(...a); return { mobile: a[2] + '__' + a[0], name: 'X' }; } },
+    VSAuth: { register: async (...a) => { log.registered.push(a); if (over.register) return over.register(...a); return { ok: true }; }, login: async (...a) => { log.logins.push(a); if (over.login) return over.login(...a); return { mobile: a[2] + '__' + a[0], name: 'X' }; } },
   };
-  g.SnapKey = g.window.SnapKey; vm.createContext(g); vm.runInContext(extract('_registerViaWorker') + '\nthis.f=_registerViaWorker;', g);
+  g.VSKey = g.window.VSKey; vm.createContext(g); vm.runInContext(extract('_registerViaWorker') + '\nthis.f=_registerViaWorker;', g);
   return { run: (x) => g.f(Object.assign({ name: 'Ravi', phone: '9876543210', password: 'Secret#77', pin: '4321', inst: 'inst_A', classId: 'class_10', ageGroup: 'adult', guardianName: '', guardianMobile: '', joinCode: 'ABC123' }, x)), log };
 }
 (async () => {
@@ -20,12 +20,12 @@ function harness(over = {}) {
     const r = R('firestore.rules'); assert.ok(/function anonLockdownOn\(\)\s*\{\s*return !exists\([\s\S]*?config\/privacy\) \|\|[\s\S]*?get\('anonLockdown', true\) != false/.test(r)); assert.ok(r.includes("!anonLockdownOn()"));
   });
   await t('register page + login dropdown load institutes from the Worker (not Firestore) when serverAuth is ON', () => {
-    assert.ok(/async function _fetchRegisterInstitutes\(db\)\{if\(window\.SnapAuth&&SnapAuth\.enabled\(\)\)return await SnapAuth\.institutes\(\)/.test(script));
+    assert.ok(/async function _fetchRegisterInstitutes\(db\)\{if\(window\.VSAuth&&VSAuth\.enabled\(\)\)return await VSAuth\.institutes\(\)/.test(script));
     assert.ok(!/\(await t\.collection\("institutes"\)\.where\("active","==",!0\)\.get\(\)\)/.test(script), 'direct Firestore institutes query removed from register');
-    const sk = R('snap-key.js'); assert.ok(sk.includes('window.SnapAuth.institutes()'));
+    const sk = R('vs-key.js'); assert.ok(sk.includes('window.VSAuth.institutes()'));
   });
   await t('registerStudent: serverAuth branch runs BEFORE any Firestore read/write and does not touch instituteJoinCodeChecks', () => {
-    const rs = extract('registerStudent'), a = rs.indexOf('_registerViaWorker('), b = rs.indexOf('SnapKey.registerKey'), c = rs.indexOf('instituteJoinCodeChecks');
+    const rs = extract('registerStudent'), a = rs.indexOf('_registerViaWorker('), b = rs.indexOf('VSKey.registerKey'), c = rs.indexOf('instituteJoinCodeChecks');
     assert.ok(a > 0 && a < b && a < c, 'worker branch must come first');
   });
   await t('register -> login -> student session (key = inst__mobile), join code + profile go to the Worker', async () => {
@@ -53,7 +53,7 @@ function harness(over = {}) {
     assert.deepStrictEqual(h.log.panels, ['login']); assert.strictEqual(h.log.sessions.length, 0); assert.deepStrictEqual(h.log.modes, []);
   });
   await t('stale student session guard: only active when anonymousAuth === false and serverAuth ON', () => {
-    assert.ok(/function _guardStaleStudentSession\(\)\{try\{const v=window\.vishnuFirebase;if\(!v\|\|!v\.authReady\|\|\(window\.SNAP_CONFIG\|\|\{\}\)\.anonymousAuth!==!1\|\|!\(window\.SnapAuth&&SnapAuth\.enabled\(\)\)\)return;/.test(script));
+    assert.ok(/function _guardStaleStudentSession\(\)\{try\{const v=window\.vishnuFirebase;if\(!v\|\|!v\.authReady\|\|\(window\.VS_CONFIG\|\|\{\}\)\.anonymousAuth!==!1\|\|!\(window\.VSAuth&&VSAuth\.enabled\(\)\)\)return;/.test(script));
     assert.ok(script.includes('function init(){_guardStaleStudentSession(),'));
   });
   await t('owner Security Center: checkbox markup is built with correct precedence and lists anonLockdown', () => {

@@ -22,14 +22,14 @@ node --check OK, check-precache OK (99 entries), unit tests 44/46 (2 purane fail
 - DELETE_THESE.txt me read-meter.js joda (zip se file delete nahi hoti, GitHub par haath se delete karo).
 
 ## v238 (build 233)
-- owner-panel.js: Branding box me checkbox '"Powered by SnapTest Pro" chhupayein' (hidePoweredBy). Save par institute doc me likhta hai, cache (snap_brand_<id>) saaf hota hai. Rules me badlav nahi (owner ko write pehle se hai).
+- owner-panel.js: Branding box me checkbox '"Powered by The Vishnu Sharma" chhupayein' (hidePoweredBy). Save par institute doc me likhta hai, cache (vs_brand_<id>) saaf hota hai. Rules me badlav nahi (owner ko write pehle se hai).
 - Unit tests ab 46/46 (test_branding2_v221 pass) => CI green hona chahiye.
 
 ## v239 (build 234) — master-prompt Batch 1+2
 - package-lock.json (lockfileVersion 3) + CI/APK workflows `npm ci`; Actions SHA-pinned.
 - ci.yml: JS syntax check (sab .js/.mjs) + alag `rules` job (Firebase emulator, Java 17).
 - Worker: App Check verify (APPCHECK_MODE off|monitor|enforce, default off) + client header (firebase-config.js). Docs: docs/APP_CHECK.md
-- Display brand "SmarTest Pro" (technical IDs untouched): docs/BRAND_NAME_INVENTORY.md
+- Display brand "The Vishnu Sharma" (technical IDs untouched): docs/BRAND_NAME_INVENTORY.md
 - A11y: axe-core scan, serious=0 (owner-app boot contrast, index heading order, offline main landmark)
 - Tests 48/48 (naye: test_worker_appcheck, test_appcheck_fetch; 5 brand tests ki naam-expectation naye naam par)
 

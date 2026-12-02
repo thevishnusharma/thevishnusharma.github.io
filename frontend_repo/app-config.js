@@ -4,7 +4,7 @@
    Help & Support / About me dikhega. Khaali ("") chhodne par wo
    option apne aap chhup jata hai.
    ============================================================ */
-window.SNAP_CONFIG = {
+window.VS_CONFIG = {
   appName: "The Vishnu Sharma",
   // HYBRID MODE: kuch collections free apne backend par. enabled:false = sab kuch Firebase par (kill-switch). enabled:true = chalu.
   ownBackend: {
@@ -24,7 +24,7 @@ window.SNAP_CONFIG = {
   tagline: "Smart Practice • Better Result",
   version: "1.4.120",
   workerUrl: "https://vishnupush.thevishnusharmaapp.workers.dev",   // Cloudflare Worker (bank + push + owner alerts)
-  ownFiles: false,                                                    // DEPRECATED (v216): Cloudflare R2 "SnapFiles" band hai aur rahega — file upload ab Google Drive se. Code abhi rakha hai, aage hatega.
+  ownFiles: false,                                                    // DEPRECATED (v216): Cloudflare R2 "VSFiles" band hai aur rahega — file upload ab Google Drive se. Code abhi rakha hai, aage hatega.
   googleClientId: "664674204531-7in3b6378nludpsjoomt429ql22hl3ms.apps.googleusercontent.com",                                                 // <-- yahan Google OAuth Web Client ID daalein (DRIVE_SETUP_HINDI.md dekhein). Khaali = Drive upload band
   branding2: true,                                                    // v221: gehri branding — splash, login card, result sheet, print header, "Powered by". false = purana look (kill-switch)
   demo: true,                                                         // v220: Owner Panel "Demo Institute" (seed/reset). false = buttons chhup jate hain (kill-switch)

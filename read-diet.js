@@ -7,12 +7,12 @@
 
    Safety: cache max 4 ghante purana (admin ka 30 min); ver doc na mile / offline ho to cache chalta hai;
            student batch page par 🔄 se force refresh; push aate hi bell/tests refresh.
-   Fallback: ye file na chale to app bilkul pehle jaisa (live listener / full read) chalta rahega. Kill-switch: SNAP_CONFIG.readDiet = false */
+   Fallback: ye file na chale to app bilkul pehle jaisa (live listener / full read) chalta rahega. Kill-switch: VS_CONFIG.readDiet = false */
 (function () {
   "use strict";
-  var W = window; if (W.SnapDiet) return;
-  var API = W.SnapDiet = {}, H = 3600000;
-  function on() { return !(W.SNAP_CONFIG && W.SNAP_CONFIG.readDiet === false); }
+  var W = window; if (W.VSDiet) return;
+  var API = W.VSDiet = {}, H = 3600000;
+  function on() { return !(W.VS_CONFIG && W.VS_CONFIG.readDiet === false); }
   function DB() { var v = W.vishnuFirebase; return v && v.enabled ? v.db : null; }
   function adminUser() { try { var u = W.vishnuFirebase.auth.currentUser; return !!(u && !u.isAnonymous && u.email); } catch (e) { return false; } }
   function adminInst() { try { return adminUser() && typeof getCurrentAdminInstituteId === "function" ? getCurrentAdminInstituteId() : null; } catch (e) { return null; } }
@@ -76,12 +76,12 @@
     var stopped = false;
     API.ver(inst).then(function (ver) {
       if (stopped) return;
-      var meta = jget("snap_diet_tests_meta"), cur = ver ? (ver.tests || 0) : null;
+      var meta = jget("vs_diet_tests_meta"), cur = ver ? (ver.tests || 0) : null;
       var ok = meta && meta.inst === inst && Date.now() - meta.at < 4 * H && (cur === null || meta.v === cur);
       var p = ok ? q.get({ source: "cache" }).then(function (s) { return s.size && s.size >= meta.n ? s : null; }, function () { return null; }) : Promise.resolve(null);
       return p.then(function (s) {
         if (s) return s;
-        return q.get().then(function (sv) { jset("snap_diet_tests_meta", { inst: inst, v: cur === null ? 0 : cur, n: sv.size, at: Date.now() }); return sv; });
+        return q.get().then(function (sv) { jset("vs_diet_tests_meta", { inst: inst, v: cur === null ? 0 : cur, n: sv.size, at: Date.now() }); return sv; });
       });
     }).then(function (s) { if (!stopped && s) { lastTests = Date.now(); cb(s); } }).catch(function (e) { if (!stopped && err) err(e); });
     return function () { stopped = true; };
@@ -145,9 +145,9 @@
   function refreshNow() {
     API.invalidate();
     try { if (student() && typeof syncTests === "function") syncTests(); } catch (e) {}
-    try { W.__snapBellRefresh && W.__snapBellRefresh(); } catch (e) {}
+    try { W.__vsBellRefresh && W.__vsBellRefresh(); } catch (e) {}
   }
-  W.addEventListener("snap-push-in", function () { setTimeout(refreshNow, 1500); });
+  W.addEventListener("vs-push-in", function () { setTimeout(refreshNow, 1500); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && student() && Date.now() - lastTests > 180000) { lastTests = Date.now(); API.invalidate(); try { typeof syncTests === "function" && syncTests(); } catch (e) {} } });
 
   if (on() && !installWrites()) { var n = 0, iv = setInterval(function () { if (installWrites() || ++n > 20) clearInterval(iv); }, 500); }

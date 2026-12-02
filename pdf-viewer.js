@@ -1,10 +1,10 @@
-/* SnapPdf (v172) — app ke andar PDF viewer (pdf.js, repo me hi: vendor/pdfjs/ — Mozilla, Apache-2.0; koi bahari service nahi).
+/* VSPdf (v172) — app ke andar PDF viewer (pdf.js, repo me hi: vendor/pdfjs/ — Mozilla, Apache-2.0; koi bahari service nahi).
    - Badi PDF (31 MB, 100 MB...) bhi turant: sirf wahi pages mangwata hai jo screen par dikhte hain (HTTP Range).
    - Sirf pehli PDF kholne par pdf.js load hota hai (app ki start-up speed par asar nahi).
    - Page-by-page, screen ki chaudai ke hisaab se; − / + zoom; page number; ⬇ aur Open ↗ bhi. */
 (function () {
   "use strict";
-  if (window.SnapPdf) return;
+  if (window.VSPdf) return;
   var VER = "3.11.174", loading = null;
   function abs(p) { return new URL(p, document.baseURI).href; }
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -120,5 +120,5 @@
     }).catch(function (e) { fail(e); });
     return { close: close };
   }
-  window.SnapPdf = { open: open };
+  window.VSPdf = { open: open };
 })();

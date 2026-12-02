@@ -3,7 +3,7 @@
 Yeh fix pichli baar diye gaye `pagespeed-perf-fix-v28/v29` zip se ALAG
 hai — us zip mein sirf `index.html` ka ek partial/purana copy tha, jo
 project ke asli source se match nahi karta tha. Ye v114 fix aapke
-**asli, poore website zip** (`snaptestpro-v113-idcard-debug.zip`) par
+**asli, poore website zip** (`vishnusharma-v113-idcard-debug.zip`) par
 kiya gaya hai — sab files (index.html, sw.js, firebase.json, _headers,
 logo, splash) isi mein included hain, deploy karne ke liye seedha ye
 zip use karein.
@@ -44,7 +44,7 @@ likhi hui hain — isliye thodi der baad load hone se koi feature nahi
 tootta.
 
 ### 4) Header logo + splash image over-sized the
-- `snaptestpro-logo.png`: 512×512 (241 KiB) sirf ~40px height ke liye
+- `the-vishnu-sharma-logo.png`: 512×512 (241 KiB) sirf ~40px height ke liye
   → 200×200 par resize, **241 KiB → 55 KiB**.
 - `splash-screen.jpg`: quality 92 → 78, **76 KiB → 46 KiB** (visually
   identical).
@@ -58,7 +58,7 @@ nahi hongi. **Jaan-boojh kar `immutable`/1-saal nahi rakha** — agar
 kabhi logo/splash file same naam se update ki, to purane cached users
 ko turant naya nahi dikhega; 7 din ek safe middle-ground hai. Agar
 future mein logo/splash badalne ka plan ho, to filename change karein
-(jaise `snaptestpro-logo-v2.png`) taaki cache turant bust ho jaaye.
+(jaise `the-vishnu-sharma-logo-v2.png`) taaki cache turant bust ho jaaye.
 JS/CSS/HTML ke cache rules jaan-boojh kar NAHI chheda — wo already
 `no-cache, must-revalidate` hain, jo aapki app-update-safety strategy
 ke liye zaroori hai (students ko hamesha latest code milta rahe).

@@ -1,7 +1,7 @@
 /* v219 Phase 3A — Naya Institute Wizard (Owner Panel).
    Maujooda cheezein hi use karta hai: institutes collection ka .add(), branding/plan ke wahi fields
    (brandColor, tagline, logoDataUrl, plan, studentLimit, storageLimitMB, youtubeChannelUrl) aur ownerApkInfo().
-   Koi naya data model nahi. Kill-switch: SNAP_CONFIG.onboarding = false  -> purana single form.
+   Koi naya data model nahi. Kill-switch: VS_CONFIG.onboarding = false  -> purana single form.
    Billing / invoice / renewal ka kuch nahi. */
 (function () {
   "use strict";
@@ -12,10 +12,10 @@
   var S = null, step = 0, box = null, busy = false, created = null;
 
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function cfg() { return window.SNAP_CONFIG || {}; }
+  function cfg() { return window.VS_CONFIG || {}; }
   function presets(p) { var o = (cfg().plans || {})[p] || {}; return { slim: o.studentLimit != null ? +o.studentLimit : 0, lim: +o.storageLimitMB || 0 }; }
   function classOpts() {
-    try { if (typeof SAVYA_CLASS_OPTIONS !== "undefined" && SAVYA_CLASS_OPTIONS.length) return SAVYA_CLASS_OPTIONS; } catch (e) {}
+    try { if (typeof VISHNU_CLASS_OPTIONS !== "undefined" && VISHNU_CLASS_OPTIONS.length) return VISHNU_CLASS_OPTIONS; } catch (e) {}
     return [{ id: "class_9", label: "Class 9" }, { id: "class_10", label: "Class 10" }, { id: "class_11", label: "Class 11" }, { id: "class_12", label: "Class 12" }];
   }
   function fresh() { var p = presets("Free"); return { name: "", owner: "", classes: ["class_10"], color: "#4f46e5", tagline: "", logo: "", plan: "Free", slim: p.slim, lim: p.lim, yt: "" }; }

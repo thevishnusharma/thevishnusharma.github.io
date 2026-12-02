@@ -9,7 +9,7 @@ Reviews are checked before going live. Flow:
 Fields per review (all editable by hand):
 - `show`: false hides it without deleting
 - `pin`: true keeps it at the top
-- `reply`: optional text shown under it as "Reply from SnapTest Pro"
+- `reply`: optional text shown under it as "Reply from The Vishnu Sharma"
 
 Example:
 [

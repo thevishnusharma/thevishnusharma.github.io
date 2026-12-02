@@ -1,7 +1,7 @@
 /* IndexedDB cache for admin's full bank and student class/subject chunks. */
 (function () {
   "use strict";
-  var DB = "snap_bank_db_v1", ST = "kv", KEY = "bank";
+  var DB = "vs_bank_db_v1", ST = "kv", KEY = "bank";
   function open() {
     return new Promise(function (res) {
       try {

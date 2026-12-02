@@ -22,7 +22,7 @@ try {
   if (!/^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/.test(bucket)) throw new Error('FIRESTORE_BACKUP_BUCKET must be a bucket name without gs:// or a path.');
   if (apply && confirmed !== staging) throw new Error(`For --apply, also pass --confirm-restore=${staging}.`);
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-  const uri = `gs://${bucket}/snaptestpro/firestore/${stamp}`;
+  const uri = `gs://${bucket}/thevishnusharma/firestore/${stamp}`;
   const exportArgs = ['firestore', 'export', uri, `--project=${source}`, '--database=(default)'];
   const snapshotTime = String(process.env.FIRESTORE_SNAPSHOT_TIME || '').trim();
   if (snapshotTime) {

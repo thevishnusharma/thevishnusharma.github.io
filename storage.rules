@@ -13,7 +13,7 @@ service firebase.storage {
          Ab Firestore ke isAdmin() jaisa: Owner ya (active admin-doc / legacy admin email) AUR institute match. */
       function hasAdminDoc() { return firestore.exists(/databases/(default)/documents/admins/$(request.auth.token.email)); }
       function isOwnerUser() {
-        return isEmailUser() && (request.auth.token.get('snapRole', '') == 'owner' || request.auth.token.email == "thevishnusharmaapp@gmail.com");
+        return isEmailUser() && (request.auth.token.get('vsRole', '') == 'owner' || request.auth.token.email == "thevishnusharmaapp@gmail.com");
       }
       function isDocAdmin() { return isEmailUser() && hasAdminDoc() && adminDoc().get('active', false) == true; }
       function isLegacyAdmin() {

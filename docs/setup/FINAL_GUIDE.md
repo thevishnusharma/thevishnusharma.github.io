@@ -157,7 +157,7 @@ Variables (same page ka **Variables** tab): `APP_URL` pehle se set hai (`https:/
 ### A. Pehli jaanch (2 min)
 - [ ] **A1.** Website kholein → page normal khula, blank nahi. **Expected:** login screen/home dikhta hai.
 - [ ] **A2.** Phone ka app band karke dobara kholein, 1–2 baar background/foreground karein. **Expected:** naya version lag jaata hai (Settings → About me build `163`).
-- [ ] **A3.** (Optional) PC browser me `F12 → Console` — **Expected:** koi laal error nahi (`[SnapPush]`/`[OfflineSync]` warning normal ho sakti hai).
+- [ ] **A3.** (Optional) PC browser me `F12 → Console` — **Expected:** koi laal error nahi (`[VSPush]`/`[OfflineSync]` warning normal ho sakti hai).
 
 ### B. Admin Settings
 - [ ] **B1.** Admin login → Settings. **Expected:** upar institute card (naam, email, Active), neeche groups: Account / Manage / Support / Owner, aur Admin Logout. **Purane lambe cards (ID Card, Join Code, Theme, Seed, Password) ab menu me nahi dikhne chahiye.**
@@ -202,7 +202,7 @@ Variables (same page ka **Variables** tab): `APP_URL` pehle se set hai (`https:/
 
 ### F. Update system
 - [ ] **F1.** Settings → App & Data → **Update check** (admin aur student dono). **Expected:** "Aap latest version par hain" (jab tak naya APK na bane).
-- [ ] **F2.** (Pehla naya APK) GitHub → Actions → **Build Android App** → Run. Green tick ka wait. **Expected:** repo me **Releases** me `The Vishnu Sharma 1.0.N` + `SnapTestPro.apk`; `app-version.json` me `build` badal gaya.
+- [ ] **F2.** (Pehla naya APK) GitHub → Actions → **Build Android App** → Run. Green tick ka wait. **Expected:** repo me **Releases** me `The Vishnu Sharma 1.0.N` + `The-Vishnu-Sharma.apk`; `app-version.json` me `build` badal gaya.
 - [ ] **F3.** Purani APK wale phone par app kholo ya Update check dabao. **Expected:** "**Naya APK aaya hai**" dialog (Download & Update / Baad mein).
 - [ ] **F4.** **Download & Update** → Chrome download → file par tap → Install. **Expected:** purane app ke upar install, login/data bana. (Pehli baar "Install unknown apps" permission Allow karni pad sakti hai.)
 - [ ] **F5.** Build ke ~2 min baad admin/student phone par push "Naya APK aaya hai" (audience ke hisaab se).
@@ -287,7 +287,7 @@ curl.exe -X POST https://cool-thunder-a280.vishnu1234stm.workers.dev/broadcast -
 - Aage koi bhi native badlav (permission, naya plugin, icon/naam, Firebase config) sirf naye APK se aata hai — tab Section 4 wala "Naya APK" flow chalaiye.
 
 **Naya APK banane ke baad ye check karein:**
-- [ ] Release me `SnapTestPro.apk`, version `1.0.<run number>`.
+- [ ] Release me `The-Vishnu-Sharma.apk`, version `1.0.<run number>`.
 - [ ] Settings → About me build number badha hua.
 - [ ] Purane phone par dialog → install → login/data bana.
 - [ ] Naye APK me notification, offline, settings sab pehle jaisa (Section 6 ke B–E dobara halka-sa).

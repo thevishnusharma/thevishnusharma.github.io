@@ -7,9 +7,9 @@
 (function () {
   "use strict";
   var VERSION_URL = "https://raw.githubusercontent.com/thevishnusharma/thevishnusharma.github.io/main/app-version.json";
-  var SNOOZE_KEY = "snap_apk_snooze_v1", LAST_KEY = "snap_apk_lastcheck_v1";
+  var SNOOZE_KEY = "vs_apk_snooze_v1", LAST_KEY = "vs_apk_lastcheck_v1";
   var state = { available: false, checked: false, build: 0, name: "", url: "", notes: "", force: false, installedBuild: 0, installedName: "" };
-  window.SnapAppUpdate = { state: state, check: function () { return Promise.resolve(state); }, open: function () {}, show: function () {} };
+  window.VSAppUpdate = { state: state, check: function () { return Promise.resolve(state); }, open: function () {}, show: function () {} };
 
   function getCap() {
     var w = []; try { if (window.top) w.push(window.top); } catch (e) {}
@@ -54,13 +54,13 @@
       var inst = a[0], apk = (a[1] && a[1].apk) || {}, latest = parseInt(apk.build, 10) || 0;
       state.checked = true; state.installedBuild = inst.build; state.installedName = inst.name;
       state.build = latest; state.name = String(apk.name || ""); state.url = String(apk.url || ""); state.notes = String(apk.notes || "");
-      state.available = !!(inst.build && latest > inst.build && /^https:\/\/github\.com\//.test(state.url)) && !/^com\.snaptestpro\.i[a-z0-9]/.test(inst.id || "");   /* v175: institute APK ko main app ka update prompt nahi */
+      state.available = !!(inst.build && latest > inst.build && /^https:\/\/github\.com\//.test(state.url)) && !/^com\.thevishnusharma\.i[a-z0-9]/.test(inst.id || "");   /* v175: institute APK ko main app ka update prompt nahi */
       state.force = !!(apk.force && state.available);
       try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
-      try { window.dispatchEvent(new CustomEvent("snap-apk-update", { detail: state })); } catch (e) {}
+      try { window.dispatchEvent(new CustomEvent("vs-apk-update", { detail: state })); } catch (e) {}
       if (state.available && (opts.manual || state.force || !snoozed(latest))) whenIdle(0);
       return state;
-    }).catch(function (e) { console.warn("[SnapAppUpdate]", e && e.message || e); return state; });
+    }).catch(function (e) { console.warn("[VSAppUpdate]", e && e.message || e); return state; });
   }
   function whenIdle(n) { if (!state.available) return; if (examActive() && n < 40) return void setTimeout(function () { whenIdle(n + 1); }, 45000); show(); }
 
@@ -94,7 +94,7 @@
     try { window.location.href = url; } catch (e) { cap.nativePromise("Browser", "open", { url: url }).catch(function () {}); }
   }
 
-  window.SnapAppUpdate = { state: state, check: check, open: openDownload, show: show };
+  window.VSAppUpdate = { state: state, check: check, open: openDownload, show: show };
   setTimeout(function () { check({}); }, 5000);
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState !== "visible") return;

@@ -7,7 +7,7 @@
   "use strict";
   var ok = false, last = null;
   function fb() { var v = window.vishnuFirebase; return v && v.enabled ? v : null; }
-  window.SnapSession = {
+  window.VSSession = {
     ok: function () { return ok; },
     establish: function (mobile, proof) {
       try {
@@ -15,8 +15,8 @@
         return Promise.resolve(v.authReady).catch(function () {}).then(function () {
           var u = v.auth && v.auth.currentUser; if (!u) return false;
           return v.db.collection("studentSessions").doc(u.uid).set({ mobile: String(mobile), proof: String(proof), at: firebase.firestore.FieldValue.serverTimestamp() })
-            .then(function () { ok = true; last = String(mobile); try { localStorage.setItem("snap_sess_ok", "1"); } catch (e) {} return true; })
-            .catch(function (e) { ok = false; try { localStorage.setItem("snap_sess_ok", "0"); } catch (x) {} return false; });
+            .then(function () { ok = true; last = String(mobile); try { localStorage.setItem("vs_sess_ok", "1"); } catch (e) {} return true; })
+            .catch(function (e) { ok = false; try { localStorage.setItem("vs_sess_ok", "0"); } catch (x) {} return false; });
         });
       } catch (e) { return Promise.resolve(false); }
     },

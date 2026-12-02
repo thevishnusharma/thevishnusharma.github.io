@@ -1,4 +1,4 @@
-/* v231 — Exam Registration (SnapReg): test banne se PEHLE students register + roll shuffle + admit card publish.
+/* v231 — Exam Registration (VSReg): test banne se PEHLE students register + roll shuffle + admit card publish.
    Flow:  📝 Registration banao -> students jodo (roll abhi NAHI bante) -> jab chaho "Publish":
           sabke Roll No RANDOM shuffle hokar bante hain (institute-wise cluster nahi) + Admit Card student app me + PDF.
           Baad me Exam banao -> "Registration se jodein" -> wahi roll/students exam roster me aa jaate hain (exam-roster.js linkRegistration).
@@ -9,7 +9,7 @@
           examRegistrations/{id}/roster/main   = { list:[{name,mobile,father,cls,dob,group,hasPhoto,roll?}], retired:[roll,...] }
           examRegistrations/{id}/photos/{mobile} = { photo: dataURL (240x300 jpeg) }
           studentAdmitCards/{regId}_{mobile}   = student ko dikhne wala card (publish par bantा hai)
-   Kill-switch: SNAP_CONFIG.registration=false (ya roster=false) -> panel nahi khulta. */
+   Kill-switch: VS_CONFIG.registration=false (ya roster=false) -> panel nahi khulta. */
 (function (root) {
   "use strict";
   var REGS = "examRegistrations", CARDS = "studentAdmitCards", MAX = 3000;
@@ -155,8 +155,8 @@
   if (typeof document === "undefined") return;
 
   /* ======================= BROWSER PART ======================= */
-  var S = { regs: [], reg: null, R: null, tq: "", pdfGroup: "", photos: {}, edit: null, photo: null, setup: false }, OV = null, EP_KEY = "snap_reg_gs";
-  function on() { return !(root.SNAP_CONFIG && (root.SNAP_CONFIG.registration === false || root.SNAP_CONFIG.roster === false)); }
+  var S = { regs: [], reg: null, R: null, tq: "", pdfGroup: "", photos: {}, edit: null, photo: null, setup: false }, OV = null, EP_KEY = "vs_reg_gs";
+  function on() { return !(root.VS_CONFIG && (root.VS_CONFIG.registration === false || root.VS_CONFIG.roster === false)); }
   function DB() { return typeof root.getDB === "function" ? root.getDB() : null; }
   function FV() { return root.firebase.firestore.FieldValue; }
   function iidNow() { try { return typeof getCurrentAdminInstituteId === "function" ? getCurrentAdminInstituteId() : null; } catch (e) { return null; } }
@@ -169,7 +169,7 @@
   function $(id) { return document.getElementById(id); }
   function val(id) { var e = $(id); return e ? (e.value || "").trim() : ""; }
   function note(msg) { var n = $("reg-notice"); if (!n) return; n.textContent = msg || ""; n.hidden = !msg; }
-  function prettyDate(d) { return root.SnapAdmit && root.SnapAdmit.prettyDate ? root.SnapAdmit.prettyDate(d) : String(d || ""); }
+  function prettyDate(d) { return root.VSAdmit && root.VSAdmit.prettyDate ? root.VSAdmit.prettyDate(d) : String(d || ""); }
   function safeName(s) { return String(s || "registration").replace(/[^\w-]+/g, "-").slice(0, 50); }
 
   /* ---------- Firestore ---------- */
@@ -417,7 +417,7 @@
           var slice = list.slice(pi * PER, pi * PER + PER), pdf = new root.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" }), k = ensurePhotos(slice);
           slice.forEach(function (en, i) {
             k = k.then(function () {
-              return root.SnapAdmit.render(cardFor(reg, en, inst), S.photos[en.mobile] || null, 0.8).then(function (cv) {
+              return root.VSAdmit.render(cardFor(reg, en, inst), S.photos[en.mobile] || null, 0.8).then(function (cv) {
                 if (i > 0 && i % 2 === 0) pdf.addPage();
                 pdf.addImage(cv.toDataURL("image/jpeg", 0.8), "JPEG", 0, (i % 2) * 148.5, 210, 148.5);
                 if (i % 10 === 0) note("⏳ PDF " + (pi + 1) + "/" + parts + " — " + (pi * PER + i + 1) + "/" + total + " cards...");
@@ -540,7 +540,7 @@
         h("span", { class: "ros-roll", text: e.roll || "—" }),
         h("div", { class: "ros-rn" }, [h("strong", { text: e.name }), h("small", { text: e.mobile + (e.cls ? " • " + e.cls : "") + (e.group ? " • " + e.group : "") })]),
         h("button", { type: "button", class: "ros-ic", title: e.hasPhoto ? "Photo badlein" : "Photo lagayein", onclick: function () { pickPhotoFor(e); } }, [e.hasPhoto ? "📷" : "➕📷"]),
-        reg.published && e.roll ? h("button", { type: "button", class: "ros-ic", title: "Admit card dekhein", onclick: function () { Promise.all([instName(reg), ensurePhotos([e])]).then(function (r) { root.SnapAdmit.preview(cardFor(reg, e, r[0]), S.photos[e.mobile] || null); }); } }, ["🎫"]) : null,
+        reg.published && e.roll ? h("button", { type: "button", class: "ros-ic", title: "Admit card dekhein", onclick: function () { Promise.all([instName(reg), ensurePhotos([e])]).then(function (r) { root.VSAdmit.preview(cardFor(reg, e, r[0]), S.photos[e.mobile] || null); }); } }, ["🎫"]) : null,
         reg.published && e.roll ? h("a", { class: "ros-ic", title: "WhatsApp", href: waLink(e), target: "_blank", rel: "noopener" }, ["💬"]) : null,
         h("button", { type: "button", class: "ros-ic", title: "Edit", onclick: function () { startEdit(e); } }, ["✏️"]),
         h("button", { type: "button", class: "ros-ic", title: "Hatayein", onclick: function () { removeEntry(e); } }, ["🗑️"])
@@ -643,5 +643,5 @@
     if (!$("reg-new-date").value) $("reg-new-date").value = new Date().toISOString().slice(0, 10);
     $("reg-list").textContent = "⏳ Load ho raha hai..."; refreshList();
   }
-  root.SnapReg = { pure: pure, open: open };
+  root.VSReg = { pure: pure, open: open };
 })(typeof window !== "undefined" ? window : globalThis);

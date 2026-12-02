@@ -1,4 +1,4 @@
-# SnapTestPro v1.1 (build 156) — Release notes
+# The Vishnu Sharma v1.1 (build 156) — Release notes
 
 ## Naya
 - **Admin Settings (app jaisa):** Profile & Institute, Notifications (push status), App & Data (update/cache/bank refresh), Help & Support (Call/WhatsApp/Email + FAQ), About, Privacy & Terms, Logout. (`admin-settings-pro.js`)
@@ -18,5 +18,5 @@
 
 ## Owner ko ek baar karna hai
 1. Firebase Console → Firestore → Rules → `firestore.rules` ka text paste → **Publish**.
-2. Cloudflare: KV `snaptest-bank` + Worker binding `BANK_KV` + naya `worker.js`.
+2. Cloudflare: KV `thevishnusharma-bank` + Worker binding `BANK_KV` + naya `worker.js`.
 3. `app-config.js` me apni details check karein.

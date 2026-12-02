@@ -15,7 +15,7 @@ hai:
 - **Tests list** (Student "Start Test" dropdown ke tests) —
   `TESTS_CACHE_KEY` + `syncTests()`
 - **Admin Question Bank** — `BANK_CACHE_KEY` + `syncBank()`
-- **Records / Result Sheets** — `savya_records` + `syncRecords()`
+- **Records / Result Sheets** — `vishnu_records` + `syncRecords()`
 - **Admin apna profile watch** (email/role/block-status) — live
   `onSnapshot`
 - Welcome-name aur ID Cards — pichhli 2 request mein abhi-abhi fix

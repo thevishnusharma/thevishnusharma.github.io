@@ -1,17 +1,17 @@
-/* SnapBrand (v174) — har institute ko "apna app" jaisa look + storage limit.
+/* VSBrand (v174) — har institute ko "apna app" jaisa look + storage limit.
    Owner Panel -> institute -> "🎨 Branding & Plan" me jo set hota hai (institutes/{id}: name, logoDataUrl, brandColor, tagline, plan,
    storageLimitMB) wahi us institute ke Admin aur Students ko dikhta hai:
      • header ka naam + logo, tagline, app ka rang (--blue / --navy), browser theme-color, tab title
      • install karne par (best-effort) institute ke naam/icon wala manifest
    Branding cache hoti hai (localStorage) taaki agli baar app khulte hi turant dikhe. Kabhi throw nahi karta; fail ho to purana look.
-   Storage quota: Drive upload se pehle limit check (SnapQuota.check) aur upload/delete ke baad usage counter (storageUsedBytes) update.
-   Kill-switch: SNAP_CONFIG.branding = false. */
+   Storage quota: Drive upload se pehle limit check (VSQuota.check) aur upload/delete ke baad usage counter (storageUsedBytes) update.
+   Kill-switch: VS_CONFIG.branding = false. */
 (function () {
   "use strict";
-  if (window.SnapBrand) return;
-  var LAST = "snap_brand_last", PFX = "snap_brand_", TTL = 10 * 60 * 1000, cur = null, pending = {}, baseManifest = null;
+  if (window.VSBrand) return;
+  var LAST = "vs_brand_last", PFX = "vs_brand_", TTL = 10 * 60 * 1000, cur = null, pending = {}, baseManifest = null;
 
-  function on() { return !(window.SNAP_CONFIG && window.SNAP_CONFIG.branding === false); }
+  function on() { return !(window.VS_CONFIG && window.VS_CONFIG.branding === false); }
   function DB() { var v = window.vishnuFirebase; return v && v.enabled ? v.db : null; }
   function jget(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -21,7 +21,7 @@
   /* is device par abhi kaun sa institute? admin ho to uska, warna student ka (login ke baad) */
   function instId() {
     var id = null;
-    try { if (window.SnapLock) id = window.SnapLock.id(); } catch (e) {}
+    try { if (window.VSLock) id = window.VSLock.id(); } catch (e) {}
     if (id) return id;
     try { if (typeof getCurrentAdminInstituteId === "function") id = getCurrentAdminInstituteId(); } catch (e) {}
     if (!id) { try { var s = typeof getStudentSession === "function" ? getStudentSession() : null; id = s && s.instituteId; } catch (e) {} }
@@ -48,8 +48,8 @@
   }
 
   /* ---- v221 Phase 4A: gehri branding (login card, "Powered by" footer, result sheet/print/WhatsApp ke liye helper) ----
-     Kill-switch: SNAP_CONFIG.branding2 = false -> sab purana. User ka diya text hamesha textContent / escH se jata hai. */
-  function on2() { return on() && !(window.SNAP_CONFIG && window.SNAP_CONFIG.branding2 === false); }
+     Kill-switch: VS_CONFIG.branding2 = false -> sab purana. User ka diya text hamesha textContent / escH se jata hai. */
+  function on2() { return on() && !(window.VS_CONFIG && window.VS_CONFIG.branding2 === false); }
   function okLogo(u) { return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u || ""); }
   /* v311: institute ke andar kabhi bhi default "The Vishnu Sharma" logo nahi — institute ka logo, ya logo na ho to naam ka pehla akshar (brand rang me) */
   function monoIcon(b, sz) {
@@ -69,10 +69,10 @@
   }
   function legacyLogo(b) {
     var li = document.querySelector(".logo-img"); if (!li || !li.parentNode) return;
-    var m = li.parentNode.querySelector(".snap-mono");
+    var m = li.parentNode.querySelector(".vs-mono");
     if (okLogo(b.logoDataUrl)) { li.src = b.logoDataUrl; li.style.display = ""; if (m) m.remove(); return; }
     li.style.display = "none"; li.removeAttribute("src");
-    if (!m) { m = document.createElement("div"); m.className = "snap-mono"; li.parentNode.insertBefore(m, li); }
+    if (!m) { m = document.createElement("div"); m.className = "vs-mono"; li.parentNode.insertBefore(m, li); }
     m.textContent = String(b.name || "?").trim().charAt(0).toUpperCase();
     m.style.cssText = "width:46px;height:46px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:22px;background:" + (okColor(b.brandColor) ? b.brandColor : "#1d4ed8");
   }
@@ -90,12 +90,12 @@
   }
   /* print (booklet / 4-column) ke upar ek patli brand patti; "Powered by" usi me chhoti, taaki page layout na chhede */
   /* v233: "Powered by The Vishnu Sharma" tag -- institute ke generate kiye outputs (admit card, result sheet, paper print) par.
-     Institute-wise chhupana: Owner Panel -> "Powered by chhupayein" (hidePoweredBy). Kill-switch: SNAP_CONFIG.brandMark=false */
+     Institute-wise chhupana: Owner Panel -> "Powered by chhupayein" (hidePoweredBy). Kill-switch: VS_CONFIG.brandMark=false */
   var MARK_TXT = "Powered by The Vishnu Sharma";
-  function markOn() { if (window.SNAP_CONFIG && window.SNAP_CONFIG.brandMark === false) return false; var x = cur && jget(PFX + cur); return !(x && x.hidePoweredBy); }
-  function markHtml(style) { return markOn() ? '<div class="snap-mark" style="' + (style || "text-align:center;font-size:10px;color:#6b7280;padding:4px 0;") + '">' + MARK_TXT + "</div>" : ""; }
+  function markOn() { if (window.VS_CONFIG && window.VS_CONFIG.brandMark === false) return false; var x = cur && jget(PFX + cur); return !(x && x.hidePoweredBy); }
+  function markHtml(style) { return markOn() ? '<div class="vs-mark" style="' + (style || "text-align:center;font-size:10px;color:#6b7280;padding:4px 0;") + '">' + MARK_TXT + "</div>" : ""; }
   function printBar() {
-    var x = curB(); if (!x) return on2() && markOn() ? '<div class="snap-mark" style="text-align:right;font-size:9px;color:#6b7280;padding:2px 8px;margin-bottom:4px;">' + MARK_TXT + "</div>" : "";
+    var x = curB(); if (!x) return on2() && markOn() ? '<div class="vs-mark" style="text-align:right;font-size:9px;color:#6b7280;padding:2px 8px;margin-bottom:4px;">' + MARK_TXT + "</div>" : "";
     var col = okColor(x.brandColor) ? x.brandColor : "#1f2937";
     return '<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;margin-bottom:6px;border-bottom:2px solid ' + col + ';-webkit-print-color-adjust:exact;print-color-adjust:exact;">' +
       (okLogo(x.logoDataUrl) ? '<img src="' + x.logoDataUrl + '" alt="" style="width:26px;height:26px;object-fit:contain;">' : "") +
@@ -134,15 +134,15 @@
   function deep(b) {
     var ok = on2() && b && b.name;
     /* "Powered by" footer (home ke neeche) — sirf jab institute ka naam ho aur Owner ne chhupaya na ho */
-    var f = document.getElementById("snap-powered-by");
+    var f = document.getElementById("vs-powered-by");
     if (!(ok && !b.hidePoweredBy)) { if (f) f.style.display = "none"; }
     else {
-      if (!f) { f = document.createElement("div"); f.id = "snap-powered-by"; f.style.cssText = "text-align:center;font-size:.7rem;opacity:.65;padding:14px 10px 22px;"; f.textContent = "Powered by The Vishnu Sharma"; (document.getElementById("home-screen") || document.body).appendChild(f); }
+      if (!f) { f = document.createElement("div"); f.id = "vs-powered-by"; f.style.cssText = "text-align:center;font-size:.7rem;opacity:.65;padding:14px 10px 22px;"; f.textContent = "Powered by The Vishnu Sharma"; (document.getElementById("home-screen") || document.body).appendChild(f); }
       f.style.display = "";
     }
     /* login card ke upar institute ka logo + naam + tagline (student aur admin) */
     var sa = document.querySelector("#student-auth-screen .hero-card"), af = document.getElementById("admin-login-form"), ac = af && (af.closest(".card") || af.parentNode);
-    [["snap-login-brand-s", sa], ["snap-login-brand-a", ac]].forEach(function (t) {
+    [["vs-login-brand-s", sa], ["vs-login-brand-a", ac]].forEach(function (t) {
       var host = t[1]; if (!host) return;
       var el = document.getElementById(t[0]);
       if (!ok) { if (el) el.style.display = "none"; return; }
@@ -198,8 +198,8 @@
     var c = jget(PFX + id);
     if (c && !force && Date.now() - (c.t || 0) < TTL) return Promise.resolve(c);
     if (pending[id]) return pending[id];
-    if (window.SnapInstitutes && !force) {      /* v408: public endpoint (login/anonymous ki zaroorat nahi); fail ho to purana Firestore raasta */
-      return (pending[id] = window.SnapInstitutes.get(id).then(function (d) { if (d) { delete pending[id]; var b0 = pick(d); jset(PFX + id, b0); return b0; } delete pending[id]; return loadFs(id, c); }, function () { delete pending[id]; return loadFs(id, c); }));
+    if (window.VSInstitutes && !force) {      /* v408: public endpoint (login/anonymous ki zaroorat nahi); fail ho to purana Firestore raasta */
+      return (pending[id] = window.VSInstitutes.get(id).then(function (d) { if (d) { delete pending[id]; var b0 = pick(d); jset(PFX + id, b0); return b0; } delete pending[id]; return loadFs(id, c); }, function () { delete pending[id]; return loadFs(id, c); }));
     }
     return loadFs(id, c);
   }
@@ -236,14 +236,14 @@
     }, function () { return false; });
   }
 
-  window.SnapBrand = { refresh: refresh, load: load, cached: function (id) { return jget(PFX + id); } };
-  window.SnapBrand.ident = ident; window.SnapBrand.logoHtml = logoHtml; window.SnapBrand.paintHeader = paintHeader; window.SnapBrand.esc = escH;
-  window.SnapBrand.pushIcon = function () { var d = ident(); return d.brand ? brandIcon(jget(PFX + cur), 192) || undefined : "/icon-192.png"; };
-  window.SnapBrand.plain = plain; window.SnapBrand.rsf = rsf; window.SnapBrand.printBar = printBar; window.SnapBrand.mark = { on: markOn, text: MARK_TXT, html: markHtml };
-  window.SnapQuota = { check: check, add: function (id, b) { return bump(id, b, 1); }, sub: function (id, b) { return bump(id, -Math.abs(b || 0), -1); } };
+  window.VSBrand = { refresh: refresh, load: load, cached: function (id) { return jget(PFX + id); } };
+  window.VSBrand.ident = ident; window.VSBrand.logoHtml = logoHtml; window.VSBrand.paintHeader = paintHeader; window.VSBrand.esc = escH;
+  window.VSBrand.pushIcon = function () { var d = ident(); return d.brand ? brandIcon(jget(PFX + cur), 192) || undefined : "/icon-192.png"; };
+  window.VSBrand.plain = plain; window.VSBrand.rsf = rsf; window.VSBrand.printBar = printBar; window.VSBrand.mark = { on: markOn, text: MARK_TXT, html: markHtml };
+  window.VSQuota = { check: check, add: function (id, b) { return bump(id, b, 1); }, sub: function (id, b) { return bump(id, -Math.abs(b || 0), -1); } };
 
   /* splash (index-inline-05.js) ke liye kill-switch flag — wo script app-config se pehle chalti hai, isliye localStorage me */
-  try { if (on2()) localStorage.removeItem("snap_brand2_off"); else localStorage.setItem("snap_brand2_off", "1"); } catch (e) {}
+  try { if (on2()) localStorage.removeItem("vs_brand2_off"); else localStorage.setItem("vs_brand2_off", "1"); } catch (e) {}
 
   /* shuru: pichla institute turant dikhao, phir login/session badalne par dobara */
   try { var l0 = localStorage.getItem(LAST), c1 = l0 && jget(PFX + l0); if (on() && c1) { cur = l0; apply(c1); } } catch (e) {}

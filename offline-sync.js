@@ -11,7 +11,7 @@
   function offline() { return navigator.onLine === false; }
   function emit() {
     S.state.offline = offline(); S.state.pending = pending; S.state.unknown = unknown;
-    try { window.dispatchEvent(new CustomEvent("snap-sync-state", { detail: S.state })); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent("vs-sync-state", { detail: S.state })); } catch (e) {}
   }
 
   /* ---------- UI: chhota pill (upar beech me, tap ke liye band nahi) + toast ---------- */
@@ -70,7 +70,7 @@
     paint();
     p.then(function () { clearTimeout(slow); settle(); }, function (e) {
       clearTimeout(slow); var wasOff = hadOffline; settle(true);
-      try { window.SnapAlert && window.SnapAlert.report("save", "Write reject: " + String((e && (e.code || e.message)) || "error"), {}, "error"); } catch (x) {}
+      try { window.VSAlert && window.VSAlert.report("save", "Write reject: " + String((e && (e.code || e.message)) || "error"), {}, "error"); } catch (x) {}
       if (wasOff) toast("<b>The server did not accept one offline change</b><br>" + String((e && (e.code || e.message)) || "error").slice(0, 80));
     });
   }
@@ -106,7 +106,7 @@
   /* ---------- Pehle ke (band hone se pehle ke) pending writes pata karna ---------- */
   function fireSynced() {
     var now = Date.now(); if (now - lastSynced < 1500 || offline()) return; lastSynced = now;
-    try { window.dispatchEvent(new CustomEvent("snap-synced")); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent("vs-synced")); } catch (e) {}
   }
   function probe() {
     var d = db(); if (!d || typeof d.waitForPendingWrites !== "function" || probing) return;

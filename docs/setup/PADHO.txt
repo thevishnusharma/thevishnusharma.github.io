@@ -13,4 +13,4 @@ BEHTAR (2) — Owner Panel ke naye features ke liye:
   app-config.js   (isme Google Client ID wali line `googleClientId` jaisi pehle se hai to wahi rehne dena)
 
 Upload ke baad: GitHub > Actions > "Build Owner APK" > Run workflow.
-Push alerts ke liye Firebase me package com.snaptestpro.owner register karna hoga (SETUP_GUIDE_HINDI.md ka Part G3).
+Push alerts ke liye Firebase me package com.thevishnusharma.owner register karna hoga (SETUP_GUIDE_HINDI.md ka Part G3).

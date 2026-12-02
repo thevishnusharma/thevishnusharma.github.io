@@ -4,8 +4,8 @@
    Net na ho to jawab phone me queue rehte hain aur internet aate hi apne aap jaate hain. */
 (function () {
   "use strict";
-  var QK = "snap_grade_queue_v1", busy = false, MAX_AGE = 7 * 86400000;
-  function cfg() { return window.SNAP_CONFIG || {}; }
+  var QK = "vs_grade_queue_v1", busy = false, MAX_AGE = 7 * 86400000;
+  function cfg() { return window.VS_CONFIG || {}; }
   function worker() { return String(cfg().workerUrl || "").replace(/\/+$/, ""); }
   function auth() { try { return typeof getAuth === "function" ? getAuth() : window.vishnuFirebase && window.vishnuFirebase.auth; } catch (e) { return null; } }
   function isAdminUser() { var a = auth(), u = a && a.currentUser; return !!(u && !u.isAnonymous && u.email); }
@@ -27,9 +27,9 @@
           x.unattempted = r.unattempted; x.attempted = r.attempted; x.extraNotCounted = r.extraNotCounted; x.pendingSubjective = r.pendingSubjective; x.details = r.details; x.serverGraded = true;
         }
       });
-      try { localStorage.setItem("savya_records", JSON.stringify(list.slice(0, 500))); } catch (e) {}
+      try { localStorage.setItem("vishnu_records", JSON.stringify(list.slice(0, 500))); } catch (e) {}
       try { typeof _invalidateMyRecords === "function" && _invalidateMyRecords(); } catch (e) {}
-      try { window.SavyaExtras && window.SavyaExtras.invalidateLeaderboard && window.SavyaExtras.invalidateLeaderboard(); } catch (e) {}
+      try { window.VishnuExtras && window.VishnuExtras.invalidateLeaderboard && window.VishnuExtras.invalidateLeaderboard(); } catch (e) {}
       try { typeof renderRecords === "function" && renderRecords(); typeof renderStudentResultPicker === "function" && renderStudentResultPicker(); } catch (e) {}
     } catch (e) {}
   }
@@ -89,10 +89,10 @@
   }
   function warm() { if (hideKeys()) { post("/exam/warm").catch(function () {}); } }
   function busy(on) {
-    var el = document.getElementById("snap-grade-busy");
+    var el = document.getElementById("vs-grade-busy");
     if (!on) { if (el) el.remove(); return; }
     if (el) return;
-    el = document.createElement("div"); el.id = "snap-grade-busy";
+    el = document.createElement("div"); el.id = "vs-grade-busy";
     el.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;color:#fff;font:600 1rem system-ui,sans-serif";
     el.textContent = "⏳ Result ban raha hai…"; document.body.appendChild(el);
   }
@@ -118,9 +118,9 @@
   }
   /* purane phone-cache me jo answer key ho use ek baar hata do (naye sirf bina-key wale sawal aate hain) */
   function purgeOldKeys() {
-    try { if (hideKeys() && !localStorage.getItem("snap_keys_purged_v376")) { localStorage.removeItem("savya_tests_cache"); localStorage.setItem("snap_keys_purged_v376", "1"); } } catch (e) {}
+    try { if (hideKeys() && !localStorage.getItem("vs_keys_purged_v376")) { localStorage.removeItem("vishnu_tests_cache"); localStorage.setItem("vs_keys_purged_v376", "1"); } } catch (e) {}
   }
-  window.SnapServerGrade = { takes: takes, submit: submit, flush: flush, hideKeys: hideKeys, questions: questions, gradeNow: gradeNow, warm: warm, purge: purgeOldKeys };
+  window.VSServerGrade = { takes: takes, submit: submit, flush: flush, hideKeys: hideKeys, questions: questions, gradeNow: gradeNow, warm: warm, purge: purgeOldKeys };
   window.addEventListener("online", function () { setTimeout(flush, 1500); });
   setTimeout(flush, 8000);
   setInterval(function () { if (load().length) flush(); }, 60000);

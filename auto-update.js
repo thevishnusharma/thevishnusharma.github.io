@@ -5,14 +5,14 @@
    3) Files taiyar hote hi, SAFE ho to turant ek seamless reload. Exam / solution / camera-scan / live class / likhte waqt kabhi nahi —
       tab tak ruka rehta hai aur safe hote hi (ya app background jaate hi) lag jata hai.
    Loop guard: ek hi build ke liye 10 min me ek hi auto-reload. Internet nahi to kuch nahi karta.
-   Kill-switch: SNAP_CONFIG.autoUpdate = false. */
+   Kill-switch: VS_CONFIG.autoUpdate = false. */
 (function (root) {
   "use strict";
   if (typeof document === "undefined") return;
-  var cfg = function () { return root.SNAP_CONFIG || {}; };
+  var cfg = function () { return root.VS_CONFIG || {}; };
   if (cfg().autoUpdate === false) return;
 
-  var GUARD_KEY = "snap_au_guard_v1", POLL_MS = 180000, MIN_GAP = 20000, READY_FALLBACK_MS = 30000;
+  var GUARD_KEY = "vs_au_guard_v1", POLL_MS = 180000, MIN_GAP = 20000, READY_FALLBACK_MS = 30000;
   var st = { latest: 0, pending: false, ready: false, checking: false, last: 0, started: 0 };
   var swGone = false, readyTimer = null, applyTimer = null;
 
@@ -38,7 +38,7 @@
       for (var i = 0; i < v.length; i++) { if (!v[i].paused && !v[i].ended && vis(v[i])) return true; }
       var fr = document.querySelectorAll("iframe[src*='youtube'],iframe[src*='youtu.be']");   // live class / recording
       for (var j = 0; j < fr.length; j++) { if (vis(fr[j])) return true; }
-      if (root.__snapUploading) return true;                             // upload chal raha ho to
+      if (root.__vsUploading) return true;                             // upload chal raha ho to
     } catch (e) { return true; }
     return false;
   }
@@ -52,7 +52,7 @@
   }
   function reload(build) {
     try { localStorage.setItem(GUARD_KEY, JSON.stringify({ b: build, t: Date.now() })); } catch (e) {}
-    try { root.dispatchEvent(new CustomEvent("snap-auto-update-apply", { detail: { build: build } })); } catch (e) {}
+    try { root.dispatchEvent(new CustomEvent("vs-auto-update-apply", { detail: { build: build } })); } catch (e) {}
     location.reload();
   }
 
@@ -111,7 +111,7 @@
   /* SW ne background me koi file badli hui pakdi -> (build number bhoolne par bhi) wahi safe-apply */
   try {
     if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (ev) {
-      if (ev && ev.data && ev.data.type === "snap-asset-updated") { st.latest = st.latest || (myBuild() + 1); st.pending = true; st.ready = true; scheduleApply(); }
+      if (ev && ev.data && ev.data.type === "vs-asset-updated") { st.latest = st.latest || (myBuild() + 1); st.pending = true; st.ready = true; scheduleApply(); }
     });
   } catch (e) {}
 
@@ -127,5 +127,5 @@
   var boot = function () { setTimeout(function () { check(true); }, 600); };   // pehla paint hone ke baad turant
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 
-  root.SnapAutoUpdate = { check: function () { check(true); }, state: st };
+  root.VSAutoUpdate = { check: function () { check(true); }, state: st };
 })(window);

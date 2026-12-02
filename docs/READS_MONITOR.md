@@ -6,11 +6,11 @@ Saath me Firebase ka asli number (Cloud Monitoring) aur dono ka farak.
 ## Setup (sirf Cloudflare dashboard, phone se ho jayega — 3 kaam)
 
 ### 1. D1 database
-Cloudflare > Storage & Databases > **D1** > Create database > naam `snaptest-reads`.
+Cloudflare > Storage & Databases > **D1** > Create database > naam `thevishnusharma-reads`.
 Table apne-aap ban jaata hai (kuch likhna nahi).
 
 ### 2. Worker se jodo
-Worker > Settings > **Bindings** > Add > **D1 database** > Variable name **`READS_DB`** > `snaptest-reads` chuno > Deploy.
+Worker > Settings > **Bindings** > Add > **D1 database** > Variable name **`READS_DB`** > `thevishnusharma-reads` chuno > Deploy.
 Phir `push-worker/worker.js` ka naya code Worker me paste/deploy karein.
 (Binding na ho to sab pehle jaisa chalta hai; Reads tab "READS_DB nahi hai" dikhata hai.)
 

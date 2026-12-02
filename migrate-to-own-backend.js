@@ -5,7 +5,7 @@
   var DEFAULT_COLLS = ['questionBank', 'deletedQuestions', 'seedExclusions', 'draftQuestions', 'pdfDrafts'];
   var PAGE = 300, MAX_OPS = 300, MAX_BYTES = 900000;
   var $ = function (id) { return document.getElementById(id); };
-  var cfg = (W.SNAP_CONFIG && W.SNAP_CONFIG.ownBackend) || {};
+  var cfg = (W.VS_CONFIG && W.VS_CONFIG.ownBackend) || {};
   var colls = (Array.isArray(cfg.collections) && cfg.collections.length ? cfg.collections : DEFAULT_COLLS).slice();
   var state = { role: null, email: null, running: false };
 
@@ -52,7 +52,7 @@
   function count(name) { return api('GET', '/api/collections/' + encodeURIComponent(name) + '/count', null, 1).then(function (r) { return r.count; }); }
 
   // ---------- ek collection copy
-  var KEY = function (n) { return 'snapMigrate:' + n; };
+  var KEY = function (n) { return 'vsMigrate:' + n; };
   function copyCollection(name, opts) {
     opts = opts || {};
     var fs = W.firebase.firestore(), FP = W.firebase.firestore.FieldPath;
@@ -165,6 +165,6 @@
     $('btnLogout').onclick = function () { auth().signOut().then(refreshUser); };
     Promise.resolve(W.vishnuFirebase && W.vishnuFirebase.authReady).then(refreshUser).then(function () { if (auth().currentUser && !auth().currentUser.isAnonymous) return runCheck(); });
   }
-  W.SnapMigrate = { copyCollection: copyCollection, conv: conv, count: count, whoami: whoami };
+  W.VSMigrate = { copyCollection: copyCollection, conv: conv, count: count, whoami: whoami };
   if (document.getElementById('btnCopy')) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init(); }
 })(typeof window !== 'undefined' ? window : globalThis);

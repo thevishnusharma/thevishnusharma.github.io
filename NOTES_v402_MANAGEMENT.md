@@ -2,8 +2,8 @@
 
 ## Admin sidebar (7 purane + 5 naye)
 Aaj ka Summary · Fees · Enquiries · Timetable · Documents (Parent report | Certificate | ID card)
-Purani files/views waise hi hain. Sab kuch `institute-mgmt.js` me hai (SnapBatch.ext plugin).
-Band karna ho: `SNAP_CONFIG.mgmt = false` (app-config.js).
+Purani files/views waise hi hain. Sab kuch `institute-mgmt.js` me hai (VSBatch.ext plugin).
+Band karna ho: `VS_CONFIG.mgmt = false` (app-config.js).
 
 ## 3 files me chhota badlaav (poori file replace karni ho to attached files le lo)
 1. index.html — `attendance-v2-student.js` ke neeche: `<script defer src="institute-mgmt.js?v=1"></script>`

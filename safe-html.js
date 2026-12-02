@@ -1,7 +1,7 @@
 /* v324: clickjacking band — doosri site ke frame me app/owner panel khulne par top-window par le aao ya chhupa do (same-origin frame, jaise question generator, chalta rahega) */
 (function () { try { if (window.top !== window.self && window.top.location.origin !== window.location.origin) window.top.location = window.self.location; } catch (e) { try { document.documentElement.style.display = "none"; } catch (e2) {} } })();
 /* The Vishnu Sharma — safe-html.js (Phase 5). Sabse PEHLE load hota hai.
-   1) Helpers: __sx (text/attribute escape), __sj (inline-handler JS string), SnapSafe.esc/escAttr/safeUrl/html/sanitizeRich
+   1) Helpers: __sx (text/attribute escape), __sj (inline-handler JS string), VSSafe.esc/escAttr/safeUrl/html/sanitizeRich
    2) Guard: innerHTML / outerHTML / insertAdjacentHTML me auto-execute hone wale hisse (script, onerror, javascript: ...) hata deta hai. */
 (function (root) {
   "use strict";
@@ -17,7 +17,7 @@
     if (/^[a-z][a-z0-9+.-]*:/i.test(s) || s.indexOf("//") === 0) return SAFE_URL.test(s) && s.indexOf("//") !== 0 ? s : "";
     return s; /* relative */
   }
-  function html(strings) { /* html`<b>${x}</b>` — har interpolation auto-escape (SnapSafe.raw(x) se skip) */
+  function html(strings) { /* html`<b>${x}</b>` — har interpolation auto-escape (VSSafe.raw(x) se skip) */
     var out = strings[0];
     for (var i = 1; i < arguments.length; i++) { var a = arguments[i]; out += (a && a.__raw !== undefined ? a.__raw : esc(a)) + strings[i]; }
     return out;
@@ -72,18 +72,18 @@
   /* ---------- global guard ---------- */
   function install() {
     try {
-      if (!root.Element || root.Element.prototype.__snapGuard) return;
+      if (!root.Element || root.Element.prototype.__vsGuard) return;
       var proto = root.Element.prototype, d = Object.getOwnPropertyDescriptor(proto, "innerHTML");
       if (d && d.set) Object.defineProperty(proto, "innerHTML", { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { d.set.call(this, typeof v === "string" ? sanitize(v) : v); } });
       var o = Object.getOwnPropertyDescriptor(proto, "outerHTML");
       if (o && o.set) Object.defineProperty(proto, "outerHTML", { configurable: true, enumerable: o.enumerable, get: o.get, set: function (v) { o.set.call(this, typeof v === "string" ? sanitize(v) : v); } });
       var ia = proto.insertAdjacentHTML;
       if (ia) proto.insertAdjacentHTML = function (pos, v) { return ia.call(this, pos, typeof v === "string" ? sanitize(v) : v); };
-      proto.__snapGuard = true;
+      proto.__vsGuard = true;
     } catch (e) {}
   }
   var api = { esc: esc, escAttr: esc, escJs: escJs, safeUrl: safeUrl, html: html, raw: raw, sanitize: sanitize, sanitizeRich: sanitizeRich, install: install };
-  root.SnapSafe = api; root.__sx = esc; root.__sj = escJs;
+  root.VSSafe = api; root.__sx = esc; root.__sj = escJs;
   if (root.document) install();
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -10,5 +10,5 @@ Image me: institute naam, exam, class, date, Rank / Roll / Naam / Set / Marks / 
 - Barabar marks par barabar Rank (1,2,2,4) — Reports list me abhi bhi serial number dikhta hai.
 - 40 students se zyada ho to 2+ image (Page 1/2 ...), har page par 40 naam.
 
-Files: exam-manager.js (resultSheetModel / resultSheetBlobs / examgrResultSheetImage), exam-roster.js (SnapRoster.nameOf), index.html (2 buttons).
+Files: exam-manager.js (resultSheetModel / resultSheetBlobs / examgrResultSheetImage), exam-roster.js (VSRoster.nameOf), index.html (2 buttons).
 Test: tests/unit/test_result_sheet_image_v276.js. Version 1.4.62 / build 276.

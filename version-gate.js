@@ -2,7 +2,7 @@
    uski screen par band na hone wala "Update zaroori hai" parda aa jaayega (login bana rahega).
    - students par KABHI nahi lagta (exam ke waqt safe).
    - internet na ho to kuch nahi karta (offline kaam nahi rukta).
-   - Kill-switch: SNAP_CONFIG.versionGate = false, ya version.json me "minBuild": 0.
+   - Kill-switch: VS_CONFIG.versionGate = false, ya version.json me "minBuild": 0.
    Check ka kharch: GitHub Pages ki chhoti version.json (Firebase read nahi). */
 (function (root) {
   "use strict";
@@ -14,9 +14,9 @@
   if (typeof document === "undefined") return;
 
   var last = 0, shown = false;
-  function off() { return !!(root.SNAP_CONFIG && root.SNAP_CONFIG.versionGate === false); }
-  function myBuild() { return (root.SNAP_CONFIG && root.SNAP_CONFIG.build) || 0; }
-  function isAdmin() { try { return localStorage.getItem("savya_admin_logged_in") === "true"; } catch (e) { return false; } }
+  function off() { return !!(root.VS_CONFIG && root.VS_CONFIG.versionGate === false); }
+  function myBuild() { return (root.VS_CONFIG && root.VS_CONFIG.build) || 0; }
+  function isAdmin() { try { return localStorage.getItem("vishnu_admin_logged_in") === "true"; } catch (e) { return false; } }
 
   function updateNow() {
     var go = function () { location.reload(); };
@@ -31,7 +31,7 @@
   function curtain(min) {
     if (shown) return; shown = true;
     var o = document.createElement("div");
-    o.id = "snap-version-gate";
+    o.id = "vs-version-gate";
     o.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif";
     var b = document.createElement("div"); b.style.cssText = "max-width:380px";
     var h = document.createElement("div"); h.style.cssText = "font-size:2.2rem"; h.textContent = "🔄";
@@ -56,11 +56,11 @@
       .catch(function () { /* offline: kuch nahi */ });
   }
 
-  root.addEventListener("snap-update-required", function () { if (!off() && isAdmin()) curtain(0); });
+  root.addEventListener("vs-update-required", function () { if (!off() && isAdmin()) curtain(0); });
   setTimeout(function () { check(true); }, 2500);
   setTimeout(function () { check(true); }, 9000);
   setInterval(check, 600000);
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") check(); });
   root.addEventListener("online", function () { check(true); });
-  root.SnapVersionGate = { check: check, shouldBlock: shouldBlock };
+  root.VSVersionGate = { check: check, shouldBlock: shouldBlock };
 })(typeof window !== "undefined" ? window : globalThis);

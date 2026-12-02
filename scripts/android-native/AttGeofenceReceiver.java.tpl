@@ -22,7 +22,7 @@ import org.json.JSONObject;
 /* Geofence transition / boot / alarm — teeno yahin. Notification phone khud dikhata hai (internet ya app khula hona zaroori nahi). */
 public class AttGeofenceReceiver extends BroadcastReceiver {
     static final String ACTION_ALARM = "__PKG__.ATT_WINDOW_ALARM";
-    static final String CHANNEL = "snap_attendance";
+    static final String CHANNEL = "vs_attendance";
 
     @Override
     public void onReceive(Context ctx, Intent intent) {

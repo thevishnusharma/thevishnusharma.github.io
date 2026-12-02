@@ -46,7 +46,7 @@
   }
   window.snFitHeader = fitHeader;
   function hidePage() { var p = $("sn-page"); curPage = ""; p && (p.style.display = "none"); }
-  var __C = window.SNAP_CONFIG || {}, APP_VER = (__C.version || "1.0") + " (build " + (__C.build || "155") + ")", SUPPORT_PHONE = __C.supportPhone || "9525208263", SUPPORT_EMAIL = __C.supportEmail || "thevishnusharmaapp@gmail.com";
+  var __C = window.VS_CONFIG || {}, APP_VER = (__C.version || "1.0") + " (build " + (__C.build || "155") + ")", SUPPORT_PHONE = __C.supportPhone || "9525208263", SUPPORT_EMAIL = __C.supportEmail || "thevishnusharmaapp@gmail.com";
   /* ---------- Notifications (bell) ----------
      Local: is device par live-publish hook se. Server: institutes/{id}/notifications (admin ne bheji / naya test). */
   var NK = "sn_notif_srv_local", SK = "sn_notif_srv", SEEN = "sn_notif_seen", CLR = "sn_notif_clear", SRV = [], lastFetch = 0, curPage = "";
@@ -68,21 +68,21 @@
     var ss = null; try { ss = typeof getStudentSession === "function" ? getStudentSession() : null; } catch (e) {}
     var vf = window.vishnuFirebase; if (!ss || !ss.instituteId || !vf || !vf.enabled || !vf.db) return Promise.resolve();
     lastFetch = now;
-    return Promise.resolve(vf.authReady).catch(function () {}).then(function () { return window.SnapDiet ? window.SnapDiet.ver(ss.instituteId) : null; }).then(function (ver) {
+    return Promise.resolve(vf.authReady).catch(function () {}).then(function () { return window.VSDiet ? window.VSDiet.ver(ss.instituteId) : null; }).then(function (ver) {
       /* v170 read-diet: nayi notification nahi aayi (ver same) to cache — 0 reads; warna 30 docs ek baar */
-      var ck = "snap_diet_notifs_" + ss.instituteId, c = window.SnapDiet ? window.SnapDiet.cget(ck, 12 * 3600000) : null, cur = ver ? (ver.notifs || 0) : null;
+      var ck = "vs_diet_notifs_" + ss.instituteId, c = window.VSDiet ? window.VSDiet.cget(ck, 12 * 3600000) : null, cur = ver ? (ver.notifs || 0) : null;
       if (c && (cur === null || c.v === cur)) return c.items;
       return vf.db.collection("institutes").doc(ss.instituteId).collection("notifications").orderBy("createdAt", "desc").limit(30).get().then(function (q) {
         var raw = []; q.forEach(function (d) { var x = d.data(); raw.push({ id: d.id, t: x.title || "", b: x.body || "", ts: x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : Date.now(), bid: x.batchId || "" }); });
-        window.SnapDiet && window.SnapDiet.cset(ck, cur === null ? 0 : cur, raw); return raw;
+        window.VSDiet && window.VSDiet.cset(ck, cur === null ? 0 : cur, raw); return raw;
       });
     }).then(function (raw) {
-      var a = raw.filter(function (x) { return !x.bid || (window.SnapV169 && window.SnapV169.mineHas(x.bid)); }).map(function (x) { return { id: x.id, t: x.t, b: x.b, ts: x.ts }; });
+      var a = raw.filter(function (x) { return !x.bid || (window.VSV169 && window.VSV169.mineHas(x.bid)); }).map(function (x) { return { id: x.id, t: x.t, b: x.b, ts: x.ts }; });
       SRV = a; try { localStorage.setItem(SK, JSON.stringify(a)); } catch (e) {} nDot();
     }).catch(function () { lastFetch = 0; });
   }
-  window.addEventListener("snap-batches-changed", function () { lastFetch = 0; nRefresh(true); });
-  window.__snapBellRefresh = function () { lastFetch = 0; return nRefresh(true); };
+  window.addEventListener("vs-batches-changed", function () { lastFetch = 0; nRefresh(true); });
+  window.__vsBellRefresh = function () { lastFetch = 0; return nRefresh(true); };
   function me() { return window._selfRankStudent || null; }
   function pct() { var s = me(); return s && s.totalMaxScore ? Math.round(100 * s.totalScore / s.totalMaxScore) : null; }
 
@@ -118,7 +118,7 @@
         '<div class="sn-h">Frequently asked questions</div>' + faq.map(function (x) { return '<div class="sn-faq"><b>' + x[0] + "</b><p>" + x[1] + "</p></div>"; }).join("");
     },
     about: function () {
-      var SB = window.SnapBrand, B = SB && SB.ident ? SB.ident({ name: "The Vishnu Sharma", sub: "Smart Practice • Better Result" }) : { name: "The Vishnu Sharma", sub: "Smart Practice • Better Result" };
+      var SB = window.VSBrand, B = SB && SB.ident ? SB.ident({ name: "The Vishnu Sharma", sub: "Smart Practice • Better Result" }) : { name: "The Vishnu Sharma", sub: "Smart Practice • Better Result" };
       return '<div class="ph"><button type="button" data-a="back">' + svg("back") + '</button><b>About App</b></div><div class="sn-about">' + (SB && SB.logoHtml ? SB.logoHtml(72) : '<img src="icon-512-maskable.png" alt="">') + '<b>' + esc(B.name) + '</b><small>' + esc(B.sub) + '</small><span>Version ' + APP_VER + '</span></div>' +
         '<div class="sn-faq"><b>What does this app do?</b><p>Online tests, practice mode, results &amp; rank, revision of wrong answers and a 3D Solids Lab — all in one place.</p></div>' +
         '<a class="sn-row" href="mailto:' + SUPPORT_EMAIL + '"><div class="i" style="background:#dbeafe">' + E("🎧") + "</div><div>Help & Support<small>" + SUPPORT_PHONE + " • " + SUPPORT_EMAIL + "</small></div></a>";
@@ -195,7 +195,7 @@
         };
         toast("⏳ Checking for updates...");
         /* pehle naya APK check (sirf Android app me), phir website update */
-        if (window.SnapAppUpdate && SnapAppUpdate.check) SnapAppUpdate.check({ manual: true }).then(function (st) { if (st && st.available) toast("📲 New APK available — download", 5000); else webCheck(); }, webCheck);
+        if (window.VSAppUpdate && VSAppUpdate.check) VSAppUpdate.check({ manual: true }).then(function (st) { if (st && st.available) toast("📲 New APK available — download", 5000); else webCheck(); }, webCheck);
         else webCheck();
       }
       else if (a === "cache") {
@@ -251,7 +251,7 @@
     var top = document.createElement("div"); top.id = "sn-top";
     top.innerHTML = '<button type="button" class="ic" data-a="m" aria-label="Menu">' + svg("menu") + '</button><div class="lg"><img src="icon-512-maskable.png" alt=""><div><b>The Vishnu Sharma</b><small>Smart Practice • Better Result</small></div></div><button type="button" class="ic" data-a="b" aria-label="Notifications" style="color:#f59e0b">' + svg("bell") + '</button><button type="button" class="av" data-a="u" aria-label="Profile and settings">' + svg("user") + '</button>';
     home.insertBefore(top, home.firstChild);
-    try { window.SnapBrand && SnapBrand.paintHeader && SnapBrand.paintHeader(); } catch (e) {}
+    try { window.VSBrand && VSBrand.paintHeader && VSBrand.paintHeader(); } catch (e) {}
     fitHeader(); setTimeout(fitHeader, 400); setTimeout(fitHeader, 1500); window.addEventListener("resize", fitHeader); window.addEventListener("orientationchange", function () { setTimeout(fitHeader, 250); });
     try { new MutationObserver(function () { fitHeader(); }).observe(top.querySelector(".lg"), { childList: true, subtree: true, characterData: true }); } catch (e) {}
     document.fonts && document.fonts.ready && document.fonts.ready.then(fitHeader);
@@ -261,9 +261,9 @@
     setTimeout(function () { nRefresh(); }, 3000); setTimeout(function () { nRefresh(); }, 15000);
     document.addEventListener("visibilitychange", function () { document.visibilityState === "visible" && nRefresh(); });
     // naya test publish hone par list me jodo (push-notifications.js ke hook se)
-    if (window.SavyaPush && !window.SavyaPush.__sn) {
-      var orig = window.SavyaPush.notifyTestPublished; window.SavyaPush.__sn = 1;
-      window.SavyaPush.notifyTestPublished = function (t) { try { nAdd("Naya Test Publish Hua!", (t || "Ek naya test") + " ab available hai"); } catch (e) {} return orig && orig.apply(this, arguments); };
+    if (window.VishnuPush && !window.VishnuPush.__sn) {
+      var orig = window.VishnuPush.notifyTestPublished; window.VishnuPush.__sn = 1;
+      window.VishnuPush.notifyTestPublished = function (t) { try { nAdd("Naya Test Publish Hua!", (t || "Ek naya test") + " ab available hai"); } catch (e) {} return orig && orig.apply(this, arguments); };
     }
     top.querySelector('[data-a="u"]').onclick = function (ev) { ev.preventDefault(); go("student-settings-card"); };
 
@@ -378,7 +378,7 @@
   function aGo(k) {
     hidePage();
     if (k === "home") { try { backToAdminDashboard(); } catch (e) {} window.scrollTo(0, 0); }
-        else if (k === "batch") { if (window.SnapBatch && SnapBatch.openAdmin) SnapBatch.openAdmin(); else toast("Batch is still loading — please try again shortly"); }
+        else if (k === "batch") { if (window.VSBatch && VSBatch.openAdmin) VSBatch.openAdmin(); else toast("Batch is still loading — please try again shortly"); }
     else aShow(k);
     aSync(); setTimeout(aSync, 0); setTimeout(aSync, 150);
   }

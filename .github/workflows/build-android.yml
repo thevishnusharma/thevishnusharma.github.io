@@ -1,4 +1,4 @@
-# Main app (com.snaptestpro.app) ka naya signed APK -> GitHub Release + app-version.json + students/admin ko push.
+# Main app (com.thevishnusharma.app) ka naya signed APK -> GitHub Release + app-version.json + students/admin ko push.
 # Chalane ke liye: Actions -> "Build Android App" -> Run workflow.
 name: Build Android App
 

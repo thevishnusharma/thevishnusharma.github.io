@@ -12,7 +12,7 @@ function run(localN,serverN){
     const document={createElement:()=>({style:{},remove(){}}),body:{appendChild(){}}};const localStorage={setItem(){}};
     ${code}
     return {run:()=>window.__bankHealCheck(),size:()=>questionBank.length,map:()=>_bankMap&&_bankMap.size};`;
-  const W={__bankOwnRouted:()=>true,SNAP_CONFIG:{ownBackend:{url:'http://x'}}};
+  const W={__bankOwnRouted:()=>true,VS_CONFIG:{ownBackend:{url:'http://x'}}};
   const fetchStub=async()=>{calls.count++;return{ok:true,json:async()=>({count:serverN})}};
   const f=new Function('window','fetch','C','D','setTimeout',body)(W,fetchStub,calls,docs,()=>{});
   return {f,calls};

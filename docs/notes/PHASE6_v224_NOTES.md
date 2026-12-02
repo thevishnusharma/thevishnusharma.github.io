@@ -3,7 +3,7 @@
 Version 1.4.19 / build 224. Base: v223 (Phase 5 zip).
 
 ## Kya badla
-- **`pitch.html` (naya, noindex):** SnapTest Pro ki features (sirf wahi jo repo mein code ya workflow se maujood hain: practice/exam tests, OMR scan, results/rank/leaderboard, batch/attendance/CSV, notifications, offline sync, Result Tools, Fee Due, Daily Challenge, institute APK). "Kya abhi nahi karta" section: Cloud Functions nahi, anti-cheat sirf record, streak device par, parent report mein attendance nahi, online UPI payment nahi.
+- **`pitch.html` (naya, noindex):** The Vishnu Sharma ki features (sirf wahi jo repo mein code ya workflow se maujood hain: practice/exam tests, OMR scan, results/rank/leaderboard, batch/attendance/CSV, notifications, offline sync, Result Tools, Fee Due, Daily Challenge, institute APK). "Kya abhi nahi karta" section: Cloud Functions nahi, anti-cheat sirf record, streak device par, parent report mein attendance nahi, online UPI payment nahi.
   - Isme 2 minute demo script (6 steps, timing ke saath) aur institute owner ke liye pehle din ki 10-point checklist hai.
 - **`privacy.html`, `terms.html`:** neeche "Parishisht (Appendix): Institute ke liye template" jodi. Placeholders `[LIKE_THIS]`, "ye legal advice nahi hai" aur CA/lawyer check ka zikr.
   - **Version nahi badla.** `2026-10-15-v1` student ki consent record mein jaata hai (`script.js` registration, `app-config.js` `privacyVersion`/`termsVersion`). Student-facing text wahi hai, isliye purane users ki sahmati par asar nahi. Agar counsel student text badle, to dono version string bhi badlein.

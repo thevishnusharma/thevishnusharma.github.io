@@ -4,7 +4,7 @@
    Free-tier safe: koi Firebase Storage / Cloud Functions nahi — files ke liye link (Drive/YouTube/URL). */
 (function () {
   "use strict";
-  var CFG = window.SNAP_CONFIG || {};
+  var CFG = window.VS_CONFIG || {};
   var NOTE_TYPES = [["Notes", "note"], ["Handwritten Notes", "note"], ["Worksheet", "material"], ["Question Bank", "material"], ["Important Questions", "material"], ["Formula Sheet", "material"], ["Previous Year Paper", "material"], ["Reference Document", "material"]];
   var CLASSES = ["Class 6", "Class 7", "Class 8", "Class 9", "Class 10", "Class 11", "Class 12", "Foundation", "Other"];
 
@@ -64,38 +64,38 @@
   }
   /* live join: mode "inapp" = app ke andar (Jitsi iframe), "external" = doosri app ka link (Zoom/Meet/YouTube...) */
   function joinLive(it, name) {
-    if (it.ytId && CFG.youtubeLive !== false) return ytViewer(it);   /* v217: YouTube embed (kill-switch: SNAP_CONFIG.youtubeLive=false) */
+    if (it.ytId && CFG.youtubeLive !== false) return ytViewer(it);   /* v217: YouTube embed (kill-switch: VS_CONFIG.youtubeLive=false) */
     if (it._p) return fullOf(it).then(function (f) { f && joinLive(f, name); });   /* v218: catalog ka adhoora item -> poora laakar join */
     if (it.mode === "external") { if (!it.liveUrl) return toast("Live link abhi available nahi hai"); window.open(it.liveUrl, "_blank", "noopener"); return; }
-    if (it.mode === "own") return toast("Ye purani SnapLive class hai — ab available nahi. Admin se YouTube link maangein.");   /* v216: SnapLive hata diya */
+    if (it.mode === "own") return toast("Ye purani VSLive class hai — ab available nahi. Admin se YouTube link maangein.");   /* v216: VSLive hata diya */
     if (!it.liveRoom) return toast("Class abhi live nahi hai");
     var s = (typeof getStudentSession === "function" && getStudentSession()) || {}, u = liveUrl(it.liveRoom, name || s.name || "Student");
     CFG.liveEmbed === false ? window.open(u, "_blank", "noopener") : liveViewer(it.title, u);
   }
   function hasFile(i) { return !!(i.url || i.fileId || i.storagePath || i.ownFile || i._f); }
   /* v218 catalog: adhoora item (_p) ko kholne/join se pehle poora laao (1 read). Fail ho to saaf message. */
-  function fullOf(it) { return (window.SnapCatalog ? window.SnapCatalog.full(it) : Promise.resolve(it)).catch(function (e) { toast("Content nahi khula: " + (e && e.message || e)); return null; }); }
+  function fullOf(it) { return (window.VSCatalog ? window.VSCatalog.full(it) : Promise.resolve(it)).catch(function (e) { toast("Content nahi khula: " + (e && e.message || e)); return null; }); }
   /* ---- direct upload: Firebase Storage (ON ho to) warna Firestore chunks (max 4MB) ---- */
   var CH = 600000, MAXCH = 4 * 1024 * 1024;
   function storage() { var v = window.vishnuFirebase; return v && v.storage; }
   function b64(buf) { var s = "", a = new Uint8Array(buf), k = 0x8000; for (var i = 0; i < a.length; i += k) s += String.fromCharCode.apply(null, a.subarray(i, i + k)); return btoa(s); }
   function uploadFile(file, inst, batchId, prog) {
-    var sd = window.SnapDrive;
+    var sd = window.VSDrive;
     if (sd && sd.blocked && sd.blocked(inst)) { toast("Pehle Institute Settings → Mera Storage me apna Drive jodein"); return Promise.reject(Object.assign(new Error("Drive jura nahi"), { quota: true })); }
     if (sd && sd.ready()) {
-      var qc = window.SnapQuota ? window.SnapQuota.check(inst, file.size) : Promise.resolve({ ok: true });
+      var qc = window.VSQuota ? window.VSQuota.check(inst, file.size) : Promise.resolve({ ok: true });
       return qc.then(function (q) {
         if (!q.ok) { toast(q.msg); return Promise.reject(Object.assign(new Error(q.msg), { quota: true })); }
-        return sd.upload(file, { inst: inst, batchId: batchId }, prog).then(function (d) { window.SnapQuota && window.SnapQuota.add(inst, d.size); toast("✅ Upload ho gaya • Link apne aap ban gaya"); return { url: d.url, driveId: d.id, fileName: d.name, fileType: d.type, fileSize: d.size }; })
-          .catch(function (e) { console.warn("[SnapDrive] fail:", e); toast("Google Drive upload nahi hua: " + (e && e.message || e) + " — doosre tareeke se try ho raha hai…"); return uploadFileOld(file, inst, batchId, prog); });
+        return sd.upload(file, { inst: inst, batchId: batchId }, prog).then(function (d) { window.VSQuota && window.VSQuota.add(inst, d.size); toast("✅ Upload ho gaya • Link apne aap ban gaya"); return { url: d.url, driveId: d.id, fileName: d.name, fileType: d.type, fileSize: d.size }; })
+          .catch(function (e) { console.warn("[VSDrive] fail:", e); toast("Google Drive upload nahi hua: " + (e && e.message || e) + " — doosre tareeke se try ho raha hai…"); return uploadFileOld(file, inst, batchId, prog); });
       });
     }
     return uploadFileOld(file, inst, batchId, prog);
   }
   function uploadFileOld(file, inst, batchId, prog) {
-    var sf = window.SnapFiles;
+    var sf = window.VSFiles;
     if (sf && sf.ready()) return sf.upload(file, { inst: inst, batchId: batchId }, prog).then(function (of) { if (of.used) toast("✅ Upload ho gaya • Storage: " + Math.round(of.used / 1048576) + " MB / 1 GB"); return { ownFile: of, fileName: file.name, fileType: of.type || file.type || "", fileSize: of.size }; })
-      .catch(function (e) { console.warn("[SnapFiles] apna storage fail — Firebase tareeka:", e); try { sf.noteFail(e); } catch (x) {} toast(e && (e.status === 507 || e.status === 413) ? e.message : "Apna storage nahi chala — dusre storage se upload ho raha hai…"); return uploadFileFb(file, inst, batchId, prog); });
+      .catch(function (e) { console.warn("[VSFiles] apna storage fail — Firebase tareeka:", e); try { sf.noteFail(e); } catch (x) {} toast(e && (e.status === 507 || e.status === 413) ? e.message : "Apna storage nahi chala — dusre storage se upload ho raha hai…"); return uploadFileFb(file, inst, batchId, prog); });
     return uploadFileFb(file, inst, batchId, prog);
   }
   function uploadFileFb(file, inst, batchId, prog) {
@@ -132,11 +132,11 @@
   }
   function openItem(it, inst) {
     if (it._p) return fullOf(it).then(function (f) { f && openItem(f, inst); });   /* v218: catalog ka adhoora item -> poora laakar kholo */
-    if (it.ownKey) return toast("Ye purani SnapLive recording hai — ab available nahi. Admin se YouTube link maangein.");   /* v216 */
-    if (it.ownFile && window.SnapFiles) {
-      var ou = window.SnapFiles.urlOf(it.ownFile), on = it.ownFile.name || it.fileName || "";
+    if (it.ownKey) return toast("Ye purani VSLive recording hai — ab available nahi. Admin se YouTube link maangein.");   /* v216 */
+    if (it.ownFile && window.VSFiles) {
+      var ou = window.VSFiles.urlOf(it.ownFile), on = it.ownFile.name || it.fileName || "";
       /* v172: apni storage ki PDF app ke andar (pdf.js) — Google viewer ki ~25MB limit se "too large" nahi aata */
-      if (window.SnapPdf && (/pdf/i.test(it.ownFile.type || "") || /\.pdf$/i.test(on))) return window.SnapPdf.open(it.title, ou, { name: on, size: it.ownFile.size });
+      if (window.VSPdf && (/pdf/i.test(it.ownFile.type || "") || /\.pdf$/i.test(on))) return window.VSPdf.open(it.title, ou, { name: on, size: it.ownFile.size });
       return viewer(it.title, ou, { name: on, mime: it.ownFile.type });
     }
     if (it.fileId) { toast("File load ho rahi hai…"); return loadChunked(inst, it.batchId, it.fileId).then(function (f) { viewer(it.title, URL.createObjectURL(f.blob), { mime: f.type, name: f.name }); }).catch(function (e) { toast("File nahi khuli: " + (e.message || e.code)); }); }
@@ -145,8 +145,8 @@
   }
   function deleteFileOf(it) {
     try {
-      if (it.ownFile && it.ownFile.key && window.SnapFiles) window.SnapFiles.remove(it.ownFile.key);
-      if (it.driveId && window.SnapDrive) window.SnapDrive.remove(it.driveId).then(function (ok) { if (ok && window.SnapQuota) window.SnapQuota.sub(A.inst, it.fileSize || 0); });
+      if (it.ownFile && it.ownFile.key && window.VSFiles) window.VSFiles.remove(it.ownFile.key);
+      if (it.driveId && window.VSDrive) window.VSDrive.remove(it.driveId).then(function (ok) { if (ok && window.VSQuota) window.VSQuota.sub(A.inst, it.fileSize || 0); });
       if (it.storagePath && storage()) storage().ref(it.storagePath).delete().catch(function () {});
       if (it.fileId) { var fr = bref(A.inst, it.batchId).collection("files").doc(it.fileId); fr.collection("parts").get().then(function (q) { var wb = DB().batch(); q.docs.forEach(function (d) { wb.delete(d.ref); }); wb.delete(fr); return wb.commit(); }).catch(function () {}); }
     } catch (e) {}
@@ -213,16 +213,16 @@
     return authReady().then(function () { return bref(A.inst).get(); }).then(function (q) {
       A.batches = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); A.items = {};
       /* v170 read-diet: admin ke apne naye badlaav wale batch ke items hi dobara; pending cache (ver doc se doosre admin ke badlaav bhi pakde jaate hain) */
-      return (window.SnapDiet ? window.SnapDiet.ver(A.inst, true) : Promise.resolve(null)).then(function (ver) {
+      return (window.VSDiet ? window.VSDiet.ver(A.inst, true) : Promise.resolve(null)).then(function (ver) {
         return Promise.all(A.batches.map(function (b) {
           var fq = function () { return bref(A.inst, b.id).collection("items").get(); };
-          var p = window.SnapDiet ? window.SnapDiet.cached("snap_diet_items_A_" + b.id, "b_" + b.id, fq, ver, false, 1800000, b.id) : fq().then(function (s) { return s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); });
+          var p = window.VSDiet ? window.VSDiet.cached("vs_diet_items_A_" + b.id, "b_" + b.id, fq, ver, false, 1800000, b.id) : fq().then(function (s) { return s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); });
           return p.then(function (arr) { A.items[b.id] = arr; });
         }));
       });
     }).then(function () {
       /* v218: admin ka koi bhi badlaav (item/subject/chapter/import/bulk) loadAll se guzarta hai -> catalog apne aap match (sirf badle docs likhte hain) */
-      try { window.SnapCatalog && CFG.catalog !== false && window.SnapCatalog.syncAll(A.inst, A.batches, A.items, false); } catch (e) {}
+      try { window.VSCatalog && CFG.catalog !== false && window.VSCatalog.syncAll(A.inst, A.batches, A.items, false); } catch (e) {}
       return healCounts();
     }).then(function () {
       A.reqs = [];
@@ -241,12 +241,12 @@
     return base;
   }
   function ctx() { return { A: A, S: S, DB: DB, FV: FV, bref: bref, esc: esc, ms: ms, fdate: fdate, toast: toast, form: form, sure: sure, audit: audit, adminEmail: adminEmail, ytId: ytId, ytWatch: ytWatch, authReady: authReady, loadAll: loadAll, adminGo: adminGo, wsOpen: wsOpen, driveBanner: driveBanner, openItem: openItem, hasFile: hasFile, sess: sess, rnd: rnd, shrink: shrink, subjOf: subjOf, batchName: batchName, topBtn: topBtn, stBadge: stBadge, sBatch: sBatch, sHome: sHome, closeStudent: closeStudent, allItems: allItems, joinLive: joinLive, $: $ }; }
-  function nv(ev, it) { try { window.SnapV169 && window.SnapV169.itemEvent(ev, it); } catch (e) { console.warn(e); } }
+  function nv(ev, it) { try { window.VSV169 && window.VSV169.itemEvent(ev, it); } catch (e) { console.warn(e); } }
   function fire(name, a, b) { try { var f = EXT.hooks[name]; f && f(a, b); } catch (e) { console.warn("[batch hook " + name + "]", e); } }
   function buildAdmin() {
     var o = $("#bm-admin"); o && o.remove();
     o = document.createElement("div"); o.id = "bm-admin";
-    o.innerHTML = '<aside class="bm-side"><div class="bm-logo">' + (window.SnapBrand && SnapBrand.logoHtml ? SnapBrand.logoHtml(30) : '<img src="icon-512-maskable.png" alt="">') + (window.SnapBrand && SnapBrand.ident ? SnapBrand.esc(SnapBrand.ident({ name: "The Vishnu Sharma" }).name) : "The Vishnu Sharma") + '</div>' +
+    o.innerHTML = '<aside class="bm-side"><div class="bm-logo">' + (window.VSBrand && VSBrand.logoHtml ? VSBrand.logoHtml(30) : '<img src="icon-512-maskable.png" alt="">') + (window.VSBrand && VSBrand.ident ? VSBrand.esc(VSBrand.ident({ name: "The Vishnu Sharma" }).name) : "The Vishnu Sharma") + '</div>' +
       navAll().map(function (n) { return '<button class="bm-nav" data-v="' + n[0] + '"><span>' + n[1] + '</span>' + n[2] + '</button>'; }).join("") +
       '<button class="bm-nav" data-v="exit"><span>⬅️</span>Admin Home</button><div class="bm-me">' + esc(adminEmail()) + '<br>Admin</div></aside>' +
       '<main class="bm-main"><div class="bm-top"><button class="bm-burger" id="bm-burger">☰</button><h2 id="bm-title"></h2><span id="bm-topact"></span></div><div id="bm-drivebn"></div><div id="bm-main"></div></main>';
@@ -294,13 +294,13 @@
       else body.innerHTML = '<div class="bm-empty">Ye section available nahi hai.</div>';
     } catch (e) { console.warn(e); body.innerHTML = '<div class="bm-empty">Ye section load nahi hua: ' + esc(e.message || e) + "</div>"; }
   }
-  /* v219: "Setup adhoora" banner — Drive jura na ho to. SNAP_CONFIG.onboarding=false par band. */
+  /* v219: "Setup adhoora" banner — Drive jura na ho to. VS_CONFIG.onboarding=false par band. */
   function driveBanner() {
-    var bn = $("#bm-drivebn"); if (!bn || !window.SnapDrive || (window.SNAP_CONFIG || {}).onboarding === false) return;
-    window.SnapDrive.status(A.inst).then(function (s) {
+    var bn = $("#bm-drivebn"); if (!bn || !window.VSDrive || (window.VS_CONFIG || {}).onboarding === false) return;
+    window.VSDrive.status(A.inst).then(function (s) {
       var b = $("#bm-drivebn"); if (!b) return;
       if (s.connected || s.unknown) { b.innerHTML = ""; return; }
-      var ok = !!(window.SNAP_CONFIG || {}).googleClientId;
+      var ok = !!(window.VS_CONFIG || {}).googleClientId;
       b.innerHTML = '<div class="bm-card bx-warn" style="margin:8px 0"><b>⚠️ Setup adhoora: apna Drive jodein</b><div class="bm-note">' + (ok ? "Institute Settings → Mera Storage me Google Drive jodein. Tab tak links/YouTube chalte rahenge." : "Drive jodne ka setup abhi pending hai (Owner ko batayein). Tab tak links/YouTube chalte rahenge.") + "</div></div>";
     });
   }
@@ -406,7 +406,7 @@
         var k = 0; say("Content ka chat/files hata rahe hain… (" + items.length + ")");
         return inGroups(items, 6, function (it) {
           if (it.storagePath && storage()) storage().ref(it.storagePath).delete().catch(function () {});
-          if (it.ownFile && it.ownFile.key && window.SnapFiles) window.SnapFiles.remove(it.ownFile.key);
+          if (it.ownFile && it.ownFile.key && window.VSFiles) window.VSFiles.remove(it.ownFile.key);
           k++; return Promise.resolve();
         });
       })
@@ -420,7 +420,7 @@
       .then(function () {
         say("Assignments aur submissions hata rahe hain…");
         return B.collection("assignments").get().then(function (aq) {
-          aq.docs.forEach(function (d) { var of = d.data().ownFile; if (of && of.key && window.SnapFiles) window.SnapFiles.remove(of.key); });
+          aq.docs.forEach(function (d) { var of = d.data().ownFile; if (of && of.key && window.VSFiles) window.VSFiles.remove(of.key); });
           var ars = aq.docs.map(function (d) { return d.ref; });
           return inGroups(ars, 4, function (ar) { return collRefs(ar.collection("submissions")).then(function (sr) { return delDocs(sr); }); }).then(function () { return delDocs(ars); });
         });
@@ -429,7 +429,7 @@
         say("Test links hata rahe hain…");
         return B.collection("testLinks").get().then(function (q) {
           var tids = q.docs.map(function (d) { return d.data().testId; }).filter(Boolean);
-          return inGroups(tids, 6, function (t) { return window.SnapV169 ? window.SnapV169.untagTest(t, id) : null; }).then(function () { return delDocs(q.docs.map(function (d) { return d.ref; })); });
+          return inGroups(tids, 6, function (t) { return window.VSV169 ? window.VSV169.untagTest(t, id) : null; }).then(function () { return delDocs(q.docs.map(function (d) { return d.ref; })); });
         });
       })
       .then(function () {
@@ -528,7 +528,7 @@
     form((it ? "Edit " : "Add ") + kind, f, vals, function (o) {
       var ve = EXT.validateItem && EXT.validateItem(o, kind); if (ve) { toast(ve); return false; }
       if (o.url && !okUrl(o.url)) { toast("Link https:// se shuru hona chahiye"); return false; }
-      if (o.file && o.file.size > 52428800 && !(window.SnapFiles && window.SnapFiles.ready()) && !(window.SnapDrive && window.SnapDrive.ready())) { toast("File 50MB se badi hai"); return false; }
+      if (o.file && o.file.size > 52428800 && !(window.VSFiles && window.VSFiles.ready()) && !(window.VSDrive && window.VSDrive.ready())) { toast("File 50MB se badi hai"); return false; }
       if (kind === "class" && !it && new Date(o.dt).getTime() < Date.now() - 36e5) { toast("Past ka time schedule nahi ho sakta"); return false; }
       if ((kind === "note" || kind === "material" || kind === "ppt") && !o.file && !o.url && !(it && hasFile(it))) { toast("File upload karein ya link daalein"); return false; }
       var up = Promise.resolve(null);
@@ -600,9 +600,9 @@
     var go = function () {
       var q = (A.f.q || "").toLowerCase(), bf = A.f.batch || "all";
       var rows = A.students.filter(function (s) { return (bf === "all" || (s.batchIds || []).indexOf(bf) > -1) && (!q || (s.name + s.mobile).toLowerCase().indexOf(q) > -1); }).slice(0, 200);
-      var rq = (A.reqs || []).length ? '<div class="bm-card"><h3>📥 Enrollment Requests (' + A.reqs.length + ')</h3>' + A.reqs.map(function (r, ix) { return '<div class="bm-row"><div class="g"><b>' + esc(r.name || (window.SnapKey ? SnapKey.phone(r.mobile) : r.mobile)) + '</b><small>' + esc(window.SnapKey ? SnapKey.phone(r.mobile) : r.mobile) + ' • ' + esc(batchName(r.batchId)) + ' • ' + fdate(r.createdAt) + '</small></div>' + '<button class="bm-btn sm" data-ap="' + ix + '">Approve</button><button class="bm-btn red sm" data-rj="' + ix + '">Reject</button></div>'; }).join("") + '</div>' : "";
+      var rq = (A.reqs || []).length ? '<div class="bm-card"><h3>📥 Enrollment Requests (' + A.reqs.length + ')</h3>' + A.reqs.map(function (r, ix) { return '<div class="bm-row"><div class="g"><b>' + esc(r.name || (window.VSKey ? VSKey.phone(r.mobile) : r.mobile)) + '</b><small>' + esc(window.VSKey ? VSKey.phone(r.mobile) : r.mobile) + ' • ' + esc(batchName(r.batchId)) + ' • ' + fdate(r.createdAt) + '</small></div>' + '<button class="bm-btn sm" data-ap="' + ix + '">Approve</button><button class="bm-btn red sm" data-rj="' + ix + '">Reject</button></div>'; }).join("") + '</div>' : "";
       m.innerHTML = rq + '<div class="bm-tools"><select id="bm-bf"><option value="all">All Students</option>' + A.batches.map(function (b) { return '<option value="' + b.id + '"' + (bf === b.id ? " selected" : "") + '>In: ' + esc(b.name) + '</option>'; }).join("") + '</select><input id="bm-q" placeholder="Name / mobile search…" value="' + esc(A.f.q || "") + '"></div>' +
-        '<div class="bm-tablewrap"><table class="bm-table"><tr><th>Name</th><th>Mobile</th><th>Batches</th><th>Action</th></tr>' + (rows.length ? rows.map(function (s) { return '<tr><td><b>' + esc(s.name) + '</b></td><td>' + esc(window.SnapKey ? SnapKey.phone(s.mobile) : s.mobile) + '</td><td>' + esc((s.batchIds || []).map(batchName).join(", ") || "—") + '</td><td><button class="bm-btn sec sm" data-m="' + esc(s.mobile) + '">Manage Batches</button></td></tr>'; }).join("") : '<tr><td colspan="4"><div class="bm-empty">No students found.</div></td></tr>') + '</table></div><div class="bm-note">Sirf aapke institute ke students dikhte hain. Max 200 dikhaye gaye — search use karein.</div>';
+        '<div class="bm-tablewrap"><table class="bm-table"><tr><th>Name</th><th>Mobile</th><th>Batches</th><th>Action</th></tr>' + (rows.length ? rows.map(function (s) { return '<tr><td><b>' + esc(s.name) + '</b></td><td>' + esc(window.VSKey ? VSKey.phone(s.mobile) : s.mobile) + '</td><td>' + esc((s.batchIds || []).map(batchName).join(", ") || "—") + '</td><td><button class="bm-btn sec sm" data-m="' + esc(s.mobile) + '">Manage Batches</button></td></tr>'; }).join("") : '<tr><td colspan="4"><div class="bm-empty">No students found.</div></td></tr>') + '</table></div><div class="bm-note">Sirf aapke institute ke students dikhte hain. Max 200 dikhaye gaye — search use karein.</div>';
       $("#bm-bf").onchange = function () { A.f.batch = this.value; vStudents(m); };
       $("#bm-q").oninput = function () { A.f.q = this.value; var p = this.selectionStart; go(); var n = $("#bm-q"); n.focus(); n.setSelectionRange(p, p); };
       m.querySelectorAll("[data-ap]").forEach(function (b) { b.onclick = function () { reqAct("ap", A.reqs[+b.dataset.ap]); }; });
@@ -650,7 +650,7 @@ function vTests(m) {
   function sess() { try { return getStudentSession(); } catch (e) { return null; } }
   /* v199 SPEED: batch dabate hi phone me saved data se list TURANT dikhti hai (0 wait); fresh data peeche se aata hai
      aur screen sirf tab badalti hai jab kuch sach me badla ho. Saved data na ho (pehli baar) to pehle jaisa Loading. */
-  var SNAP_K = function (m) { return "snap_bm_snap_" + String(m); };
+  var VS_K = function (m) { return "vs_bm_vs_" + String(m); };
   function sigOf() {
     try {
       return JSON.stringify([(S.batches || []).map(function (b) { var l = liveOf(b), n = nextOf(b); return [b.id, b.name, b.enrolledCount || 0, b.type, b.image ? b.image.length : 0, (S.items[b.id] || []).length, l ? l.id : 0, n ? n.id + ms(n.scheduledAt) : 0]; }),
@@ -660,8 +660,8 @@ function vTests(m) {
   function reqSig() { try { return JSON.stringify((S.avail || []).map(function (b) { return [b.id, b.req || null]; })); } catch (e) { return ""; } }
   function persistSnap() {
     try {
-      var s = sess(), D = window.SnapDiet; if (!s || !D || !D.cset || !S.inst) return;
-      D.cset(SNAP_K(s.mobile), 0, { inst: S.inst, mine: S.mine || [], batches: S.batches || [], avail: S.avail || [], reqs: S.reqs || {} });
+      var s = sess(), D = window.VSDiet; if (!s || !D || !D.cset || !S.inst) return;
+      D.cset(VS_K(s.mobile), 0, { inst: S.inst, mine: S.mine || [], batches: S.batches || [], avail: S.avail || [], reqs: S.reqs || {} });
     } catch (e) {}
   }
   function applyReqCache() {
@@ -671,11 +671,11 @@ function vTests(m) {
   }
   function hydrate(s) {
     try {
-      var D = window.SnapDiet; if (!D || !D.cget) return false;
-      var c = D.cget(SNAP_K(s.mobile), 7 * 864e5), z = c && c.items; if (!z || !z.inst || !Array.isArray(z.batches)) return false;
+      var D = window.VSDiet; if (!D || !D.cget) return false;
+      var c = D.cget(VS_K(s.mobile), 7 * 864e5), z = c && c.items; if (!z || !z.inst || !Array.isArray(z.batches)) return false;
       S.inst = z.inst; S.mine = z.mine || []; S.batches = z.batches; S.avail = z.avail || []; S.reqs = z.reqs || {}; S.items = S.items || {};
-      S.batches.forEach(function (b) { var it = D.cget("snap_diet_items_S_" + String(s.mobile) + "_" + b.id); if (it && it.items) S.items[b.id] = it.items; else if (!S.items[b.id]) S.items[b.id] = []; });
-      try { window.SnapV169 && window.SnapV169.setMine(S.mine); } catch (e) {}
+      S.batches.forEach(function (b) { var it = D.cget("vs_diet_items_S_" + String(s.mobile) + "_" + b.id); if (it && it.items) S.items[b.id] = it.items; else if (!S.items[b.id]) S.items[b.id] = []; });
+      try { window.VSV169 && window.VSV169.setMine(S.mine); } catch (e) {}
       applyReqCache(); return true;
     } catch (e) { return false; }
   }
@@ -699,7 +699,7 @@ function vTests(m) {
   function setNav(on) { if (window.snSyncNav) { window.snSyncNav(); return; } var n = $("#sn-nav"); if (!n) return; n.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", on && b.dataset.k === "batch"); }); }
   function fetchAllBatches(ver) {
     var fq = function () { return bref(S.inst).where("published", "==", true).get(); };
-    return window.SnapDiet ? window.SnapDiet.cached("snap_diet_avail_" + S.inst, "batches", fq, ver, false) : fq().then(function (q) { return q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); });
+    return window.VSDiet ? window.VSDiet.cached("vs_diet_avail_" + S.inst, "batches", fq, ver, false) : fq().then(function (q) { return q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); });
   }
   function loadMine() {
     var s = sess(), db = DB(); if (!db) return Promise.reject();
@@ -708,20 +708,20 @@ function vTests(m) {
       S.inst = inst; if (!inst) { S.batches = []; S.avail = []; return; }
       /* v199: student doc, version doc aur Available list ek SAATH (pehle ek ke baad ek) */
       var stuP = db.collection("students").doc(String(s.mobile)).get();
-      var verP = (window.SnapDiet ? window.SnapDiet.ver(inst, force) : Promise.resolve(null)).then(function (v) { S.ver = v; return v; });
+      var verP = (window.VSDiet ? window.VSDiet.ver(inst, force) : Promise.resolve(null)).then(function (v) { S.ver = v; return v; });
       var allP = verP.then(fetchAllBatches).catch(function () { return []; });
       return stuP.then(function (d) {
-        var mine = S.mine = (d.exists && d.data().batchIds) || []; try { window.SnapV169 && window.SnapV169.setMine(S.mine); } catch (e) {}
+        var mine = S.mine = (d.exists && d.data().batchIds) || []; try { window.VSV169 && window.VSV169.setMine(S.mine); } catch (e) {}
         /* batch docs aur items ek saath; items ke liye batch docs ka intezaar nahi */
         var bP = Promise.all(mine.map(function (id) { return bref(inst, id).get().then(function (b) { return b.exists ? Object.assign({ id: b.id }, b.data()) : null; }).catch(function () { return null; }); }));
         var iP = verP.then(function (ver) {
           return Promise.all(mine.map(function (id) {
             var fq0 = function () { return bref(inst, id).collection("items").where("published", "==", true).get(); };
             /* v218: pehle catalog (1-5 reads); catalog na ho to purana tareeka (poore items). Version = items ya catalog me se jo naya ho. */
-            var useCat = window.SnapCatalog && CFG.catalog !== false, fq = !useCat ? fq0 : function () {
-              return window.SnapCatalog.load(inst, id).then(function (arr) { return arr ? { docs: arr.map(function (o) { return { id: o.id, data: function () { return o; } }; }) } : fq0(); });
+            var useCat = window.VSCatalog && CFG.catalog !== false, fq = !useCat ? fq0 : function () {
+              return window.VSCatalog.load(inst, id).then(function (arr) { return arr ? { docs: arr.map(function (o) { return { id: o.id, data: function () { return o; } }; }) } : fq0(); });
             }, ver2 = ver && useCat ? (function () { var o = {}; o["s_" + id] = Math.max(ver["b_" + id] || 0, ver["c_" + id] || 0); return o; })() : ver;
-            var p = window.SnapDiet ? window.SnapDiet.cached("snap_diet_items_S_" + String(s.mobile) + "_" + id, useCat ? "s_" + id : "b_" + id, fq, ver2, force) : fq().then(function (q) { return q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); });
+            var p = window.VSDiet ? window.VSDiet.cached("vs_diet_items_S_" + String(s.mobile) + "_" + id, useCat ? "s_" + id : "b_" + id, fq, ver2, force) : fq().then(function (q) { return q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); });
             return p.then(function (arr) { S.items[id] = arr; }).catch(function () { S.items[id] = []; });
           }));
         });
@@ -846,7 +846,7 @@ function vTests(m) {
     try {
       var s = sess(); if (!s || PF.busy || !DB()) return;
       if (Date.now() - PF.t < 600000) return;
-      var D = window.SnapDiet; if (!D || !D.cget || !D.cget(SNAP_K(s.mobile), 7 * 864e5)) return;
+      var D = window.VSDiet; if (!D || !D.cget || !D.cget(VS_K(s.mobile), 7 * 864e5)) return;
       var o = $("#bm-student"); if (o && !o.classList.contains("bm-hidden")) return;
       PF.busy = true; PF.t = Date.now();
       loadMine().then(function () {
@@ -860,5 +860,5 @@ function vTests(m) {
   }
   function schedPrefetch() { if (PF.sched || !window.requestAnimationFrame) return; PF.sched = true; setTimeout(function () { PF.sched = false; var f = function () { prefetch(); }; window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : f(); }, 3500); }
   setInterval(function () { try { if (!document.hidden && $("#sn-nav") && sess()) schedPrefetch(); } catch (e) {} }, 15000);
-  window.SnapBatch = { openAdmin: openAdmin, openStudent: openStudent, ext: EXT, ctx: ctx, prefetch: prefetch };
+  window.VSBatch = { openAdmin: openAdmin, openStudent: openStudent, ext: EXT, ctx: ctx, prefetch: prefetch };
 })();

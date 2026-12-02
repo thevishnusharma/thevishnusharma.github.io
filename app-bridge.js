@@ -19,7 +19,7 @@
   function withTimeout(p, ms, label) {
     return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error(label + " ka jawab nahi aaya (" + ms / 1000 + "s)")); }, ms); })]);
   }
-  var isApp = !!(getCap() || /SnapTestProApp/.test(ua) || /; wv\)/.test(ua));
+  var isApp = !!(getCap() || /VishnuSharmaApp/.test(ua) || /; wv\)/.test(ua));
   window.__IS_APP = window.__IS_APP || isApp;
   if (!isApp) return;
   try { document.documentElement.classList.add("is-app"); } catch (e) {}

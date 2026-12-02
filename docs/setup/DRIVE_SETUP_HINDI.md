@@ -7,7 +7,7 @@ Phone me Chrome kholo aur **"Desktop site"** on kar lo (Console desktop jaisi ch
 
 ## 1. Project banao
 1. https://console.cloud.google.com kholo, apne Google account se login.
-2. Upar project dropdown -> **New project** -> naam `SnapTestPro` -> Create.
+2. Upar project dropdown -> **New project** -> naam `The Vishnu Sharma` -> Create.
 
 ## 2. Drive API chalu karo
 1. Menu -> **APIs & Services -> Library**.

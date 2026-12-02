@@ -153,7 +153,7 @@ button ke liye jo shayad mahine mein ek baar bhi na dabaya jaaye.
   poora app tootne ka risk hai.
 - `owner-panel.js` (50 KiB) — sirf "Owner" role ke liye hai (super-
   admin, bahut kam log), lekin isme ek top-level global
-  (`window.SAVYA_CLASS_OPTIONS`) hai jo shayad kahin aur bhi turant
+  (`window.VISHNU_CLASS_OPTIONS`) hai jo shayad kahin aur bhi turant
   use hota ho — bina puri tarah audit kiye chhoda.
 
 ---

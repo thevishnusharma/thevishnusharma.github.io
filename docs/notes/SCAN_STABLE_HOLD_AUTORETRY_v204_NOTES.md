@@ -41,7 +41,7 @@ par photo le li jaati thi, aur corner positions ek hi frame ki raw read thi.
 
 ---
 ## v207 — rapid back-to-back scanning (auto-save)
-- **⚡ Auto-save toggle** (camera screen ke beech mein, `snap_scan_auto`, default OFF): ON hone par clean scan 0.7s baad khud save hota hai aur
+- **⚡ Auto-save toggle** (camera screen ke beech mein, `vs_scan_auto`, default OFF): ON hone par clean scan 0.7s baad khud save hota hai aur
   scanner turant agli sheet ke liye khul jata hai.
 - **Strict gate `_autoOk`:** >=40/45 squares, roll poora aur saaf, koi faint/multi flag nahi, blank <35%, photo dark nahi, aur is roll ka result
   pehle se saved nahi. Kuch bhi shak ho to purani review screen (manual Save) hi aati hai.
