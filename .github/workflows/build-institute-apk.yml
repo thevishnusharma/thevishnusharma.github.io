@@ -21,6 +21,16 @@ on:
         required: false
         default: "true"
         type: string
+      notes:
+        description: "Kya naya hai (app ke update dialog me dikhega)"
+        required: false
+        default: "App ka naya version aaya hai."
+        type: string
+      force:
+        description: "Zaroori update (dialog me 'Later' button nahi hota)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -143,6 +153,35 @@ jobs:
           gh release create "$TAG" "${{ steps.apk.outputs.file }}" \
             --title "${{ steps.inst.outputs.app_name }} (b${{ steps.ver.outputs.code }})" \
             --notes-file release-notes.txt --latest=false
+
+      - name: Version file (app ke andar "update" dialog ke liye)
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          SLUG: ${{ steps.inst.outputs.slug }}
+          CODE: ${{ steps.ver.outputs.code }}
+          FILE: ${{ steps.apk.outputs.file }}
+          NOTES: ${{ inputs.notes }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          # Har institute ki apni file (institute-versions/<slug>.json) — alag institutes ke build ek doosre ki file nahi chhute.
+          mkdir -p institute-versions
+          node -e "
+            const fs=require('fs');
+            const code=+process.env.CODE, tag='inst-'+process.env.SLUG+'-b'+code;
+            const o={apk:{build:code,name:'1.0.'+code,
+              url:'https://github.com/'+process.env.GITHUB_REPOSITORY+'/releases/download/'+tag+'/'+process.env.FILE,
+              notes:process.env.NOTES||'App ka naya version aaya hai.',force:process.env.FORCE==='true'}};
+            fs.writeFileSync('institute-versions/'+process.env.SLUG+'.json',JSON.stringify(o,null,2)+'\\n');"
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add "institute-versions/$SLUG.json"
+          git commit -m "Institute APK $SLUG b$CODE released"
+          # kai institutes ek saath bane to push takra sakta hai — dobara try
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep $((i * 6))
+          done
+          echo "::warning::institute-versions file push nahi hui — app me update dialog nahi aayega"
 
       - name: Purane APK releases delete (sirf naya rakho)
         if: env.HAS_KEYSTORE == 'true'

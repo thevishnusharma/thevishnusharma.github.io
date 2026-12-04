@@ -4,6 +4,17 @@ name: Build Owner APK
 
 on:
   workflow_dispatch:
+    inputs:
+      notes:
+        description: "Kya naya hai (app ke update dialog me dikhega)"
+        required: false
+        default: "Owner app ka naya version aaya hai."
+        type: string
+      force:
+        description: "Zaroori update (dialog me 'Later' button nahi hota)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -92,6 +103,30 @@ jobs:
           gh release create "owner-b${{ steps.ver.outputs.code }}" The-Vishnu-Sharma-Owner.apk \
             --title "The Vishnu Sharma Owner (b${{ steps.ver.outputs.code }})" \
             --notes "Owner app" --latest=false
+
+      - name: Version file (Owner app ke andar "update" dialog ke liye)
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          CODE: ${{ steps.ver.outputs.code }}
+          NOTES: ${{ inputs.notes }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          node -e "
+            const fs=require('fs');
+            const code=+process.env.CODE;
+            const o={apk:{build:code,name:'1.0.'+code,
+              url:'https://github.com/'+process.env.GITHUB_REPOSITORY+'/releases/download/owner-b'+code+'/The-Vishnu-Sharma-Owner.apk',
+              notes:process.env.NOTES||'Owner app ka naya version aaya hai.',force:process.env.FORCE==='true'}};
+            fs.writeFileSync('owner-version.json',JSON.stringify(o,null,2)+'\\n');"
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add owner-version.json
+          git commit -m "Owner APK b$CODE released"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep $((i * 6))
+          done
+          echo "::warning::owner-version.json push nahi hui — Owner app me update dialog nahi aayega"
 
       - name: Purane APK releases delete (sirf naya rakho)
         if: env.HAS_KEYSTORE == 'true'

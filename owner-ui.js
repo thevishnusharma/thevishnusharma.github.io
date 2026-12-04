@@ -38,20 +38,57 @@
     return false;
   };
 
-  /* ---------- APK picker ---------- */
+  /* ---------- APK picker (v406: list se institutes chuno + Owner app + "Zaroori update") ---------- */
   window.ouiApkPick = function () {
-    var L = Object.values(_ownerInstitutesCache).sort(function (a, b) { return (a.name || "").localeCompare(b.name || ""); });
-    if (!L.length) { toast("Pehle koi institute add karein"); return; }
-    if (L.length === 1) { ownerApkInfo(L[0].id); return; }
+    var L = Object.values(_ownerInstitutesCache).filter(function (a) { return !a.isDemo; }).sort(function (a, b) { return (a.name || "").localeCompare(b.name || ""); });
     var old = $("oa-pick"); if (old) old.remove();
     var m = document.createElement("div"); m.id = "oa-pick"; m.className = "oa-sheet";
-    m.innerHTML = '<div class="oa-sheet-box"><div class="oa-grab"></div><h3>Kis institute ka APK?</h3>' +
-      L.map(function (a) { return '<button type="button" class="oa-pk" data-id="' + esc(a.id) + '"><span class="oa-lg" style="width:34px;height:34px;font-size:.8rem">' + esc((a.name || "?").charAt(0).toUpperCase()) + "</span>" + esc(a.name || a.id) + "</button>"; }).join("") + "</div>";
-    m.onclick = function (e) {
-      if (e.target === m) { m.remove(); return; }
-      var b = e.target.closest("[data-id]"); if (b) { var id = b.getAttribute("data-id"); m.remove(); ownerApkInfo(id); }
+    var row = function (id, name, sub, attrs) {
+      return '<label class="oa-pk" style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" class="oa-pkc" ' + attrs + ' style="width:auto;flex:none"><span class="oa-lg" style="width:34px;height:34px;font-size:.8rem;flex:none">' + esc((name || "?").charAt(0).toUpperCase()) + '</span><span style="flex:1;min-width:0;text-align:left">' + esc(name) + (sub ? '<br><small style="color:#64748b">' + esc(sub) + "</small>" : "") + "</span>" +
+        (id ? '<button type="button" data-info="' + esc(id) + '" class="owner-mini-btn" style="flex:none">Status</button>' : "") + "</label>";
     };
+    m.innerHTML = '<div class="oa-sheet-box" style="max-height:88vh;overflow:auto"><div class="oa-grab"></div><h3>📲 App update bhejo</h3>' +
+      '<div style="font-size:.78rem;color:#64748b;margin:-4px 0 8px;line-height:1.5">Jin apps ko update dena hai unhe chuno. Naya APK banega (10-15 min) aur students/admin ke app me update dialog aayega.</div>' +
+      '<textarea id="oa-pk-notes" rows="2" maxlength="300" placeholder="Kya naya hai (dialog me dikhega) — khaali = default" style="width:100%;padding:8px;border-radius:10px;border:1px solid #cbd5e1;font:inherit;font-size:.84rem;box-sizing:border-box"></textarea>' +
+      '<label style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:.84rem;font-weight:700"><input type="checkbox" id="oa-pk-force" style="width:auto"> Zaroori update (Later button nahi aayega)</label>' +
+      '<label style="display:flex;gap:8px;align-items:center;margin:4px 0 6px;font-size:.8rem;color:#475569"><input type="checkbox" id="oa-pk-all" style="width:auto"> Sab select karo</label>' +
+      row("", "Owner App", "The Vishnu Sharma Owner", 'data-owner="1"') +
+      (L.length ? L.map(function (a) { return row(a.id, a.name || a.id, a.active === false ? "DEACTIVE" : "", 'data-id="' + esc(a.id) + '"'); }).join("") : '<div class="oa-empty" style="padding:10px;font-size:.84rem;color:#64748b">Abhi koi institute nahi hai.</div>') +
+      '<div id="oa-pk-msg" style="font-size:.8rem;margin:8px 0;line-height:1.5"></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="owner-mini-btn" id="oa-pk-x">Band karo</button><button type="button" class="owner-mini-btn" id="oa-pk-go" style="background:#4f46e5;color:#fff">🚀 Build + update bhejo</button></div></div>';
     document.body.appendChild(m);
+    var boxes = function () { return Array.prototype.slice.call(m.querySelectorAll(".oa-pkc")); };
+    var go = m.querySelector("#oa-pk-go"), msg = m.querySelector("#oa-pk-msg");
+    var count = function () { var n = boxes().filter(function (c) { return c.checked; }).length; go.textContent = "🚀 Build + update bhejo" + (n ? " (" + n + ")" : ""); };
+    m.onclick = function (e) {
+      if (e.target === m || e.target.id === "oa-pk-x") { m.remove(); return; }
+      var inf = e.target.closest("[data-info]"); if (inf) { e.preventDefault(); var id = inf.getAttribute("data-info"); m.remove(); ownerApkInfo(id); return; }
+    };
+    m.addEventListener("change", function (e) {
+      if (e.target.id === "oa-pk-all") boxes().forEach(function (c) { c.checked = e.target.checked; });
+      count();
+    });
+    go.onclick = async function () {
+      var sel = boxes().filter(function (c) { return c.checked; });
+      var ids = sel.filter(function (c) { return c.getAttribute("data-id"); }).map(function (c) { return c.getAttribute("data-id"); });
+      var owner = sel.some(function (c) { return c.getAttribute("data-owner"); });
+      if (!ids.length && !owner) { msg.innerHTML = "⚠️ Kam se kam ek app chuno."; return; }
+      if (ids.length > 20) { msg.innerHTML = "⚠️ Ek baar me max 20 institutes chuno."; return; }
+      var notes = m.querySelector("#oa-pk-notes").value.trim(), force = m.querySelector("#oa-pk-force").checked;
+      var names = ids.map(function (id) { var a = _ownerInstitutesCache[id] || {}; return a.name || id; }).concat(owner ? ["Owner App"] : []);
+      if (!confirm("Ye " + names.length + " app(s) ka naya APK banega" + (force ? " (ZAROORI update)" : "") + ":\n\n" + names.join("\n") + "\n\nShuru karein?")) return;
+      go.disabled = true; msg.innerHTML = "🚀 Build shuru kar raha hu…";
+      var out = [];
+      try {
+        if (ids.length) { var r = await ownerWorkerCall("/owner/apk", "POST", { instituteIds: ids, notes: notes, force: force, live: true }); out.push("✅ " + r.ids.length + " institute ka build shuru" + ((r.failed || []).length ? "<br>❌ " + r.failed.map(function (f) { return esc(f.id) + ": " + esc(f.error); }).join("<br>❌ ") : "")); }
+        if (owner) { await ownerWorkerCall("/owner/apk", "POST", { target: "owner", notes: notes, force: force }); out.push("✅ Owner app ka build shuru"); }
+        msg.innerHTML = out.join("<br>") + '<br><span style="color:#64748b">10-15 min baad apps me update dialog aayega. Status ke liye institute ke "Status" button se dekho.</span>';
+      } catch (e) {
+        msg.innerHTML = out.join("<br>") + (out.length ? "<br>" : "") + "❌ " + esc(e.message || e) + (/GITHUB_TOKEN/.test(e.message || "") ? "<br>Guide ka 'Worker me GITHUB_TOKEN' step karein." : "");
+      }
+      go.disabled = false;
+    };
+    count();
   };
 
   /* ---------- helpers ---------- */

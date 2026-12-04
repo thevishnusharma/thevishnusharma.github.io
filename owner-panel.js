@@ -248,6 +248,8 @@ function ownerApkInfo(id){
     <h3 style="margin:0 0 4px;">📱 ${ownerEsc(a.name||id)} — APK / App Link</h3>
     <div style="font-size:.78rem;margin-bottom:8px;">Status: <b style="color:${a.active===false?"#dc2626":"#16a34a"}">${a.active===false?"DEACTIVE (app band hai)":"ACTIVE"}</b> • Plan: <b style="color:${ownerExpState(a).c}">${ownerExpState(a).txt}</b></div>
     <div id="oap-st" style="font-size:.84rem;line-height:1.5;background:#f4f4ff;border-radius:10px;padding:10px;margin-bottom:8px;">APK status check ho raha hai…</div>
+    <textarea id="oap-notes" rows="2" maxlength="300" placeholder="Kya naya hai (app ke update dialog me dikhega) — khaali = default" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;font:inherit;font-size:.8rem;box-sizing:border-box;margin-bottom:6px;"></textarea>
+    <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:.82rem;font-weight:700;"><input type="checkbox" id="oap-force" style="width:auto;"> Zaroori update (Later button nahi aayega)</label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;"><button type="button" id="oap-go" class="owner-mini-btn" style="background:#4f46e5;color:#fff;">🚀 APK banao / update karo</button><button type="button" id="oap-rf" class="owner-mini-btn">🔄 Status</button></div>
     ${row("Is institute ka web/app link (bina APK ke bhi chalega)",link)}
     ${row("Institute ID",id)}
@@ -277,7 +279,7 @@ function ownerApkInfo(id){
     if(a.active===false&&!confirm("Ye institute abhi DEACTIVE hai — APK banega par app 'band hai' dikhayegi. Phir bhi banayein?"))return;
     if(!confirm((a.name||id)+" ka APK banana shuru karein? (10-15 min lagte hain)"))return;
     show("🚀 Build shuru kar raha hu…");
-    try{await ownerWorkerCall("/owner/apk","POST",{instituteId:id,appName:"",live:true});show("⏳ Build shuru ho gaya. Kuch second me status aayega…");setTimeout(refresh,8000)}
+    try{await ownerWorkerCall("/owner/apk","POST",{instituteId:id,appName:"",live:true,notes:(m.querySelector("#oap-notes").value||"").trim(),force:m.querySelector("#oap-force").checked});show("⏳ Build shuru ho gaya. Kuch second me status aayega…");setTimeout(refresh,8000)}
     catch(e){show("❌ "+ownerEsc(e.message||e)+(/GITHUB_TOKEN/.test(e.message||"")?"<br>Guide ka 'Worker me GITHUB_TOKEN' step karein.":""))}
   };
   refresh();

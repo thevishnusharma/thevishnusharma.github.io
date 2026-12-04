@@ -6,7 +6,17 @@
    3) Agar naya build mila to "New APK available" dialog aata hai -> Download -> Android installer -> Install. */
 (function () {
   "use strict";
-  var VERSION_URL = "https://raw.githubusercontent.com/thevishnusharma/thevishnusharma.github.io/main/app-version.json";
+  /* v406: har app ki apni version file — main app: app-version.json, Owner app: owner-version.json,
+     institute APK: institute-versions/<slug>.json (slug = package naam ka com.thevishnusharma.i<slug> wala hissa).
+     Teeno GitHub Actions workflow apni hi file likhte hain, isliye ek doosre se takraate nahi. */
+  var RAW = "https://raw.githubusercontent.com/thevishnusharma/thevishnusharma.github.io/main/";
+  function manifestUrl(id) {
+    id = String(id || "");
+    if (id === "com.thevishnusharma.owner") return RAW + "owner-version.json";
+    var m = /^com\.thevishnusharma\.i([a-z0-9]+)$/.exec(id);
+    if (m) return RAW + "institute-versions/" + m[1] + ".json";
+    return RAW + "app-version.json";
+  }
   var SNOOZE_KEY = "vs_apk_snooze_v1", LAST_KEY = "vs_apk_lastcheck_v1";
   var state = { available: false, checked: false, build: 0, name: "", url: "", notes: "", force: false, installedBuild: 0, installedName: "" };
   window.VSAppUpdate = { state: state, check: function () { return Promise.resolve(state); }, open: function () {}, show: function () {} };
@@ -33,7 +43,8 @@
     if (!installedP) installedP = cap.nativePromise("App", "getInfo", {}).then(function (i) { return { build: parseInt(i && i.build, 10) || 0, name: (i && i.version) || "", id: (i && i.id) || "" }; }).catch(function () { return { build: 0, name: "" }; });
     return installedP;
   }
-  function fetchInfo() {
+  function fetchInfo(id) {
+    var VERSION_URL = manifestUrl(id);
     var ctrl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { try { ctrl && ctrl.abort(); } catch (e) {} }, 8000);
     return fetch(VERSION_URL + "?t=" + Date.now(), { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
       .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error("http " + r.status); return r.json(); });
@@ -50,11 +61,11 @@
 
   function check(opts) {
     opts = opts || {};
-    return Promise.all([installed(), fetchInfo()]).then(function (a) {
+    return installed().then(function (inst) { return fetchInfo(inst.id).then(function (info) { return [inst, info]; }); }).then(function (a) {
       var inst = a[0], apk = (a[1] && a[1].apk) || {}, latest = parseInt(apk.build, 10) || 0;
       state.checked = true; state.installedBuild = inst.build; state.installedName = inst.name;
       state.build = latest; state.name = String(apk.name || ""); state.url = String(apk.url || ""); state.notes = String(apk.notes || "");
-      state.available = !!(inst.build && latest > inst.build && /^https:\/\/github\.com\//.test(state.url)) && !/^com\.thevishnusharma\.i[a-z0-9]/.test(inst.id || "");   /* v175: institute APK ko main app ka update prompt nahi */
+      state.available = !!(inst.build && latest > inst.build && /^https:\/\/github\.com\//.test(state.url));   /* v406: institute / owner APK ko ab apni file se update prompt milta hai (main app wali file se nahi) */
       state.force = !!(apk.force && state.available);
       try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch (e) {}
       try { window.dispatchEvent(new CustomEvent("vs-apk-update", { detail: state })); } catch (e) {}

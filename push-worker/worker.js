@@ -1146,15 +1146,33 @@ async function handleOwner(request, env, pathname) {
   if (pathname.indexOf('/owner/reads/') === 0 && request.method === 'GET') return await rdOwner(request, env, o, pathname);
   const repo = env.GITHUB_REPO || 'thevishnusharma/thevishnusharma.github.io', wf = 'build-institute-apk.yml';
 
+  /* v406: \"Zaroori update\" — notes + force (Later button nahi) workflow ko jaate hain.
+     POST /owner/apk  {instituteId | instituteIds[] (max 20) | target:\"owner\", notes, force}
+     Har institute ka alag workflow run banta hai (concurrency group per institute), isliye saath me chal sakte hain. */
   if (pathname === '/owner/apk' && request.method === 'POST') {
     let b; try { b = JSON.parse(await request.text()); } catch (e) { throw new HttpErr(400, 'Bad JSON'); }
-    if (!instIdOk(b.instituteId)) throw new HttpErr(400, 'Institute ID galat hai');
-    const r = await fetch('https://api.github.com/repos/' + repo + '/actions/workflows/' + wf + '/dispatches', {
-      method: 'POST', headers: { ...ghHeaders(env), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ref: env.GITHUB_REF || 'main', inputs: { institute_id: String(b.instituteId), app_name: String(b.appName || '').slice(0, 40), live_mode: b.live === false ? 'false' : 'true' } })
-    });
-    if (r.status !== 204) throw new HttpErr(502, 'GitHub ne build shuru nahi kiya (' + r.status + '): ' + (await r.text()).slice(0, 200));
-    return { ok: true, started: true };
+    const notes = String(b.notes || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, 300), force = b.force === true ? 'true' : 'false';
+    const dispatch = async (workflow, inputs) => {
+      const r = await fetch('https://api.github.com/repos/' + repo + '/actions/workflows/' + workflow + '/dispatches', {
+        method: 'POST', headers: { ...ghHeaders(env), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: env.GITHUB_REF || 'main', inputs })
+      });
+      if (r.status !== 204) throw new HttpErr(502, 'GitHub ne build shuru nahi kiya (' + r.status + '): ' + (await r.text()).slice(0, 200));
+    };
+    if (b.target === 'owner') {                                     // Owner app ka apna APK
+      await dispatch('build-owner-apk.yml', { notes: notes || 'Owner app ka naya version aaya hai.', force });
+      return { ok: true, started: true, target: 'owner' };
+    }
+    const ids = (Array.isArray(b.instituteIds) && b.instituteIds.length ? b.instituteIds : [b.instituteId]).filter((x) => x != null);
+    if (!ids.length || ids.length > 20 || !ids.every(instIdOk)) throw new HttpErr(400, 'Institute ID galat hai (ek baar me max 20)');
+    const uniq = Array.from(new Set(ids.map(String)));
+    const started = [], failed = [];
+    for (const id of uniq) {
+      try { await dispatch(wf, { institute_id: id, app_name: uniq.length === 1 ? String(b.appName || '').slice(0, 40) : '', live_mode: b.live === false ? 'false' : 'true', notes: notes || 'App ka naya version aaya hai.', force }); started.push(id); }
+      catch (e) { failed.push({ id, error: String((e && e.message) || e).slice(0, 160) }); }
+    }
+    if (!started.length) throw new HttpErr(502, failed[0].error);
+    return { ok: true, started: true, ids: started, failed };
   }
 
   if (pathname === '/owner/apk-status' && request.method === 'GET') {
