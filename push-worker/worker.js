@@ -2927,6 +2927,41 @@ async function handleExamSubmit(request, env) {
   return { ok: true, id: String(doc.name || '').split('/').pop(), score: g.score, maxScore: g.maxScore, percentage: g.percentage, correct: g.correct, wrong: g.wrong, unattempted: g.unattempted, attempted: g.attempted, extraNotCounted: g.extraNotCounted, pendingSubjective: g.pendingSubjective, details: g.details };
 }
 
+// v411: Outer hardening layer (har response par; normal request me ~0 ms) —
+//  1) CORS allowlist: Worker env `ALLOWED_ORIGINS` (comma list, jaise "https://thevishnusharma.github.io,https://localhost,capacitor://localhost"). Set NAHI to purana behavior ("*") — kuch nahi badalta.
+//  2) Body cap: login/OTP/alert/owner/exam jaise JSON endpoints par bahut badi body ko turant 413 (Content-Length se; file/bank/ai-call par koi cap nahi, pehle jaisa).
+//  3) Security headers: nosniff, Referrer-Policy, aur login/owner/alert jaise paths par Cache-Control: no-store.
+const BODY_CAPS = [['/student/', 4 << 20], ['/admin/otp-', 1 << 20], ['/alerts', 256 << 10], ['/alert', 256 << 10], ['/broadcast', 64 << 10], ['/owner/', 2 << 20], ['/exam/', 4 << 20], ['/readlog', 1 << 20]];
+const NO_STORE_PATHS = ['/student/', '/admin/otp-', '/alert', '/broadcast', '/owner/', '/readlog', '/exam/submit'];
+function allowedOrigins(env) {
+  const raw = String((env && env.ALLOWED_ORIGINS) || '').trim();
+  if (!raw) return null;
+  const list = raw.split(',').map((x) => x.trim().replace(/\/+$/, '')).filter(Boolean);
+  return list.length && list.indexOf('*') < 0 ? list : null;
+}
+function bodyTooBig(request, pathname) {
+  const m = request.method; if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') return false;
+  const len = Number(request.headers.get('Content-Length')); if (!(len > 0)) return false;
+  for (const c of BODY_CAPS) if (pathname === c[0] || pathname.indexOf(c[0]) === 0) return len > c[1];
+  return false;
+}
+function hardenResponse(request, env, res, pathname) {
+  try {
+    if (!res || res.status === 101 || !res.headers) return res;
+    const out = new Response(res.body, res), h = out.headers;
+    const allow = allowedOrigins(env);
+    if (allow) {
+      const origin = (request.headers.get('Origin') || '').replace(/\/+$/, '');
+      if (origin && allow.indexOf(origin) >= 0) { h.set('Access-Control-Allow-Origin', origin); h.append('Vary', 'Origin'); }
+      else if (origin) { h.delete('Access-Control-Allow-Origin'); h.append('Vary', 'Origin'); }
+    }
+    if (!h.has('X-Content-Type-Options')) h.set('X-Content-Type-Options', 'nosniff');
+    if (!h.has('Referrer-Policy')) h.set('Referrer-Policy', 'no-referrer');
+    if (!h.has('Cache-Control') && NO_STORE_PATHS.some((x) => pathname === x || pathname.indexOf(x) === 0)) h.set('Cache-Control', 'no-store');
+    return out;
+  } catch (e) { return res; }
+}
+
 const worker = {
   async scheduled(event, env, ctx) {
     ctx.waitUntil((async () => {   // v236: ek ke baad ek, taaki Firestore reads ka label (kaun sa cron) sahi aaye
@@ -2940,7 +2975,12 @@ const worker = {
   },
   // v176: roz ek baar student-count sahi karo (limit wale institutes)
   // (upar wali line ke saath hi chalta hai)
-  async fetch(request, env, ctx) {
+  async fetch(request, env, ctx) {   // v411: bahari suraksha parat (upar ke comment dekhein); asli kaam fetchCore me
+    const pn = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
+    if (bodyTooBig(request, pn)) return hardenResponse(request, env, new Response(JSON.stringify({ ok: false, error: 'Request bahut badi hai' }), { status: 413, headers: { 'Content-Type': 'application/json', ...CORS } }), pn);
+    return hardenResponse(request, env, await worker.fetchCore(request, env, ctx), pn);
+  },
+  async fetchCore(request, env, ctx) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const pathname = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
     let ac = null;

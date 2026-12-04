@@ -36,7 +36,9 @@ service firebase.storage {
       }
       // v408: anonymous (bina-login) visitor batch files nahi padh sakta. Student = Worker custom-token, admin/owner = email login — dono par asar nahi.
       allow read: if request.auth != null && request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous' && (!strict() || (isEmailUser() && isInstAdmin()) || isMember());
-      allow create, update: if isInstAdmin() && request.resource.size < 50 * 1024 * 1024;
+      // v411: khatarnak file types (HTML/JS/SVG/exe/apk/sh) upload hi nahi hone dena — admin account chori ho to bhi "nakli page" ya malware ka rasta band.
+      allow create, update: if isInstAdmin() && request.resource.size < 50 * 1024 * 1024 &&
+        !request.resource.contentType.matches('(?i)text/html.*|.*javascript.*|image/svg.*|application/(x-msdownload|x-msdos-program|x-sh|x-httpd-php|vnd\\.android\\.package-archive).*');
       allow delete: if isInstAdmin();
     }
   }
