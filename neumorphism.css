@@ -1,0 +1,219 @@
+/* =====================================================================
+   The Vishnu Sharma — NEUMORPHISM (soft shadows, subtle depth, light & clean)
+   Light mode only, orange accent. The ONLY theme of the app.
+   Loaded LAST in <head> (after smooth-ui.css) so it wins over every older rule.
+   Surfaces are the same colour as the page; depth comes from a light + dark shadow pair.
+   Raised = button / card.  Inset = input / track / selected state.
+   ===================================================================== */
+:root{
+  --nm-bg:#e3e8f1; --nm-l:#ffffff; --nm-d:#b9c2d6;
+  --nm-ink:#232b4a; --nm-mut:#5d6786;
+  --nm-acc:#e0560f; --nm-acc-d:#b83a09; --nm-acc-soft:rgba(224,86,15,.14);
+  --nm-green:#1f9d57; --nm-red:#d6372c; --nm-amber:#c77700;
+  --nm-grad:linear-gradient(145deg,#e8641a,#c2410c);
+  --nm-btn:linear-gradient(145deg,#dd530d,#b83a09);
+  --nm-out:7px 7px 15px var(--nm-d),-7px -7px 15px var(--nm-l);
+  --nm-out-sm:4px 4px 9px var(--nm-d),-4px -4px 9px var(--nm-l);
+  --nm-in:inset 5px 5px 10px var(--nm-d),inset -5px -5px 10px var(--nm-l);
+  --nm-in-sm:inset 3px 3px 6px var(--nm-d),inset -3px -3px 6px var(--nm-l);
+  --nm-accent-glow:5px 5px 12px rgba(184,58,9,.35),-4px -4px 10px var(--nm-l);
+  /* remap legacy variables used all over the app */
+  --navy:#232b4a;--navy-dark:#1b2140;--navy2:#2b3356;--blue:#c2410c;--soft:#e3e8f1;--muted:#5d6786;--line:rgba(185,194,214,.7);
+  --saffron:#e0560f;
+  --card-bg:#e3e8f1;--body-bg:#e3e8f1;--radius:24px;--shadow:var(--nm-out);
+  --sn-blue:#c2410c;--sn-blue2:#b83a09;--sn-bg:#e3e8f1;--sn-line:rgba(185,194,214,.7);--sn-ink:#232b4a;--sn-mut:#5d6786;
+  --bm-bg:#e3e8f1;--bm-card:#e3e8f1;--bm-tx:#232b4a;--bm-navy:#c2410c;
+  --oa-bg:#e3e8f1;--oa-ink:#232b4a;--oa-mut:#5d6786;
+  /* legacy names kept so old rules (lg-lite, perf) keep working */
+  --lg-ink:#232b4a;--lg-mut:#5d6786;--lg-blue:#c2410c;--lg-green:#1f9d57;--lg-red:#d6372c;
+  --lg-wall:#e3e8f1;
+  --snh:84px;
+}
+html{background:#e3e8f1!important;color-scheme:light}
+body{background:#e3e8f1!important;color:var(--nm-ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Noto Sans Devanagari",sans-serif;-webkit-font-smoothing:antialiased}
+body::before{display:none!important}
+a{color:var(--nm-acc-d)}
+::selection{background:rgba(224,86,15,.25)}
+.muted-text,.field-row label{color:var(--nm-mut)!important}
+.section-title{color:var(--nm-ink)!important;border-bottom:0!important;box-shadow:0 3px 0 -1px var(--nm-l),0 2px 3px -1px var(--nm-d)}
+
+/* ---------- 1. RAISED SURFACES (cards, containers) ---------- */
+.card,.hero-card,.cd-card,.cd-hero,.cd-self-rank,.cd-util-card,.sn-quote,.sn-tile,.sn-row,.sn-faq,.sn-about,.sn-srow,
+.test-analysis-sheet,.result-header-card,.perf-card,.gamified-card,.resume-exam-banner-card,.bm-card,.bm-sheet,.bm-tablewrap,
+.ssp-card,.ssp-grp,.asp-card,.asp-grp,.oa-card,.oa-k,.oa-qa button,.oa-s,.examgr-card,.sol-q-card,#sn-sheet,
+[id$="-modal"]>div,[id$="-modal"]>form.card,.searchable-select-list,
+:is(#student-dashboard-home,#admin-dashboard-home) :is(.cd-card,.cd-hero,.cd-self-rank){
+  background:var(--nm-bg)!important;border:0!important;border-radius:24px!important;
+  box-shadow:var(--nm-out)!important;color:var(--nm-ink);
+}
+.list-box{background:none!important;border:0!important;box-shadow:none!important}
+.card,.hero-card{animation:none}
+.card{padding:22px}
+/* list items: smaller raised */
+.item,.test-card,#test-cards-list>*,.examgr-report-row,.chapter-choice,.section-row,.bm-item,.q-text,.sol-explanation,.rs-meta-chip,.stat,.badge-item-game,
+.options-list button,.q-nav-grid button,.mode-btn,.lang-btn,.test-tab-chip,.examgr-akey-tab,.bm-tabs button,.bm-qa button,.test-card-btn.solution,.test-card-btn.analysis,.test-card-btn.weak,.test-card-btn.reattempt,
+.examgr-reports-summary-card,.sol-question-text,.ssp-note,.asp-note,.oa-pill,.oa-fc button,.oa-ac button,.oa-adm,.owner-mini-btn,.proof-field-missing{
+  background:var(--nm-bg)!important;border:0!important;border-radius:18px!important;
+  box-shadow:var(--nm-out-sm)!important;color:var(--nm-ink);
+}
+.options-list button:hover,.chapter-choice:hover{transform:translateY(-1px)}
+/* selected = pressed in, orange text */
+.options-list button.selected,.chapter-choice.selected,.test-tab-chip:not(.active).on{box-shadow:var(--nm-in-sm)!important;color:var(--nm-acc-d)!important;font-weight:700}
+.sol-option{background:var(--nm-bg);border:0!important;border-radius:16px;box-shadow:var(--nm-in-sm)}
+.sol-option.correct-opt{background:rgba(31,157,87,.16)!important;box-shadow:inset 0 0 0 2px rgba(31,157,87,.65)!important}
+.sol-option.wrong-opt{background:rgba(214,55,44,.13)!important;box-shadow:inset 0 0 0 2px rgba(214,55,44,.6)!important}
+/* icon circles + badges: pressed in */
+.cd-icon-circle{background:var(--nm-bg)!important;border:0!important;border-radius:50%!important;box-shadow:var(--nm-in-sm)!important;color:var(--nm-acc-d)}
+.cd-badge{background:var(--nm-bg)!important;color:var(--nm-mut)!important;box-shadow:var(--nm-in-sm)}
+:is(#student-dashboard-home,#admin-dashboard-home,.cd-grid) .cd-card:is(.cd-blue,.cd-green,.cd-orange,.cd-teal,.cd-purple,.cd-indigo,.cd-gold,.cd-pink,.cd-red){background:var(--nm-bg)!important}
+.cd-card:active{box-shadow:var(--nm-in)!important;transform:none!important}
+.cd-card-title,.cd-hero h2,.cd-section-title,.test-analysis-title{color:var(--nm-ink)!important}
+.cd-card-sub,.cd-hero p,.test-analysis-meta{color:var(--nm-mut)!important}
+.cd-hero-emoji{filter:none}
+
+/* ---------- 2. ACCENT SURFACES (orange, white text) ---------- */
+.cd-promo,.sn-perf,.sn-banner,.cd-podium,.exam-header,.ssp-hero,.asp-hero,.bm-bcard,.bm-bhero,#ssp-page .ssp-top,#asp-page .asp-top,
+.qnav-fab,.examgr-details-head .examgr-date-badge,.bm-next{
+  background:var(--nm-grad)!important;border:0!important;color:#fff;
+  box-shadow:8px 8px 18px rgba(184,58,9,.28),-6px -6px 14px var(--nm-l)!important;
+}
+.cd-promo,.sn-perf,.sn-banner,.cd-podium,.ssp-hero,.asp-hero,.bm-bcard,.bm-bhero{border-radius:24px!important}
+.exam-header{border-radius:0 0 26px 26px!important}
+.exam-header:before{display:none}
+#ssp-page .ssp-top,#asp-page .asp-top{border-radius:0 0 24px 24px!important}
+.cd-promo h3,.sn-perf b,.sn-banner,.exam-title-text,.exam-meta-text{color:#fff!important}
+.qnav-fab{border-radius:50%!important}
+.sn-ring span{background:rgba(120,30,0,.6)!important}
+
+/* ---------- 3. BUTTONS ---------- */
+.btn-primary,button[type=submit],.test-card-btn.start,.cd-pill-switch button.active,.examgr-action-btn.primary,.ssp-btn,.asp-btn,.ssp-big,.asp-big,.bm-btn,#submit-test,#result-screen .btn-primary,.oa-fc button.on,.owner-mini-primary{
+  background:var(--nm-btn)!important;color:#fff!important;border:0!important;border-radius:16px!important;
+  box-shadow:var(--nm-accent-glow)!important;font-weight:700;letter-spacing:.1px;
+}
+.cd-arrow-btn{background:var(--nm-btn)!important;color:#fff!important;border:0!important;box-shadow:3px 3px 7px rgba(184,58,9,.35),-3px -3px 7px var(--nm-l)!important}
+/* active tab / segmented / chips: pressed in with orange text */
+.test-tab-chip.active,.tab.active,.sn-seg button.on,.ssp-seg button.on,.asp-seg button.on,.bm-tabs button.on{
+  background:var(--nm-bg)!important;color:var(--nm-acc-d)!important;border:0!important;border-radius:16px!important;
+  box-shadow:var(--nm-in-sm)!important;font-weight:800;
+}
+.btn-secondary,.btn-ghost,.btn-pager,.examgr-action-btn,.examgr-rd-nav-btn,.examgr-rd-icon-btn,.cd-promo-btn,.ssp-mini,.asp-mini,.ssp-btn.o,.asp-btn.o,.test-analysis-close,.menu-btn,.owner-mini-btn,.bm-btn.ghost{
+  background:var(--nm-bg)!important;color:var(--nm-ink)!important;border:0!important;border-radius:16px!important;
+  box-shadow:var(--nm-out-sm)!important;font-weight:700;
+}
+.btn-danger,.ssp-btn.r,.asp-btn.r,.owner-mini-danger,.examgr-delete-btn,.test-card-btn.resume{
+  background:linear-gradient(145deg,#e64a3e,#c22a20)!important;color:#fff!important;border:0!important;border-radius:16px!important;
+  box-shadow:5px 5px 12px rgba(194,42,32,.32),-4px -4px 10px var(--nm-l)!important}
+.btn-chunky-green,.ssp-btn.g,.asp-btn.g,.ssp-mini.g,.asp-mini.g,.bm-bcard .bm-tag{
+  background:linear-gradient(145deg,#2ab56a,#1a8a4b)!important;color:#fff!important;border:0!important;border-radius:16px!important;
+  box-shadow:5px 5px 12px rgba(26,138,75,.3),-4px -4px 10px var(--nm-l)!important}
+.cd-promo-btn{color:var(--nm-acc-d)!important}
+button:active{transform:scale(.97)!important;box-shadow:var(--nm-in-sm)!important}
+.btn-primary:active,button[type=submit]:active,.test-card-btn.start:active,#submit-test:active,.btn-danger:active,.btn-chunky-green:active,.cd-arrow-btn:active{box-shadow:inset 3px 3px 7px rgba(0,0,0,.28),inset -2px -2px 5px rgba(255,255,255,.14)!important}
+button{transition:transform .15s,background .2s,box-shadow .2s}
+button:disabled{opacity:.5}
+
+/* ---------- 4. INPUTS (pressed in) ---------- */
+input,select,textarea,.searchable-select-input,.field-row input,.field-row select,.field-row textarea,#sn-search,.bm-tools input,.bm-tools select,.bm-form input,.bm-form select,.bm-form textarea,#asp-page #institute-joincode-input{
+  background-color:var(--nm-bg)!important;color:var(--nm-ink)!important;
+  border:0!important;border-radius:16px!important;
+  box-shadow:var(--nm-in-sm)!important;
+}
+input::placeholder,textarea::placeholder{color:#7b86a3}
+input:focus,select:focus,textarea:focus,.searchable-select-input:focus{outline:none!important;background-color:var(--nm-bg)!important;box-shadow:var(--nm-in-sm),0 0 0 2px var(--nm-acc)!important}
+input[type=checkbox],input[type=radio]{accent-color:var(--nm-acc);box-shadow:none!important}
+:focus-visible{outline:2px solid var(--nm-acc);outline-offset:2px}
+
+/* ---------- 5. HEADER, TABS, BOTTOM NAV ---------- */
+.site-header{background:var(--nm-bg)!important;border-bottom:0;box-shadow:0 8px 18px var(--nm-d)!important;border-radius:0 0 26px 26px}
+.site-title{color:var(--nm-ink)!important}.site-sub{color:var(--nm-mut)!important}
+.logo-img{background:var(--nm-bg)!important;border-radius:14px!important;box-shadow:var(--nm-in-sm)}
+.tab{background:var(--nm-bg)!important;color:var(--nm-ink)!important;border:0!important;border-radius:16px!important;box-shadow:var(--nm-out-sm)!important}
+#sn-nav{left:14px!important;right:14px!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;border-radius:28px!important;border:0!important;
+  background:var(--nm-bg)!important;box-shadow:var(--nm-out)!important;padding:6px!important}
+#sn-nav button{color:var(--nm-mut)!important;border-radius:20px!important;background:none!important;box-shadow:none!important;border:0!important}
+#sn-nav button.on{color:var(--nm-acc-d)!important;background:var(--nm-bg)!important;box-shadow:var(--nm-in-sm)!important;font-weight:800}
+#sn-sheet-bg,.qnav-backdrop{background:rgba(35,43,74,.30)!important}
+#sn-sheet{border-radius:30px 30px 0 0!important;border-bottom:0!important}
+#sn-sheet button{background:var(--nm-bg)!important;border:0!important;border-radius:18px!important;color:var(--nm-ink)!important;box-shadow:var(--nm-out-sm)!important}
+#exam-sidebar{background:var(--nm-bg)!important;border:0!important;box-shadow:var(--nm-out)!important}
+#exam-sidebar:before{background:rgba(35,43,74,.2)!important}
+
+/* ---------- 6. OVERLAYS / MODALS / FULL PAGES ---------- */
+.test-analysis-overlay,.bm-modal,#app-install-modal,#bank-edit-modal,#move-chapter-modal,[id$="-modal"][style*="position:fixed"]{background:rgba(35,43,74,.32)!important}
+.test-analysis-overlay.examgr-overlay-full{background:var(--nm-bg)!important}
+.test-analysis-overlay.examgr-overlay-full .test-analysis-sheet{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+.test-analysis-sheet{border-radius:30px!important}
+#examgr-report-photo-overlay{background:rgba(10,15,35,.85)!important}
+#sn-page,#ssp-page,#asp-page,#bm-admin,#exam-screen,#solution-screen{background:var(--nm-bg)!important}
+#exam-screen,#solution-screen{background:transparent!important}
+#bm-admin .bm-side{background:linear-gradient(180deg,#2b3356,#232b4a)!important;border-right:0;border-radius:0 26px 26px 0;box-shadow:8px 0 18px var(--nm-d)}
+#bm-admin .bm-nav.on{background:rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+#bm-admin .bm-burger{background:var(--nm-grad)!important}
+.bm-toast,.toast{background:var(--nm-bg)!important;color:var(--nm-ink)!important;border:0!important;border-radius:22px!important;box-shadow:var(--nm-out)!important}
+
+/* ---------- 7. SETTINGS PAGES ---------- */
+.ssp-row,.asp-row{background:transparent!important;border-bottom:1px solid rgba(185,194,214,.55)!important;color:var(--nm-ink)}
+.ssp-grp,.asp-grp{overflow:hidden}
+.ssp-tx small,.asp-tx small,.sn-srow small,.sn-row small,.sn-tile small,.sn-faq p,.ssp-card p,.asp-card p{color:var(--nm-mut)!important}
+.ssp-ic,.asp-ic,.ssp-tile,.asp-tile,.sn-row .i,.sn-tile .i{box-shadow:var(--nm-in-sm)}
+.ssp-av,.asp-av{background:var(--nm-bg)!important;box-shadow:var(--nm-in-sm)}
+.ssp-sec,.asp-sec{color:var(--nm-mut)!important}
+/* switch + segmented */
+.sn-sw i,.ssp-sw i,.asp-sw i{background:var(--nm-bg)!important;box-shadow:var(--nm-in-sm)!important}
+.sn-sw i:after,.ssp-sw i:after,.asp-sw i:after{background:var(--nm-bg)!important;box-shadow:2px 2px 5px var(--nm-d),-2px -2px 5px var(--nm-l)!important}
+.sn-sw input:checked+i,.ssp-sw input:checked+i,.asp-sw input:checked+i{background:var(--nm-bg)!important}
+.sn-sw input:checked+i:after,.ssp-sw input:checked+i:after,.asp-sw input:checked+i:after{background:var(--nm-acc)!important}
+.sn-seg,.ssp-seg,.asp-seg{background:var(--nm-bg)!important;border:0;box-shadow:var(--nm-in-sm);border-radius:999px!important}
+.sn-seg button,.ssp-seg button,.asp-seg button{background:none!important;color:var(--nm-mut)!important;box-shadow:none!important;border:0!important;border-radius:999px!important}
+.sn-seg button.on,.ssp-seg button.on,.asp-seg button.on{color:var(--nm-acc-d)!important;background:var(--nm-bg)!important;box-shadow:var(--nm-out-sm)!important;border-radius:999px!important}
+
+/* ---------- 8. RESULT SCREEN (light, same as rest of app) ---------- */
+#result-screen{background:var(--nm-bg)!important;color:var(--nm-ink)}
+#result-screen .card,.result-header-card,.perf-card{background:var(--nm-bg)!important;border:0!important;color:var(--nm-ink)!important;box-shadow:var(--nm-out)!important}
+#result-screen .section-title{color:var(--nm-ink)!important}
+#result-screen .btn-secondary{color:var(--nm-ink)!important;background:var(--nm-bg)!important}
+.exam-progress-track{background:var(--nm-bg)!important;border-radius:99px;box-shadow:var(--nm-in-sm)}
+.exam-progress-fill{background:var(--nm-grad)!important}
+.progress-bar-container,.bm-bar,.oa-bar{background:var(--nm-bg)!important;border-radius:99px;box-shadow:var(--nm-in-sm)}
+.timer-box{background:var(--nm-bg)!important;border:0!important;box-shadow:var(--nm-in-sm);color:var(--nm-ink)}
+.q-text{border-left:0!important;border-radius:22px!important}
+.q-nav-grid button.answered{background:linear-gradient(135deg,#2ab56a,#1a8a4b)!important;color:#fff!important}
+.q-nav-grid button.not-answered{background:linear-gradient(135deg,#ee5a4f,#c22a20)!important;color:#fff!important}
+.q-nav-grid button.review{background:linear-gradient(135deg,#e8a21a,#c77700)!important;color:#fff!important}
+
+/* ---------- 9. OWNER APP ---------- */
+.oa-hero{background:var(--nm-grad)!important;border:0;box-shadow:8px 8px 18px rgba(184,58,9,.28),-6px -6px 14px var(--nm-l)}
+.oa-lg{background:var(--nm-grad)!important}
+.oa-tab{left:14px!important;right:14px;transform:none!important;width:auto!important;max-width:452px;margin:0 auto;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;border-radius:28px!important;border:0!important;background:var(--nm-bg)!important;box-shadow:var(--nm-out)!important}
+.oa-tab button.on{color:var(--nm-acc-d)!important}
+.oa-fab{background:var(--nm-btn)!important;box-shadow:6px 6px 14px rgba(184,58,9,.35),-4px -4px 10px var(--nm-l)!important}
+
+/* ---------- PERFORMANCE ---------- (no blur used anywhere now)
+   html.lg-scan = OMR camera open; html.lg-lite = low-end phone or ?lite=1 */
+html.lg-scan :is(.timer-box,.cd-podium-crown,.bm-live){animation:none!important}
+html.lg-scan #sn-nav,html.lg-scan .oa-tab,html.lg-scan .qnav-fab{display:none!important}
+html.lg-lite{--nm-out:3px 3px 6px var(--nm-d),-3px -3px 6px var(--nm-l);--nm-out-sm:2px 2px 4px var(--nm-d),-2px -2px 4px var(--nm-l);--nm-in:inset 2px 2px 4px var(--nm-d),inset -2px -2px 4px var(--nm-l);--nm-in-sm:inset 2px 2px 4px var(--nm-d),inset -2px -2px 4px var(--nm-l)}
+html.lg-lite *{text-shadow:none!important}
+
+/* ---------- 10. SCROLLBARS, PRINT ---------- */
+*{scrollbar-width:thin;scrollbar-color:rgba(93,103,134,.4) transparent}
+@media print{
+  html,body{background:#fff!important}
+  *{box-shadow:none!important}
+}
+
+/* ---------- 11. ONE-ACCENT OVERRIDES (older per-colour rules in app-ui.css) ---------- */
+html #student-dashboard-home .cd-card :is(.cd-arrow-btn),html #admin-dashboard-home .cd-card .cd-arrow-btn,html .cd-grid .cd-card .cd-arrow-btn{
+  background:var(--nm-btn)!important;color:#fff!important;box-shadow:3px 3px 7px rgba(184,58,9,.35),-3px -3px 7px var(--nm-l)!important}
+html #student-dashboard-home .cd-card .cd-icon-circle,html .cd-grid .cd-card .cd-icon-circle,html .cd-card .cd-icon-circle{
+  background:var(--nm-bg)!important;color:var(--nm-acc-d)!important;box-shadow:var(--nm-in-sm)!important}
+#sn-top .av{background:var(--nm-btn)!important;box-shadow:var(--nm-accent-glow)}
+#sn-top .ic{color:var(--nm-ink)}
+#sn-top .lg img{border-radius:12px;box-shadow:var(--nm-out-sm)}
+.sn-dot{box-shadow:none}
+.sn-tile .i,.sn-row .i{background:var(--nm-bg)!important;color:var(--nm-acc-d)!important;box-shadow:var(--nm-in-sm)!important}
+.sn-quote{border-radius:20px!important}
+.cd-icon-circle svg,.cd-icon-circle .sn-i{color:var(--nm-acc-d)!important}
+.cd-icon-circle svg [stroke]:not([stroke="none"]),.cd-icon-circle svg[stroke]:not([stroke="none"]){stroke:currentColor!important}
+#sn-top .ic svg,#sn-top .ic svg [stroke]:not([stroke="none"]){stroke:var(--nm-ink)!important}
+.progress-bar-fill{background:var(--nm-grad);border-radius:99px;height:100%}

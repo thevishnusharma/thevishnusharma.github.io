@@ -12,7 +12,7 @@ Roles: **Owner**, **Admin** (institute), **Student**. Vanilla JS PWA on GitHub P
 | `index.html`, `script.js`, `*.js` | Student/Admin web app (see `docs/ARCHITECTURE.md`) |
 | `owner-app.html`, `owner-*.js` | Owner-only app |
 | `question-generator.html`, `qgen-*` | Question paper generator |
-| `liquid-glass*.css` | The one and only UI theme (iOS Liquid Glass) |
+| `neumorphism*.css` | The one and only UI theme (Neumorphism: soft shadows, light, orange accent) |
 | `push-worker/worker.js` | Canonical Cloudflare Worker source |
 | `firestore.rules`, `storage.rules` | Security rules |
 | `modules/`, `inline/` | ES module bridge and extracted inline app assets |
