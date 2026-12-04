@@ -862,3 +862,29 @@ function vTests(m) {
   setInterval(function () { try { if (!document.hidden && $("#sn-nav") && sess()) schedPrefetch(); } catch (e) {} }, 15000);
   window.VSBatch = { openAdmin: openAdmin, openStudent: openStudent, ext: EXT, ctx: ctx, prefetch: prefetch, load: function () { return loadMine(); }, state: S };
 })();
+
+/* v394: ADMIN BATCH SECTION — mobile/APK par bhi pura laptop (desktop) view, "Desktop site" mode ke bina.
+   download.html wala viewport trick: admin panel (#bm-admin) khulte hi viewport width=980 ho jata hai,
+   band hote hi purana mobile viewport wapas. Desktop browser par kuch nahi badalta. */
+(function () {
+  var DESK_W = 980, ORIG = null, on = false;
+  function meta() {
+    var m = document.querySelector('meta[name="viewport"]');
+    if (!m) { m = document.createElement("meta"); m.name = "viewport"; document.head.appendChild(m); }
+    return m;
+  }
+  function smallScreen() { try { return Math.min(screen.width || 9999, screen.height || 9999) < DESK_W; } catch (e) { return false; } }
+  function check() {
+    var open = !!document.getElementById("bm-admin");
+    if (open && !on && smallScreen()) {
+      on = true; var m = meta(); if (ORIG === null) ORIG = m.getAttribute("content") || "width=device-width, initial-scale=1.0";
+      m.setAttribute("content", "width=" + DESK_W + ",minimum-scale=0.1,maximum-scale=5,user-scalable=yes");
+      document.documentElement.classList.add("bm-deskview");
+    } else if (!open && on) {
+      on = false; meta().setAttribute("content", ORIG || "width=device-width, initial-scale=1.0");
+      document.documentElement.classList.remove("bm-deskview");
+    }
+  }
+  function start() { try { new MutationObserver(check).observe(document.body, { childList: true }); check(); } catch (e) {} }
+  document.body ? start() : document.addEventListener("DOMContentLoaded", start);
+})();
