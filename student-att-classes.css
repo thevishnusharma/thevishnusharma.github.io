@@ -1,0 +1,53 @@
+/* Student: Attendance + Classes (neumorphic) */
+.sac-ov{position:fixed;inset:0;z-index:9000;background:#e4e8f2;color:#1e2147;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(110px + env(safe-area-inset-bottom,0px));font-family:Roboto,system-ui,sans-serif}
+.sac-ov.sac-hide{display:none}
+.sac-in{max-width:480px;margin:0 auto}
+.sac-top{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
+.sac-back{width:42px;height:42px;border-radius:50%;border:0;background:#e9ecf6;color:#1e2147;font-size:20px;box-shadow:4px 4px 10px #c3c9de,-4px -4px 10px #fff;flex:none}
+.sac-top h1{font-size:22px;font-weight:700;margin:0;flex:1}
+.sac-sub{color:#6b7194;font-size:13px;margin-top:2px}
+.sac-sel{max-width:46%;border:0;font:600 12px inherit;color:#d9480f;background:#e4e8f2;padding:8px 10px;border-radius:20px;box-shadow:inset 2px 2px 5px #c3c9de,inset -2px -2px 5px #fff;appearance:none;-webkit-appearance:none;text-overflow:ellipsis}
+.sac-card{background:#e9ecf6;border-radius:24px;padding:16px;margin-bottom:16px;box-shadow:7px 7px 16px #c3c9de,-7px -7px 16px #fff}
+.sac-lbl{font-size:12px;color:#6b7194;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+.sac-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sac-chip{display:inline-flex;font-size:12px;font-weight:600;color:#d9480f;background:#e4e8f2;padding:6px 12px;border-radius:20px;box-shadow:inset 2px 2px 5px #c3c9de,inset -2px -2px 5px #fff;border:0}
+.sac-chip button{border:0;background:none;color:inherit;font:inherit;padding:0 6px}
+.sac-chip button:disabled{opacity:.3}
+.sac-ring{width:96px;height:96px;border-radius:50%;flex:none;display:grid;place-items:center}
+.sac-ring i{width:74px;height:74px;border-radius:50%;background:#e9ecf6;display:grid;place-items:center;font:700 20px/1 inherit;font-style:normal;box-shadow:inset 2px 2px 5px #c3c9de,inset -2px -2px 5px #fff}
+.sac-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;flex:1}
+.sac-stat{font-size:13px;color:#6b7194}.sac-stat b{display:block;font-size:20px}
+.sac-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px;text-align:center}
+.sac-cal .h{font-size:11px;color:#6b7194;font-weight:700}
+.sac-d{aspect-ratio:1;border-radius:12px;display:grid;place-items:center;font-size:13px;font-weight:600;background:#e4e8f2;box-shadow:2px 2px 5px #c3c9de,-2px -2px 5px #fff}
+.sac-d.P{color:#1f9d63;background:rgba(31,157,99,.16)}.sac-d.A{color:#d64545;background:rgba(214,69,69,.16)}.sac-d.L{color:#c27a08;background:rgba(217,139,15,.18)}
+.sac-d.N{color:#6b7194;box-shadow:none;background:none;font-weight:500}.sac-d.T{outline:2px solid #d9480f}
+.sac-leg{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:12px;color:#6b7194}.sac-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.sac-li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid rgba(120,128,170,.18)}.sac-li:last-child{border:0;padding-bottom:0}
+.sac-li b{font-size:14px}.sac-li small{display:block;font-size:12px;color:#6b7194;margin-top:2px}
+.sac-tag{font-size:12px;font-weight:700;padding:5px 11px;border-radius:12px;white-space:nowrap}
+.sac-tag.P{color:#1f9d63;background:rgba(31,157,99,.14)}.sac-tag.A{color:#d64545;background:rgba(214,69,69,.14)}.sac-tag.L{color:#c27a08;background:rgba(217,139,15,.18)}.sac-tag.U{color:#5b6bd6;background:rgba(91,107,214,.15)}.sac-tag.N{color:#d9480f;background:rgba(217,72,15,.14)}
+.sac-empty{color:#6b7194;font-size:13px;text-align:center;padding:14px 4px}
+.sac-live{box-sizing:border-box}
+/* purane live-attendance widget ka sirf upar ka hissa; history hum khud dikhate hain */
+.sac-livebox .av2-hist{display:none}
+.sac-days{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
+.sac-day{flex:0 0 54px;text-align:center;padding:10px 0;border-radius:18px;border:0;background:#e9ecf6;color:#6b7194;font:12px inherit;box-shadow:3px 3px 8px #c3c9de,-3px -3px 8px #fff}
+.sac-day b{display:block;font-size:17px;color:#1e2147;margin-top:3px}
+.sac-day.on{background:#d9480f;color:#fff}.sac-day.on b{color:#fff}
+.sac-now{background:linear-gradient(135deg,#e2581a,#c23d08);color:#fff;border-radius:24px;padding:18px;margin-bottom:16px;box-shadow:6px 8px 18px rgba(217,72,15,.35)}
+.sac-pill{display:inline-flex;gap:6px;align-items:center;font-size:11px;font-weight:700;background:rgba(255,255,255,.22);padding:4px 10px;border-radius:20px}
+.sac-pill:before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:sacb 1.2s infinite}@keyframes sacb{50%{opacity:.2}}
+.sac-now h2{font-size:20px;margin:10px 0 2px}.sac-now p{font-size:13px;opacity:.92;margin:0}
+.sac-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.28);margin-top:14px;overflow:hidden}.sac-bar i{display:block;height:100%;background:#fff;border-radius:6px}
+.sac-btn{margin-top:12px;border:0;border-radius:14px;padding:11px 16px;font:700 13px inherit;background:#fff;color:#c23d08}
+.sac-tl{position:relative;padding-left:20px}.sac-tl:before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:rgba(120,128,170,.3)}
+.sac-ev{position:relative;background:#e9ecf6;border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:5px 5px 12px #c3c9de,-5px -5px 12px #fff}
+.sac-ev:before{content:"";position:absolute;left:-20px;top:20px;width:12px;height:12px;border-radius:50%;background:#9aa0c4;border:3px solid #e4e8f2}
+.sac-ev.done:before{background:#1f9d63}.sac-ev.now:before{background:#d9480f}
+.sac-ev .t{font-size:12px;color:#6b7194;font-weight:600}.sac-ev h3{font-size:16px;margin:3px 0;font-weight:700}
+.sac-ev .m{font-size:12px;color:#6b7194;margin-top:6px}
+.sac-wk{display:grid;grid-template-columns:44px 1fr;gap:6px;font-size:12px;margin-top:10px}
+.sac-wk div{padding:8px 6px;border-radius:10px;background:#e4e8f2}.sac-wk .h{background:none;color:#6b7194;font-weight:700;padding-left:0}
+/* Home cards */
+.sac-card-ic{display:grid;place-items:center}.sac-card-ic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
