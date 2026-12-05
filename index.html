@@ -136,7 +136,7 @@
        jab tak admin us panel par jaaye, tab tak yeh already load ho
        chuki hoti hain. -->
   <link rel="stylesheet" href="creative-dashboard.css?v=2" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="exam-manager.css?v=5" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="exam-manager.css?v=6" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="id-card.css?v=2" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="app-ui.css?v=11" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="batch-system.css?v=1">
@@ -145,7 +145,7 @@
 <link rel="stylesheet" href="exam-flow-v2.css?v=4">
   <noscript>
     <link rel="stylesheet" href="creative-dashboard.css?v=2">
-    <link rel="stylesheet" href="exam-manager.css?v=5">
+    <link rel="stylesheet" href="exam-manager.css?v=6">
     <link rel="stylesheet" href="id-card.css?v=2">
   </noscript>
   
@@ -885,6 +885,7 @@
         <div class="examgr-scan-stage" id="examgr-scan-stage">
           <video class="examgr-scan-video" id="examgr-scan-video" autoplay muted playsinline></video>
           <img class="examgr-scan-capture" id="examgr-scan-capture" alt="Captured OMR scan" hidden>
+          <canvas class="examgr-scan-capture examgr-scan-snap" id="examgr-scan-snap" hidden></canvas>
           <button type="button" class="examgr-scan-torch-btn" id="examgr-scan-torch-btn" aria-label="Flash On/Off" hidden>🔦 Flash</button>
           <div class="examgr-scan-overlay-ui" id="examgr-scan-overlay-ui">
             <div class="examgr-scan-guide">Align each black square inside the blue corner box</div>

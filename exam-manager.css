@@ -92,3 +92,14 @@
 .reg-alink{display:inline-flex;align-items:center;text-decoration:none;padding:8px 12px}
 .reg-setup-link{background:none;border:0;color:#4f46e5;text-decoration:underline;margin-top:8px;padding:4px 0;cursor:pointer}
 .examgr-rd-row-extra{opacity:.55}.examgr-rd-row-extra td{color:#64748b}
+
+/* v413: scan — capture photo turant (canvas), camera ka ▶ overlay band, chhote phone par poora stage + status screen ke andar */
+.examgr-scan-snap{object-fit:contain;background:#0b0c0d}
+.examgr-scan-video::-webkit-media-controls,.examgr-scan-video::-webkit-media-controls-start-playback-button,.examgr-scan-video::-webkit-media-controls-overlay-play-button,.examgr-scan-video::-webkit-media-controls-panel,.examgr-scan-video::-webkit-media-controls-enclosure{display:none!important;-webkit-appearance:none!important;opacity:0!important}
+@media (max-width:640px){
+  #examgr-scan-desc{display:none}
+  .examgr-scan-modal .examgr-scan-graded-head{margin:2px 0}
+  .examgr-scan-toolbar{gap:5px;margin:4px 0 6px}
+  .examgr-scan-toolbar button{padding:5px 10px!important;font-size:.72rem!important}
+  .examgr-scan-stage{max-height:calc(100vh - 235px);max-height:calc(100dvh - 235px)}
+}
