@@ -63,3 +63,15 @@ html.pm-drag{-webkit-user-select:none;user-select:none}
 #qg-sheet .sidebar-actions .btn[onclick*="clearPaper"]{color:#c62828!important}
 #qg-sheet .sidebar-actions .btn.hidden{display:none!important}
 #qg-sheet [onclick*="goBackFromGenerator"],#qg-sheet [onclick*="switchMainTab"],#qg-sheet [onclick*="savePaperAsDraft"]{display:none!important}
+
+/* ===== 5) PAPER GENERATOR (iframe ke andar): layout kabhi scroll na ho — .app poori screen par pakka ===== */
+@media screen{
+  html:has(.app>#sidebar.sidebar),body:has(.app>#sidebar.sidebar){height:100%;overflow:hidden;overscroll-behavior:none}
+  body:has(.app>#sidebar.sidebar) .app{position:fixed;inset:0;width:100%;height:auto}
+  body:has(.app>#sidebar.sidebar) .main{min-height:0;min-width:0}
+}
+
+/* ===== 6) ADMIN PAGE: generator iframe fixed (bahar ka scroll lock) ===== */
+html.gen-open{overflow:hidden!important;overscroll-behavior:none}
+html.gen-open #generator-box{position:fixed;left:0;right:0;top:var(--gen-top,56px);bottom:calc(var(--snh,64px) + 24px + env(safe-area-inset-bottom,0px));z-index:700;background:#e3e8f1}
+html.gen-open #generator-box #qgen-iframe{display:block;width:100%;height:100%!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important}

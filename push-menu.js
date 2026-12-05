@@ -26,15 +26,14 @@
      Open/close class ke saath inline transform ka mel: drag ke dauran inline transform (transition:none) class ko override karta hai,
      chhodte hi inline hata dete hain -> CSS transition wahin se (ungli ki jagah se) final position tak smooth chalta hai. */
   function swipe(o) {
-    var sx = 0, sy = 0, st = 0, tg = null, state = 0, startOpen = false, el = null, S = 1, p = 0, raf = 0, lastX = 0, lastT = 0, vx = 0;
+    var wc = null, sx = 0, sy = 0, st = 0, tg = null, state = 0, startOpen = false, el = null, S = 1, p = 0, raf = 0, lastX = 0, lastT = 0, vx = 0;
     function render() {
       raf = 0; if (!el) return;
       el.style.transform = "translate3d(" + (p * S).toFixed(1) + "px,0,0) scale(" + (1 - (1 - o.scale) * p).toFixed(4) + ")";
-      el.style.setProperty("--pm-r", (p * o.radius).toFixed(1) + "px");
     }
     function clear() {
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
-      if (el) { el.style.transition = ""; el.style.transform = ""; el.style.willChange = ""; el.style.removeProperty("--pm-r"); }
+      if (el) { el.style.transition = ""; el.style.transform = ""; el.style.willChange = ""; }
       de.classList.remove("pm-drag"); el = null; state = 0;
     }
     function begin(e) {
@@ -53,13 +52,15 @@
       state = 0; if (e.touches.length !== 1) return;
       if (!mobile() || !o.enabled()) return;
       var t = e.touches[0]; sx = lastX = t.clientX; sy = t.clientY; st = lastT = e.timeStamp; tg = e.target; startOpen = o.isOpen(); vx = 0; state = 1;
+      if (!startOpen && o.edge && t.clientX > window.innerWidth * o.edge) { state = 0; return; }   /* generator: list scroll karte waqt galti se menu na khule */
+      var w = o.el(); if (w) { w.style.willChange = "transform"; wc = w; }                         /* layer pehle se bana lo -> pehle frame par jhatka nahi */
     }, { passive: true });
     document.addEventListener("touchmove", function (e) {
       if (!state) return;
       var t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
       if (state === 1) {
-        if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
-        if (Math.abs(dx) < Math.abs(dy) * 1.6) { state = 0; return; }              /* vertical scroll hai */
+        if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+        if (Math.abs(dx) < Math.abs(dy) * 2) { state = 0; return; }                /* vertical scroll hai */
         if (startOpen ? dx > 0 : dx < 0) { state = 0; return; }                       /* ulti disha */
         if (!startOpen && blocked(tg)) { state = 0; return; }
         if (!begin(e)) return;
@@ -70,7 +71,9 @@
       if (!raf) raf = requestAnimationFrame(render);
     }, { passive: true });
     function end() {
+      if (wc && state !== 2) { wc.style.willChange = ""; wc = null; }
       if (state !== 2) { state = 0; return; }
+      wc = null;
       var openIt = vx > 0.35 ? true : vx < -0.35 ? false : p > 0.5;
       var wasOpen = startOpen;
       clear();
@@ -113,7 +116,7 @@
     sync();
   }
   swipe({
-    scale: 0.82, radius: 26,
+    scale: 0.82, radius: 26, edge: 0.4,
     enabled: function () { return !!qs(); },
     isOpen: function () { var s = qs(); return !!s && s.classList.contains("mobile-open"); },
     el: function () { return document.querySelector(".main"); },
@@ -234,5 +237,54 @@
     function init() { layout(); mq.addEventListener ? mq.addEventListener("change", layout) : window.addEventListener("resize", layout); }
     document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", init) : init();
   })();
+
+  /* ---- 5) PAPER GENERATOR STABILITY (iframe ke andar) ----
+     Bug: scrollIntoView() overflow:hidden containers aur PARENT page (index.html) ko bhi scroll kar deta hai -> question add karte hi
+     layout upar khisak jaata tha, bottom bar/buttons chhup jaate the. Ab scrollIntoView sirf us element ke asli scroll-container ko hilata hai. */
+  if (document.getElementById("sidebar") && document.querySelector(".app")) {
+    var siv = function (a) {
+      var el = this, p = el.parentElement;
+      while (p && p !== document.body && !((/(auto|scroll)/).test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 1)) p = p.parentElement;
+      if (!p || p === document.body) return;
+      var r = el.getBoundingClientRect(), pr = p.getBoundingClientRect(), blk = (a && a.block) || "start", off;
+      if (blk === "center") off = r.top - pr.top - (pr.height - r.height) / 2;
+      else if (blk === "end") off = r.bottom - pr.bottom;
+      else if (blk === "nearest") off = r.top < pr.top ? r.top - pr.top : (r.bottom > pr.bottom ? r.bottom - pr.bottom : 0);
+      else off = r.top - pr.top;
+      try { p.scrollBy({ top: off, behavior: a && a.behavior === "smooth" ? "smooth" : "auto" }); } catch (e) { p.scrollTop += off; }
+    };
+    try { Element.prototype.scrollIntoView = siv; } catch (e) {}
+    /* in containers ko kabhi scroll nahi hona chahiye (overflow:hidden) — focus()/browser inhe khiska de to turant 0 */
+    function pin(el) { if (!el) return; var f = 0; el.addEventListener("scroll", function () { if (f) return; f = requestAnimationFrame(function () { f = 0; if (el.scrollTop || el.scrollLeft) { el.scrollTop = 0; el.scrollLeft = 0; } }); }, { passive: true }); }
+    function pins() { pin(document.querySelector(".app")); pin(document.querySelector(".main")); pin(document.body); pin(document.scrollingElement); }
+    document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", pins) : pins();
+  }
+
+  /* ---- 6) ADMIN PAGE: Paper Generator iframe ko screen par pakka karo ----
+     Pehle iframe normal flow me tha (height: 100vh-90px) aur bahar ka page bhi scroll hota tha: do scroll ek saath -> iframe ke upar-neeche
+     khiskne se uska bottom bar floating nav ke peeche chhup jaata tha. Ab generator khulte hi bahar ka scroll lock, iframe 'Back to Dashboard'
+     button ke neeche se nav ke upar tak fixed. */
+  (function () {
+    var raf = 0, mo = null, seen = {};
+    function on() { var b = document.getElementById("generator-box"); return !!b && !b.classList.contains("hidden") && b.getClientRects().length > 0; }
+    function layout() {
+      raf = 0;
+      if (!on()) { de.classList.remove("gen-open"); return; }
+      if (!de.classList.contains("gen-open")) { try { window.scrollTo(0, 0); } catch (e) {} de.classList.add("gen-open"); }
+      var b = document.getElementById("admin-back-btn"), top = b && b.getClientRects().length ? Math.round(b.getBoundingClientRect().bottom + 8) : 56;
+      de.style.setProperty("--gen-top", top + "px");
+    }
+    function sched() { if (!raf) raf = requestAnimationFrame(layout); }
+    function attach() {
+      ["generator-box", "admin-panel"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && seen[id] !== el) { seen[id] = el; if (!mo) mo = new MutationObserver(sched); mo.observe(el, { attributes: true, attributeFilter: ["class", "style"] }); }
+      });
+      sched();
+    }
+    function init() { attach(); setTimeout(attach, 1500); setTimeout(attach, 4000); window.addEventListener("resize", sched); window.addEventListener("orientationchange", sched); }
+    document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", init) : init();
+  })();
+
   window.PushMenu = { close: closeMenu, open: openMenu };
 })();
