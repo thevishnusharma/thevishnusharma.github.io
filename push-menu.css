@@ -42,3 +42,20 @@ html.pm-open,html.pm-open body{overflow:hidden!important;height:100%}
 html.pm-open #home-screen{position:relative;z-index:1;height:100dvh;overflow:hidden!important;background:var(--nm-bg,#eef1f7);transform-origin:0 50%;transform:perspective(1200px) translateX(68%) scale(.8) rotateY(-14deg);border-radius:32px;box-shadow:-22px 24px 55px rgba(0,0,0,.45);transition:transform .55s var(--pm-ease),border-radius .55s var(--pm-ease)}
 #home-screen{transition:transform .55s var(--pm-ease)}
 }
+
+/* ===== 4) PAPER GENERATOR — neeche ke buttons: patli bar + "⋯" sheet (mobile) ===== */
+#qg-bar{display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(185,194,214,.7);background:var(--bg,#e3e8f1);flex-shrink:0}
+#qg-bar .qb-ib{width:42px;height:42px;flex-shrink:0;border:0;border-radius:14px;background:var(--bg,#e3e8f1);color:var(--txt,#232b4a);font-size:1.05rem;box-shadow:3px 3px 7px #b9c2d6,-3px -3px 7px #fff;cursor:pointer}
+#qg-bar .qb-key{height:42px;border:0;border-radius:14px;padding:0 10px;font-weight:800;font-size:.72rem;color:#fff;background:linear-gradient(135deg,#e8631a,#c2410c);cursor:pointer;white-space:nowrap}
+#qg-bar .qb-pri{flex:1;min-width:0;height:42px;border:0;border-radius:14px;padding:0 6px;font-weight:800;font-size:.74rem;color:#fff;background:linear-gradient(135deg,#27ae60,#1f9d57);box-shadow:3px 3px 7px #b9c2d6;cursor:pointer;white-space:nowrap}
+#qg-sheet{display:none;position:fixed;inset:0;z-index:300;background:rgba(27,33,64,.5);align-items:flex-end}
+#qg-sheet.on{display:flex}
+#qg-sheet .qs-sh{width:100%;max-height:80dvh;overflow:auto;background:var(--bg,#e3e8f1);border-radius:26px 26px 0 0;padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px));animation:qgUp .28s ease}
+@keyframes qgUp{from{transform:translateY(100%)}}
+#qg-sheet .qs-grab{width:42px;height:4px;border-radius:9px;background:#b9c2d6;margin:0 auto 10px}
+#qg-sheet h4{margin:0 0 10px;font-size:.85rem;color:var(--txt2,#5d6786)}
+#qg-sheet .sidebar-actions{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;padding:0!important;border:0!important}
+#qg-sheet .sidebar-actions .btn{grid-column:auto!important;width:100%;min-height:62px;display:flex;align-items:center;justify-content:flex-start;border:0!important;border-radius:16px!important;padding:10px 12px!important;text-align:left;white-space:normal;line-height:1.25;font-size:.76rem!important;font-weight:800;background:var(--bg,#e3e8f1)!important;color:var(--txt,#232b4a)!important;box-shadow:4px 4px 9px #b9c2d6,-4px -4px 9px #fff!important}
+#qg-sheet .sidebar-actions .btn[onclick*="clearPaper"]{color:#c62828!important}
+#qg-sheet .sidebar-actions .btn.hidden{display:none!important}
+#qg-sheet [onclick*="goBackFromGenerator"],#qg-sheet [onclick*="switchMainTab"],#qg-sheet [onclick*="savePaperAsDraft"]{display:none!important}

@@ -109,5 +109,46 @@
   function scan() { var a = bm(); a && enhanceBm(a); var s = qs(); s && enhanceQg(s); }
   function start() { scan(); try { new MutationObserver(scan).observe(document.body, { childList: true }); } catch (e) {} }
   document.body ? start() : document.addEventListener("DOMContentLoaded", start);
+
+  /* ---- 4) Paper Generator: neeche ke 8-9 buttons ki jagah patli bar + "⋯" sheet (mobile par).
+     Purane buttons DOM me hi rehte hain (sheet ke andar), isliye unke IDs aur onclick/hidden logic waise hi kaam karte hain. ---- */
+  (function () {
+    var mq = window.matchMedia ? window.matchMedia("(max-width: 768px)") : { matches: false };
+    var aside, acts, bar, sheet, inSheet = false;
+    function orig(fn) { return acts && acts.querySelector('[onclick*="' + fn + '"]'); }
+    function build() {
+      if (bar) return true;
+      aside = document.getElementById("sidebar"); acts = aside && aside.querySelector(".sidebar-actions");
+      if (!acts) return false;
+      bar = document.createElement("div"); bar.id = "qg-bar";
+      bar.innerHTML = '<button type="button" class="qb-ib" data-f="goBackFromGenerator" aria-label="Admin Panel par wapas">\u2190</button>' +
+        '<button type="button" class="qb-key" data-f="switchMainTab">\uD83D\uDD11 Answer Key</button>' +
+        '<button type="button" class="qb-pri" data-f="savePaperAsDraft">\u2601\uFE0F Save Draft</button>' +
+        '<button type="button" class="qb-ib" id="qg-more" aria-label="Aur options">\u22EF</button>';
+      sheet = document.createElement("div"); sheet.id = "qg-sheet";
+      sheet.innerHTML = '<div class="qs-sh"><div class="qs-grab"></div><h4>Export aur aur options</h4></div>';
+      bar.onclick = function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        if (b.id === "qg-more") { sheet.classList.add("on"); return; }
+        var o = orig(b.getAttribute("data-f")); o && o.click();
+        if (b.getAttribute("data-f") === "switchMainTab") aside.classList.remove("mobile-open");
+      };
+      sheet.addEventListener("click", function (e) {
+        if (e.target === sheet) { sheet.classList.remove("on"); return; }
+        if (e.target.closest(".btn")) setTimeout(function () { sheet.classList.remove("on"); }, 60);
+      });
+      return true;
+    }
+    function layout() {
+      if (!build()) return;
+      if (mq.matches && !inSheet) {
+        sheet.querySelector(".qs-sh").appendChild(acts); document.body.appendChild(sheet); aside.appendChild(bar); inSheet = true;
+      } else if (!mq.matches && inSheet) {
+        sheet.classList.remove("on"); aside.appendChild(acts); bar.remove(); sheet.remove(); inSheet = false;
+      }
+    }
+    function init() { layout(); mq.addEventListener ? mq.addEventListener("change", layout) : window.addEventListener("resize", layout); }
+    document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", init) : init();
+  })();
   window.PushMenu = { close: closeMenu, open: openMenu };
 })();
