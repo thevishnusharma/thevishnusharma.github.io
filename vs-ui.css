@@ -6,7 +6,7 @@
 #sn-sheet{background:var(--nm-bg)!important}
 
 /* 2) Floating pill + round (+) button, side by side */
-html.vs-fab-on #sn-nav{right:calc(14px + var(--vs-fab,58px) + 10px)!important}
+html.vs-fab-on #sn-nav,html.vs-fab-on #an-nav{right:calc(14px + var(--vs-fab,58px) + 10px)!important}
 html.vs-fab-on #sn-nav .sn-add{display:none!important}
 #vs-fab{position:fixed;right:14px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:var(--vs-fab,58px);height:var(--vs-fab,58px);border-radius:50%;border:0;padding:0;
   background:var(--nm-bg);color:var(--nm-acc-d);box-shadow:var(--nm-out);z-index:905;display:flex;align-items:center;justify-content:center;cursor:pointer;
@@ -15,7 +15,8 @@ html.vs-fab-on #sn-nav .sn-add{display:none!important}
 .vs-fab-i{display:flex;transition:transform .28s cubic-bezier(.3,1.5,.5,1)}
 html.vs-q-open #vs-fab{z-index:1215;color:#fff;background:var(--nm-btn);box-shadow:var(--nm-accent-glow)}
 html.vs-q-open .vs-fab-i{transform:rotate(45deg)}
-html.vs-search-open #vs-fab,html.vs-search-open #sn-nav{visibility:hidden}
+html.vs-search-open #vs-fab,html.vs-search-open #sn-nav,html.vs-search-open #an-nav{visibility:hidden}
+html.pm-open #vs-fab,html.pm-closing #vs-fab{opacity:0;pointer-events:none}
 
 #vs-scrim{position:fixed;inset:0;background:rgba(35,43,74,.30);z-index:1200;opacity:0;pointer-events:none;transition:opacity .2s}
 html.vs-q-open #vs-scrim{opacity:1;pointer-events:auto}
@@ -124,3 +125,10 @@ html.vs-q-open #vs-qmenu button{opacity:1;transform:none;pointer-events:auto}
 #sn-page .ph>b{flex:1;font-size:1.25rem;font-weight:800;color:var(--nm-ink)}
 #sn-page .ph>button:last-child:not(:first-child){margin-left:auto}
 .vs-tip-arrow{display:none}
+
+/* 10) Admin: same neumorphic pill as the student bar (was white glass) + search bar */
+#an-nav{left:14px!important;right:14px!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;border-radius:28px!important;border:0!important;background:var(--nm-bg)!important;box-shadow:var(--nm-out)!important;padding:6px!important}
+html.vs-fab-on #an-nav{right:calc(14px + var(--vs-fab,58px) + 10px)!important}
+#an-nav button{color:var(--nm-mut)!important;border-radius:20px!important;background:none!important;box-shadow:none!important;border:0!important}
+#an-nav button.on{color:var(--nm-acc-d)!important;background:var(--nm-bg)!important;box-shadow:var(--nm-in-sm)!important;font-weight:800}
+.vs-hs-admin{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:0 0 14px;padding:13px 16px;border:0;border-radius:18px;background:var(--nm-bg);color:var(--nm-mut);box-shadow:var(--nm-in-sm);font:600 .9rem/1 inherit;text-align:left;cursor:text}

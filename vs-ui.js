@@ -20,19 +20,30 @@
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>'
   };
-  function nav() { return document.getElementById("sn-nav"); }
-  function navVisible() { var n = nav(); if (!n) return false; var r = n.getBoundingClientRect(); var cs = getComputedStyle(n); return r.height > 20 && cs.display !== "none" && cs.visibility !== "hidden" && !document.documentElement.classList.contains("lg-scan"); }
-  function go(k) { closeMenu(); if (typeof window.snNavGo === "function") window.snNavGo(k); else { var b = $('#sn-nav [data-k="' + k + '"]'); b && b.click(); } }
+  function vis(n) { if (!n) return false; var r = n.getBoundingClientRect(), cs = getComputedStyle(n); return r.height > 20 && cs.display !== "none" && cs.visibility !== "hidden"; }
+  function nav() { var a = document.getElementById("an-nav"), s = document.getElementById("sn-nav"); return a && vis(a) ? a : (s && vis(s) ? s : (s || a)); }
+  function isAdmin() { var n = nav(); return !!n && n.id === "an-nav"; }
+  function navVisible() { var n = nav(); return !!n && vis(n) && !document.documentElement.classList.contains("lg-scan"); }
+  function go(k) { closeMenu(); if (!isAdmin() && typeof window.snNavGo === "function") window.snNavGo(k); else { var b = $("#" + nav().id + ' [data-k="' + k + '"]'); b && b.click(); } }
+  function card(key) { return $('#admin-dashboard-home .cd-card[data-ak="' + key + '"]'); }
   function clickIf(sel, msg) { var e = $(sel); if (e) e.click(); else window.VSToast && VSToast.info(msg || "Abhi available nahi hai"); }
 
   /* ---------- quick actions (+) ---------- */
-  var ACTIONS = [
+  var ADMIN_ACTIONS = [
+    { id: "tests", t: "Tests & Papers", i: I.doc, run: function () { go("tests"); } },
+    { id: "bank", t: "Question bank", i: I.target, show: function () { return !!card("bank"); }, run: function () { closeMenu(); card("bank").click(); } },
+    { id: "students", t: "Students & Results", i: I.chart, run: function () { go("students"); } },
+    { id: "batch", t: "Batch", i: I.clock, run: function () { go("batch"); } },
+    { id: "search", t: "Search", i: I.search, run: function () { closeMenu(); openSearch(); } }
+  ];
+  var ACTIONS_S = [
     { id: "practice", t: "Practice test", i: I.target, run: function () { go("practice"); } },
     { id: "mistakes", t: "My Mistakes", i: I.x, run: function () { go("mistakes"); } },
     { id: "att", t: "Attendance", i: I.pin, show: function () { return !!$('#student-dashboard-home [data-sac="att"]'); }, run: function () { closeMenu(); clickIf('#student-dashboard-home [data-sac="att"]'); } },
     { id: "search", t: "Search", i: I.search, run: function () { closeMenu(); openSearch(); } },
     { id: "custom", t: "Customize bar", i: I.grid, run: function () { closeMenu(); clickIf("#sn-nav .sn-add", "Bar mein jagah khali nahi hai"); } }
   ];
+  function actions() { return isAdmin() ? ADMIN_ACTIONS : ACTIONS_S; }
   var fab, menu, scrim, isOpen = false;
   function build() {
     if (fab) return;
@@ -46,9 +57,9 @@
   }
   function openMenu() {
     dismissTip(true);
-    var list = ACTIONS.filter(function (a) { return !a.show || a.show(); });
+    var list = actions().filter(function (a) { return !a.show || a.show(); });
     menu.innerHTML = list.map(function (a, n) { return '<button type="button" role="menuitem" data-a="' + a.id + '" style="--d:' + ((list.length - 1 - n) * 32) + 'ms"><span class="vs-q-i">' + ic(a.i, 20) + '</span><span class="vs-q-t">' + a.t + "</span></button>"; }).join("");
-    menu.onclick = function (e) { var b = e.target.closest("button[data-a]"); if (!b) return; var a = ACTIONS.filter(function (x) { return x.id === b.dataset.a; })[0]; a && a.run(); };
+    menu.onclick = function (e) { var b = e.target.closest("button[data-a]"); if (!b) return; var a = actions().filter(function (x) { return x.id === b.dataset.a; })[0]; a && a.run(); };
     isOpen = true; document.documentElement.classList.add("vs-q-open"); fab.setAttribute("aria-expanded", "true");
     try { navigator.vibrate && navigator.vibrate(8); } catch (e) {}
   }
@@ -63,15 +74,17 @@
   }
 
   /* ---------- first-run tip ---------- */
-  var tip = null, TIPK = "vs_qtip_v1";
+  var tip = null;
+  function tipKey() { return isAdmin() ? "vs_qtip_admin_v1" : "vs_qtip_v1"; }
   function maybeTip() {
-    if (LS.get(TIPK) || tip || !navVisible() || !$("#student-dashboard-home") || $("#student-dashboard-home").classList.contains("hidden")) return;
+    var hm = $(isAdmin() ? "#admin-dashboard-home" : "#student-dashboard-home");
+    if (LS.get(tipKey()) || tip || !navVisible() || !hm || hm.classList.contains("hidden") || !vis(hm)) return;
     tip = document.createElement("div"); tip.id = "vs-tip"; tip.setAttribute("role", "dialog");
-    tip.innerHTML = '<div class="vs-tip-h">' + ic(I.plus, 16) + '<b>Quick Start</b></div><p>Practice, My Mistakes ya Attendance \u2014 sab ek tap door. Neeche + dabao.</p><div class="vs-tip-b"><button type="button" data-t="s">Search</button><button type="button" data-t="d" class="p">Got it</button></div>';
+    tip.innerHTML = '<div class="vs-tip-h">' + ic(I.plus, 16) + '<b>Quick Start</b></div><p>' + (isAdmin() ? 'Tests, Question bank, Students aur Batch \u2014 sab ek tap door. Neeche + dabao.' : 'Practice, My Mistakes ya Attendance \u2014 sab ek tap door. Neeche + dabao.') + '</p><div class="vs-tip-b"><button type="button" data-t="s">Search</button><button type="button" data-t="d" class="p">Got it</button></div>';
     tip.onclick = function (e) { var b = e.target.closest("button[data-t]"); if (!b) return; var s = b.dataset.t === "s"; dismissTip(true); if (s) openSearch(); };
     document.body.appendChild(tip); requestAnimationFrame(function () { tip && tip.classList.add("in"); });
   }
-  function dismissTip(save) { if (!tip) return; if (save) LS.set(TIPK, "1"); var t = tip; tip = null; t.classList.remove("in"); setTimeout(function () { t.remove(); }, 200); }
+  function dismissTip(save) { if (!tip) return; if (save) LS.set(tipKey(), "1"); var t = tip; tip = null; t.classList.remove("in"); setTimeout(function () { t.remove(); }, 200); }
 
   /* ---------- search (with "did you mean") ---------- */
   var INDEX = [
@@ -93,10 +106,22 @@
   ];
   var KI = { home: I.grid, tests: I.doc, practice: I.target, mistakes: I.x, analysis: I.chart, result: I.doc, progress: I.chart, batch: I.clock, att: I.pin, cls: I.clock, notifs: I.bell, settings: I.gear, solids: I.grid, help: I.bell, more: I.grid };
   function lev(a, b) { var m = a.length, n = b.length, d = [], i, j; for (i = 0; i <= m; i++) d[i] = [i]; for (j = 1; j <= n; j++) d[0][j] = j; for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+  function adminIndex() {
+    var out = [], seen = {};
+    [["home", "Home", "Dashboard"], ["batch", "Batch", "Classes, attendance, students"], ["tests", "Tests", "Tests & papers"], ["students", "Students", "Students & results"], ["more", "More", "Settings and other tools"]].forEach(function (x) {
+      out.push({ k: "n-" + x[0], n: x[1], s: x[2], w: "", fn: function () { go(x[0]); } }); seen[x[1].toLowerCase()] = 1;
+    });
+    document.querySelectorAll("#admin-dashboard-home .cd-card").forEach(function (c, i) {
+      var t = ((c.querySelector(".cd-card-title") || {}).textContent || "").trim(); if (!t || seen[t.toLowerCase()]) return; seen[t.toLowerCase()] = 1;
+      out.push({ k: "c-" + i, n: t, s: ((c.querySelector(".cd-card-sub") || {}).textContent || "").trim(), w: "", fn: function () { c.click(); } });
+    });
+    return out;
+  }
+  function idx() { return isAdmin() ? adminIndex() : INDEX; }
   function avail(it) { return !it.sel || !!$(it.sel); }
   function find(q) {
     q = q.toLowerCase().trim(); if (!q) return [];
-    return INDEX.filter(avail).map(function (it) {
+    return idx().filter(avail).map(function (it) {
       var hay = (it.n + " " + it.s + " " + it.w).toLowerCase(), sc = 0;
       if (it.n.toLowerCase().indexOf(q) === 0) sc = 3; else if (hay.indexOf(q) >= 0) sc = 2;
       else q.split(/\s+/).forEach(function (t) { if (t.length > 1 && hay.indexOf(t) >= 0) sc = Math.max(sc, 1); });
@@ -105,12 +130,12 @@
   }
   function didYouMean(q) {
     q = q.toLowerCase().trim(); var best = null, bd = 99;
-    INDEX.filter(avail).forEach(function (it) { (it.n + " " + it.w).toLowerCase().split(/\s+/).forEach(function (w) { if (w.length < 3) return; var d = lev(q, w); if (d < bd) { bd = d; best = w; } }); });
+    idx().filter(avail).forEach(function (it) { (it.n + " " + it.w).toLowerCase().split(/\s+/).forEach(function (w) { if (w.length < 3) return; var d = lev(q, w); if (d < bd) { bd = d; best = w; } }); });
     return bd <= Math.max(1, Math.floor(q.length / 3)) && best ? best : "";
   }
   function pick(it) {
     var q = $("#vs-s-in"); var saved = q && q.value.trim(); if (saved) { var r = JSON.parse(LS.get("vs_recent_q") || "[]").filter(function (x) { return x !== saved; }); r.unshift(saved); LS.set("vs_recent_q", JSON.stringify(r.slice(0, 5))); }
-    closeSearch(); setTimeout(function () { if (it.sel) clickIf(it.sel); else go(it.k); }, 60);
+    closeSearch(); setTimeout(function () { if (it.fn) it.fn(); else if (it.sel) clickIf(it.sel); else go(it.k); }, 60);
   }
   var sov = null;
   function row(it) { return '<button type="button" class="vs-s-r" data-k="' + it.k + '"><span class="vs-s-ic">' + ic(KI[it.k] || I.grid, 20) + '</span><span class="vs-s-tx"><b>' + it.n + "</b><small>" + it.s + "</small></span>" + ic('<path d="M9 5l7 7-7 7"/>', 16) + "</button>"; }
@@ -118,7 +143,7 @@
     var box = $("#vs-s-body"); if (!box) return; q = (q || "").trim();
     if (!q) {
       var rec = []; try { rec = JSON.parse(LS.get("vs_recent_q") || "[]"); } catch (e) {}
-      var sug = INDEX.filter(function (i) { return avail(i) && ["practice", "mistakes", "analysis", "att", "settings"].indexOf(i.k) >= 0; });
+      var sug = isAdmin() ? idx().slice(0, 5) : INDEX.filter(function (i) { return avail(i) && ["practice", "mistakes", "analysis", "att", "settings"].indexOf(i.k) >= 0; });
       box.innerHTML = (rec.length ? '<div class="vs-s-h">Recent</div><div class="vs-s-chips">' + rec.map(function (r) { return '<button type="button" data-q="' + r.replace(/"/g, "&quot;") + '">' + r.replace(/</g, "&lt;") + "</button>"; }).join("") + "</div>" : "") + '<div class="vs-s-h">Suggested</div>' + sug.map(row).join("");
       return;
     }
@@ -137,7 +162,7 @@
       sov.querySelector("#vs-s-in").addEventListener("input", function (e) { draw(e.target.value); });
       sov.querySelector("#vs-s-in").addEventListener("keydown", function (e) { if (e.key === "Enter") { var r = find(e.target.value)[0]; r && pick(r); } });
       sov.addEventListener("click", function (e) {
-        var r = e.target.closest(".vs-s-r"); if (r) { var it = INDEX.filter(function (x) { return x.k === r.dataset.k; })[0]; it && pick(it); return; }
+        var r = e.target.closest(".vs-s-r"); if (r) { var it = idx().filter(function (x) { return x.k === r.dataset.k; })[0]; it && pick(it); return; }
         var c = e.target.closest("[data-q]"); if (c) { var inp = $("#vs-s-in"); inp.value = c.dataset.q; draw(c.dataset.q); inp.focus(); }
       });
     }
@@ -150,9 +175,10 @@
 
   /* search entry on Home: slim bar under the header */
   function homeBar() {
-    var top = $("#sn-top"); if (!top || $("#vs-homesearch")) return;
-    var b = document.createElement("button"); b.type = "button"; b.id = "vs-homesearch"; b.innerHTML = ic(I.search, 18) + "<span>Search for anything\u2026</span>"; b.onclick = openSearch;
-    top.insertAdjacentElement("afterend", b);
+    function mk(id, cls) { var b = document.createElement("button"); b.type = "button"; b.id = id; if (cls) b.className = cls; b.innerHTML = ic(I.search, 18) + "<span>Search for anything\u2026</span>"; b.onclick = openSearch; return b; }
+    var top = $("#sn-top"), ah = $("#admin-dashboard-home");
+    if (top && !$("#vs-homesearch")) top.insertAdjacentElement("afterend", mk("vs-homesearch"));
+    if (ah && !$("#vs-homesearch-a")) ah.insertBefore(mk("vs-homesearch-a", "vs-hs-admin"), ah.firstChild);
   }
 
   /* empty / error states any screen can reuse: VSUI.state({icon,title,text,action:{label,fn}}) -> HTML element */
@@ -165,7 +191,7 @@
   }
 
   /* ---------- long-press: card lifts, rest dims, context menu (like the video) ---------- */
-  var CTX_SEL = "#sn-page .sn-row, #sn-page .sn-tile, .mm-cc[data-ch]";
+  var CTX_SEL = "#sn-page .sn-row, #sn-page .sn-tile, #sn-page .cd-card[data-ai], .mm-cc[data-ch]";
   var cx = null;
   function ctxItems(el) {
     var txt = (el.innerText || "").replace(/\n+/g, " \u2014 ").trim();
