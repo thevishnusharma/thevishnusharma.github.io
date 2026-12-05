@@ -394,7 +394,7 @@
     function attach() { Object.keys(A_SEC).concat(["admin-dashboard-home", "sn-page", "bm-admin"]).forEach(function (id) { var el = $(id); if (el && seen[id] !== el) { seen[id] = el; mo.observe(el, { attributes: true, attributeFilter: ["class", "style"] }); } }); }
     attach(); mo.observe(document.body, { childList: true });
     try { new MutationObserver(function () { classifyAdmin(); }).observe($("admin-dashboard-home"), { childList: true, subtree: true }); } catch (e) {}
-    setInterval(function () { if (!document.hidden && !ap.classList.contains("hidden")) { attach(); aSync(); } }, 700);
+    setInterval(function () { if (!document.hidden && !ap.classList.contains("hidden")) { attach(); aSync(); } }, 2000);
     document.addEventListener("visibilitychange", function () { !document.hidden && aSync(); });
     aSync();
   }
