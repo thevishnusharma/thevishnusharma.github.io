@@ -1,46 +1,42 @@
 /* push-menu.css — "slide menu" (page chhota hokar side me khisakta hai, peeche menu dikhta hai)
    Lagaya gaya: Batch Admin (#bm-admin), Paper Generator (#sidebar), Admin Panel (#pm-menu).
-   Rang badalna ho to sirf --pm-bg badlo. Sirf mobile (<=820px) par; desktop par kuch nahi badalta. */
-:root{--pm-bg:linear-gradient(160deg,#2b3356 0%,#232b4a 55%,#1b2140 100%);--pm-txt:#e9ecf8;--pm-acc:linear-gradient(135deg,#e8631a,#c2410c);--pm-ease:cubic-bezier(.3,.85,.3,1)}
-.pm-x{position:absolute;top:18px;right:20px;width:40px;height:40px;border:0;border-radius:50%;background:var(--pm-acc);color:#fff;font-size:18px;box-shadow:0 6px 14px rgba(0,0,0,.3);font-weight:700;cursor:pointer;z-index:3}
+   Rang: --pm-bg. Tilt (3D jhukav) chahiye to --pm-tilt ko -12deg kar do (thoda bhaari hai). Sirf mobile (<=820px). */
+:root{--pm-bg:linear-gradient(160deg,#2b3356 0%,#232b4a 55%,#1b2140 100%);--pm-txt:#e9ecf8;--pm-acc:linear-gradient(135deg,#e8631a,#c2410c);--pm-ease:cubic-bezier(.22,.8,.25,1);--pm-t:.3s;--pm-tilt:0deg;--pm-shift:68%}
+.pm-x{position:absolute;top:18px;right:20px;width:40px;height:40px;border:0;border-radius:50%;background:var(--pm-acc);color:#fff;font-size:18px;font-weight:700;cursor:pointer;z-index:3}
 
 @media(max-width:820px){
 /* ===== 1) BATCH ADMIN ===== */
-body #bm-admin{background:var(--pm-bg)!important;overflow:hidden;perspective:1200px}
-body #bm-admin .bm-side{position:absolute!important;left:0;top:0;bottom:0;width:100%!important;transform:none!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:72px 30px 26px 30px!important;z-index:0;visibility:hidden;transition:visibility 0s linear .5s}
-body #bm-admin.open .bm-side{visibility:visible;transition-delay:0s}
+body #bm-admin{background:var(--pm-bg)!important;overflow:hidden}
+body #bm-admin .bm-side{position:absolute!important;left:0;top:0;bottom:0;width:100%!important;transform:none!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:72px 30px 26px 30px!important;z-index:0;visibility:hidden}
+body #bm-admin.open .bm-side{visibility:visible}
 body #bm-admin .bm-logo{position:absolute;top:22px;left:30px;padding:0!important;font-size:.95rem}
-body #bm-admin .bm-nav{color:var(--pm-txt)!important;font-size:1.02rem!important;gap:18px!important;padding:13px 4px!important;background:none!important;box-shadow:none!important;opacity:0;transform:translateX(-14px);transition:opacity .4s ease,transform .45s var(--pm-ease)}
-body #bm-admin.open .bm-nav{opacity:1;transform:none}
-body #bm-admin.open .bm-nav:nth-of-type(2){transition-delay:.04s}body #bm-admin.open .bm-nav:nth-of-type(3){transition-delay:.08s}body #bm-admin.open .bm-nav:nth-of-type(4){transition-delay:.12s}body #bm-admin.open .bm-nav:nth-of-type(5){transition-delay:.16s}body #bm-admin.open .bm-nav:nth-of-type(n+6){transition-delay:.2s}
+body #bm-admin .bm-nav{color:var(--pm-txt)!important;font-size:1.02rem!important;gap:18px!important;padding:13px 4px!important;background:none!important;box-shadow:none!important}
 body #bm-admin .bm-nav span:first-child{width:26px;text-align:center;font-size:1.2rem}
 body #bm-admin .bm-nav.on{font-weight:800;color:#ff9a5c!important}
 body #bm-admin .bm-burger{display:none!important}
-body #bm-admin .bm-top{padding-left:2px}
 body #bm-admin .bm-me{position:absolute;left:30px;bottom:22px;border:0!important;color:#9aa5cc!important;padding:0!important}
-body #bm-admin .bm-main{position:relative;z-index:1;width:100%;background:var(--bm-bg,#f3f6fd)!important;transform-origin:0 50%;transition:transform .55s var(--pm-ease),border-radius .55s var(--pm-ease),box-shadow .55s;will-change:transform}
-body #bm-admin.open .bm-main{transform:translateX(68%) scale(.8) rotateY(-14deg);border-radius:32px;overflow:hidden!important;box-shadow:-22px 24px 55px rgba(0,0,0,.45)}
+body #bm-admin .bm-main{position:relative;z-index:1;width:100%;background:var(--bm-bg,#f3f6fd)!important;transform-origin:0 50%;transition:transform var(--pm-t) var(--pm-ease)}
+body #bm-admin.open .bm-main{transform:translate3d(var(--pm-shift),0,0) scale(.8) rotateY(var(--pm-tilt));border-radius:28px;overflow:hidden!important;box-shadow:-8px 10px 22px rgba(0,0,0,.35);will-change:transform}
 
 /* ===== 2) PAPER GENERATOR (question-generator.html) ===== */
 body.pm-qg-open{background:var(--pm-bg)!important}
 body .app{overflow:hidden}
 body .qgen-options-btn,body .sidebar-logo .menu-btn{display:none!important}
-body #sidebar{z-index:0!important;transform:none!important;visibility:hidden;box-shadow:none!important;width:min(86vw,360px)!important;transition:visibility 0s linear .5s!important}
-body #sidebar.mobile-open{visibility:visible;transition-delay:0s!important}
-body .main{position:relative;z-index:1;background:var(--bg,#0d1117);transform-origin:0 50%;transition:transform .55s var(--pm-ease),border-radius .55s var(--pm-ease),box-shadow .55s;will-change:transform}
-body #sidebar.mobile-open ~ .main{transform:perspective(1200px) translateX(min(86vw,360px)) scale(.82) rotateY(-12deg);border-radius:30px;overflow:hidden;box-shadow:-22px 24px 55px rgba(0,0,0,.5)}
+body #sidebar{z-index:0!important;transform:none!important;visibility:hidden;box-shadow:none!important;width:min(86vw,360px)!important;transition:none!important}
+body #sidebar.mobile-open{visibility:visible}
+body .main{position:relative;z-index:1;background:var(--bg,#0d1117);transform-origin:0 50%;transition:transform var(--pm-t) var(--pm-ease)}
+body #sidebar.mobile-open ~ .main{transform:translate3d(min(86vw,360px),0,0) scale(.82) rotateY(var(--pm-tilt));border-radius:26px;overflow:hidden;box-shadow:-8px 10px 22px rgba(0,0,0,.4);will-change:transform}
 
-/* ===== 3) ADMIN PANEL (index.html) ===== */
+/* ===== 3) ADMIN PANEL (index.html) — layout nahi badalta, sirf transform + clip ===== */
 #pm-menu{display:none;position:fixed;inset:0;z-index:0;background:var(--pm-bg);padding:76px 30px 26px;overflow:auto}
 html.pm-open #pm-menu{display:block}
 #pm-menu .pm-who{position:absolute;top:24px;left:30px;color:#fff;font-weight:800;font-size:.95rem;display:flex;align-items:center;gap:10px}
 #pm-menu .pm-who img{width:32px;height:32px;border-radius:9px}
-#pm-menu button.pm-it{display:flex;align-items:center;gap:18px;width:100%;border:0;background:none;color:var(--pm-txt);font-size:1.02rem;font-weight:600;text-align:left;padding:13px 4px;cursor:pointer;opacity:0;transform:translateX(-14px);transition:opacity .4s ease,transform .45s var(--pm-ease)}
-html.pm-open #pm-menu button.pm-it{opacity:1;transform:none}
+#pm-menu button.pm-it{display:flex;align-items:center;gap:18px;width:100%;border:0;background:none;color:var(--pm-txt);font-size:1.02rem;font-weight:600;text-align:left;padding:13px 4px;cursor:pointer}
 #pm-menu button.pm-it i{font-style:normal;width:26px;text-align:center;font-size:1.2rem}
-html.pm-open,html.pm-open body{overflow:hidden!important;height:100%}
-html.pm-open #home-screen{position:relative;z-index:1;height:100dvh;overflow:hidden!important;background:var(--nm-bg,#eef1f7);transform-origin:0 50%;transform:perspective(1200px) translateX(68%) scale(.8) rotateY(-14deg);border-radius:32px;box-shadow:-22px 24px 55px rgba(0,0,0,.45);transition:transform .55s var(--pm-ease),border-radius .55s var(--pm-ease)}
-#home-screen{transition:transform .55s var(--pm-ease)}
+html.pm-open{overflow:hidden!important}
+#home-screen{transform-origin:0 var(--pm-oy,50%)}
+html.pm-open #home-screen{position:relative;z-index:1;background:var(--nm-bg,#eef1f7);transform:translate3d(var(--pm-shift),0,0) scale(.8) rotateY(var(--pm-tilt));clip-path:inset(var(--pm-y,0) 0 var(--pm-b,0) 0 round 28px);will-change:transform;transition:transform var(--pm-t) var(--pm-ease)}
 }
 
 /* ===== 4) PAPER GENERATOR — neeche ke buttons: patli bar + "⋯" sheet (mobile) ===== */

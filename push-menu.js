@@ -17,17 +17,18 @@
     return false;
   }
   function swipe(o) {
-    var sx = 0, sy = 0, ok = false;
+    var sx = 0, sy = 0, ok = false, tg = null;
     document.addEventListener("touchstart", function (e) {
-      ok = false; if (e.touches.length !== 1 || !mobile() || !o.enabled()) return;
-      var t = e.touches[0]; sx = t.clientX; sy = t.clientY;
-      ok = o.isOpen() ? true : !blocked(e.target);
+      ok = false; if (e.touches.length !== 1) return;
+      var t = e.touches[0]; sx = t.clientX; sy = t.clientY; tg = e.target; ok = true;
     }, { passive: true });
     document.addEventListener("touchend", function (e) {
       if (!ok) return; ok = false;
       var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;
-      if (dx > 0 && !o.isOpen()) o.open(); else if (dx < 0 && o.isOpen()) o.close();
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;   /* sasta check pehle; bhaari check sirf asli swipe par */
+      if (!mobile() || !o.enabled()) return;
+      var open = o.isOpen();
+      if (dx > 0 && !open && !blocked(tg)) o.open(); else if (dx < 0 && open) o.close();
     }, { passive: true });
   }
 
@@ -74,7 +75,7 @@
       return t ? { t: t.textContent.trim(), i: i ? i.textContent.trim() : "\u2022", c: c } : null;
     }).filter(Boolean);
   }
-  function closeMenu() { if (!de.classList.contains("pm-open")) return; de.classList.remove("pm-open"); setTimeout(function () { window.scrollTo(0, savedY); }, 0); }
+  function closeMenu() { if (!de.classList.contains("pm-open")) return; de.classList.remove("pm-open"); }
   function openMenu() {
     if (de.classList.contains("pm-open")) return;
     if (!menu) {
@@ -96,8 +97,9 @@
     }
     add("\uD83C\uDFE0", "Admin Home", function () { typeof window.backToAdminDashboard === "function" && window.backToAdminDashboard(); });
     cards().forEach(function (k) { add(k.i, k.t, function () { k.c.click(); }); });
-    savedY = window.pageYOffset || 0; window.scrollTo(0, 0);
-    requestAnimationFrame(function () { de.classList.add("pm-open"); });
+    var y = window.pageYOffset || 0, vh = window.innerHeight, st = de.style;
+    st.setProperty("--pm-y", y + "px"); st.setProperty("--pm-oy", (y + vh / 2) + "px"); st.setProperty("--pm-b", "calc(100% - " + (y + vh) + "px)");
+    de.classList.add("pm-open");
   }
   function adminOn() { return !bm() && !qs() && vis(document.getElementById("admin-panel")); }
   swipe({
