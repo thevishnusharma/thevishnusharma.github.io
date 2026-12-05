@@ -1,7 +1,7 @@
 /* push-menu.css — "slide menu" (page chhota hokar side me khisakta hai, peeche menu dikhta hai)
    Lagaya gaya: Batch Admin (#bm-admin), Paper Generator (#sidebar), Admin Panel (#pm-menu).
    Rang: --pm-bg. Tilt (3D jhukav) chahiye to --pm-tilt ko -12deg kar do (thoda bhaari hai). Sirf mobile (<=820px). */
-:root{--pm-bg:linear-gradient(160deg,#2b3356 0%,#232b4a 55%,#1b2140 100%);--pm-txt:#e9ecf8;--pm-acc:linear-gradient(135deg,#e8631a,#c2410c);--pm-ease:cubic-bezier(.22,.8,.25,1);--pm-t:.3s;--pm-tilt:0deg;--pm-shift:68%}
+:root{--pm-bg:linear-gradient(160deg,#2b3356 0%,#232b4a 55%,#1b2140 100%);--pm-txt:#e9ecf8;--pm-acc:linear-gradient(135deg,#e8631a,#c2410c);--pm-ease:cubic-bezier(.32,.72,0,1);--pm-t:.34s;--pm-tilt:0deg;--pm-shift:68%}
 .pm-x{position:absolute;top:18px;right:20px;width:40px;height:40px;border:0;border-radius:50%;background:var(--pm-acc);color:#fff;font-size:18px;font-weight:700;cursor:pointer;z-index:3}
 
 /* v270: desktop par bhi menu chhupa rahe (pehle ye rule sirf mobile media-query ke andar tha -> laptop par menu list bina style ke upar dikhti thi) */
@@ -30,7 +30,10 @@ body .main{position:relative;z-index:1;background:var(--bg,#0d1117);transform-or
 body #sidebar.mobile-open ~ .main{transform:translate3d(min(86vw,360px),0,0) scale(.82);border-radius:var(--pm-r,26px);overflow:hidden;box-shadow:-8px 10px 22px rgba(0,0,0,.4)}
 
 /* ===== 3) ADMIN PANEL (index.html) — layout nahi badalta, sirf transform + clip ===== */
-#pm-menu{display:none;position:fixed;inset:0;z-index:0;background:var(--pm-bg);padding:76px 30px 26px;overflow:auto;contain:layout paint}
+#pm-menu{display:none;position:fixed;inset:0;z-index:0;background:var(--pm-bg);padding:76px 30px 26px;overflow:auto;contain:layout paint;transform-origin:0 50%;transition:transform var(--pm-t) var(--pm-ease),opacity var(--pm-t) var(--pm-ease);will-change:transform,opacity}
+html.pm-open #pm-menu{transform:none;opacity:1}
+html:not(.pm-open) #pm-menu{transform:translate3d(-9%,0,0) scale(.94);opacity:.35}
+html.pm-drag #pm-menu{transition:none}
 html.pm-open #pm-menu,html.pm-closing #pm-menu{display:block}
 #pm-menu .pm-who{position:absolute;top:24px;left:30px;color:#fff;font-weight:800;font-size:.95rem;display:flex;align-items:center;gap:10px}
 #pm-menu .pm-who img{width:32px;height:32px;border-radius:9px}
@@ -39,14 +42,20 @@ html.pm-open #pm-menu,html.pm-closing #pm-menu{display:block}
 html.pm-open,html.pm-closing{overflow:hidden!important}
 #home-screen{transform-origin:0 var(--pm-oy,50%);transition:transform var(--pm-t) var(--pm-ease)}
 /* transition ab base par hai (pehle sirf .pm-open par thi, isliye band hote waqt page jhatke se wapas aata tha) */
-html.pm-open #home-screen,html.pm-closing #home-screen{position:relative;z-index:1;background:var(--nm-bg,#eef1f7);clip-path:inset(var(--pm-y,0) 0 var(--pm-b,0) 0 round var(--pm-r,28px));will-change:transform}
-html.pm-open #home-screen{transform:translate3d(var(--pm-shift),0,0) scale(.8)}
+html.pm-open:not(.pm-ovl) #home-screen,html.pm-closing:not(.pm-ovl) #home-screen{position:relative;z-index:1;background:var(--nm-bg,#eef1f7);clip-path:inset(var(--pm-y,0) 0 var(--pm-b,0) 0 round var(--pm-r,28px));will-change:transform}
+html.pm-open:not(.pm-ovl) #home-screen{transform:translate3d(var(--pm-shift),0,0) scale(.8)}
 /* #an-nav (position:fixed) #home-screen ke andar hai: transform ke baad fixed ka matlab badal jaata hai aur wo page ke neeche chala jaata tha.
    Isliye menu khulte waqt nav ko saaf fade-out karte hain, band hote hi wapas aa jaata hai. */
 #an-nav,#sn-nav{transition:opacity .16s ease}
-html.pm-open #an-nav,html.pm-closing #an-nav{opacity:0;pointer-events:none}
-html.pm-drag #home-screen,html.pm-drag .bm-main,html.pm-drag .main{pointer-events:none}
+html.pm-open :is(#an-nav,#sn-nav,#vs-fab),html.pm-closing :is(#an-nav,#sn-nav,#vs-fab){opacity:0;pointer-events:none}
+html.pm-drag #home-screen,html.pm-drag .pm-tgt,html.pm-drag .bm-main,html.pm-drag .main{pointer-events:none}
 html.pm-drag{-webkit-user-select:none;user-select:none}
+/* v6: full-screen pages (#sn-page, #ssp-page, #asp-page, #bm-student) — wahi page seedha chhota hokar khisakta hai.
+   animation:none zaroori hai: smooth-ui ka snOvlIn ("both") transform ko hamesha ke liye pakad leta hai aur drag/scale ko rok deta tha. */
+.pm-tgt{animation:none!important;transform-origin:0 50%;transition:transform var(--pm-t) var(--pm-ease)}
+html.pm-ovl.pm-open .pm-tgt,html.pm-ovl.pm-closing .pm-tgt{clip-path:inset(0 round var(--pm-r,28px));will-change:transform}
+html.pm-ovl.pm-open .pm-tgt{transform:translate3d(var(--pm-shift),0,0) scale(.8)}
+html.pm-ovl.pm-open #pm-menu,html.pm-ovl.pm-closing #pm-menu{z-index:799}
 }
 
 /* ===== 4) PAPER GENERATOR — neeche ke buttons: patli bar + "⋯" sheet (mobile) ===== */

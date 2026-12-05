@@ -132,3 +132,18 @@ html.vs-fab-on #an-nav{right:calc(14px + var(--vs-fab,58px) + 10px)!important}
 #an-nav button{color:var(--nm-mut)!important;border-radius:20px!important;background:none!important;box-shadow:none!important;border:0!important}
 #an-nav button.on{color:var(--nm-acc-d)!important;background:var(--nm-bg)!important;box-shadow:var(--nm-in-sm)!important;font-weight:800}
 .vs-hs-admin{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:0 0 14px;padding:13px 16px;border:0;border-radius:18px;background:var(--nm-bg);color:var(--nm-mut);box-shadow:var(--nm-in-sm);font:600 .9rem/1 inherit;text-align:left;cursor:text}
+
+/* ===== v7: neeche ka nav (#sn-nav student / #an-nav admin) — dono taraf se poora gol "capsule" =====
+   Pehle active button 20px radius ka squircle lagta tha. Ab bar bhi aur active tab bhi 999px (stadium): dono sire poore curve. */
+html #sn-nav,html #an-nav{border-radius:999px!important;padding:7px!important;gap:4px}
+html #sn-nav button,html #an-nav button{
+  border-radius:999px!important;padding:8px 2px 7px!important;gap:3px;
+  transition:background-color .22s ease,box-shadow .22s ease,color .2s ease,transform .18s ease!important;
+  -webkit-tap-highlight-color:transparent}
+html #sn-nav button svg,html #an-nav button svg{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+html #sn-nav button.on,html #an-nav button.on{
+  border-radius:999px!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0)),var(--nm-bg)!important;
+  box-shadow:var(--nm-in-sm)!important}
+html #sn-nav button.on svg,html #an-nav button.on svg{transform:translateY(-1px) scale(1.1)}
+html #sn-nav button:active,html #an-nav button:active{transform:scale(.93)}

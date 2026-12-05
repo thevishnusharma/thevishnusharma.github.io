@@ -26,20 +26,44 @@
      Open/close class ke saath inline transform ka mel: drag ke dauran inline transform (transition:none) class ko override karta hai,
      chhodte hi inline hata dete hain -> CSS transition wahin se (ungli ki jagah se) final position tak smooth chalta hai. */
   function swipe(o) {
-    var wc = null, sx = 0, sy = 0, st = 0, tg = null, state = 0, startOpen = false, el = null, S = 1, p = 0, raf = 0, lastX = 0, lastT = 0, vx = 0;
-    function render() {
-      raf = 0; if (!el) return;
+    var wc = null, sx = 0, sy = 0, st = 0, tg = null, state = 0, startOpen = false, el = null, S = 1, p = 0, raf = 0, lastX = 0, lastT = 0, vx = 0, spr = 0, fin = null;
+    function draw() {
       el.style.transform = "translate3d(" + (p * S).toFixed(1) + "px,0,0) scale(" + (1 - (1 - o.scale) * p).toFixed(4) + ")";
+      if (o.prog) o.prog(p);
+    }
+    function render() { raf = 0; if (el) draw(); }
+    /* v7: ungli chhodne par CSS transition ki jagah SPRING — ungli ki speed se hi aage chalta hai (momentum), phir narm ruk jaata hai.
+       Pehle transition 0 speed se shuru hoti thi, isliye tez swipe ke baad ek halka "ruk-ke-chalna" lagta tha. */
+    function settle(target, v0) {
+      state = 3;
+      var pos = p, vel = v0, last = performance.now(), t0 = last, W = 0.0155;
+      function done() {
+        if (spr) { cancelAnimationFrame(spr); spr = 0; }
+        fin = null; p = target; if (el) draw();
+        clear();
+        if (target) o.open(); else o.close();
+      }
+      fin = done;
+      function step(now) {
+        spr = 0; if (state !== 3 || !el) return;
+        var dt = Math.min(32, Math.max(0, now - last)); last = now;
+        var n = Math.max(1, Math.ceil(dt / 4)), h = dt / n;
+        for (var i = 0; i < n; i++) { vel += (-2 * W * vel - W * W * (pos - target)) * h; pos += vel * h; }
+        p = Math.max(0, Math.min(1.03, pos)); draw();
+        if ((Math.abs(pos - target) < 0.002 && Math.abs(vel) < 0.00006) || now - t0 > 900) done();
+        else spr = requestAnimationFrame(step);
+      }
+      spr = requestAnimationFrame(step);
     }
     function clear() {
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       if (el) { el.style.transition = ""; el.style.transform = ""; el.style.willChange = ""; }
-      de.classList.remove("pm-drag"); el = null; state = 0;
+      de.classList.remove("pm-drag"); if (o.prog) o.prog(null); el = null; state = 0;
     }
     function begin(e) {
       el = o.el(); if (!el) { state = 0; return false; }
       S = o.shift();
-      de.classList.remove("pm-closing");
+      de.classList.remove("pm-closing"); de.style.removeProperty("--pm-t");
       el.style.transition = "none"; el.style.willChange = "transform";
       p = startOpen ? 1 : 0;
       if (!startOpen) o.open(true);          /* class lagao (menu visible hota hai), inline transform p=0 pe rokta hai */
@@ -49,6 +73,7 @@
     }
     document.addEventListener("touchstart", function (e) {
       if (state === 2) return;
+      if (state === 3 && fin) fin();                                                  /* spring chal rahi ho to turant pakki karo, phir nayi swipe */
       state = 0; if (e.touches.length !== 1) return;
       if (!mobile() || !o.enabled()) return;
       var t = e.touches[0]; sx = lastX = t.clientX; sy = t.clientY; st = lastT = e.timeStamp; tg = e.target; startOpen = o.isOpen(); vx = 0; state = 1;
@@ -56,13 +81,13 @@
       var w = o.el(); if (w) { w.style.willChange = "transform"; wc = w; }                         /* layer pehle se bana lo -> pehle frame par jhatka nahi */
     }, { passive: true });
     document.addEventListener("touchmove", function (e) {
-      if (!state) return;
+      if (state !== 1 && state !== 2) return;
       var t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
       if (state === 1) {
-        if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+        if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
         if (Math.abs(dx) < Math.abs(dy) * 2) { state = 0; return; }                /* vertical scroll hai */
         if (startOpen ? dx > 0 : dx < 0) { state = 0; return; }                       /* ulti disha */
-        if (!startOpen && blocked(tg)) { state = 0; return; }
+        if (!startOpen && (blocked(tg) || (o.gate && !o.gate()))) { state = 0; return; }
         if (!begin(e)) return;
         state = 2; sx = t.clientX; lastX = t.clientX; lastT = e.timeStamp; dx = 0;   /* drag start point = yahin se, 9px ka jhatka nahi */
       }
@@ -71,14 +96,14 @@
       if (!raf) raf = requestAnimationFrame(render);
     }, { passive: true });
     function end() {
+      if (state === 3) return;
       if (wc && state !== 2) { wc.style.willChange = ""; wc = null; }
       if (state !== 2) { state = 0; return; }
       wc = null;
       var openIt = vx > 0.35 ? true : vx < -0.35 ? false : p > 0.5;
-      var wasOpen = startOpen;
-      clear();
-      if (openIt) o.open(); else o.close();
-      if (openIt === wasOpen && openIt) o.open();
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      draw();                                                                          /* aakhri ungli position pakki */
+      settle(openIt ? 1 : 0, Math.max(-0.004, Math.min(0.004, vx / S)));
     }
     document.addEventListener("touchend", end, { passive: true });
     document.addEventListener("touchcancel", end, { passive: true });
@@ -125,33 +150,64 @@
     close: function () { qs().classList.remove("mobile-open"); }
   });
 
-  /* ---- 3) Admin Panel (#admin-panel): menu dashboard cards se banta hai ---- */
-  var menu = null, closeT = 0;
-  function cards() {
-    return Array.prototype.slice.call(document.querySelectorAll("#admin-dashboard-home .cd-card")).map(function (c) {
+  /* ---- 3) Admin + Student: slide menu AB HAR SECTION me ----
+     v6: pehle menu sirf admin ke Home par khulta tha. Ab:
+       - Admin login  -> Admin ke saare features (Tests, Students, Batch, Settings ...)
+       - Student login -> Student ke saare features (Start Test, Practice, Result, Batch ...)
+       - kisi bhi section me (Tests, Question Bank, Records, Analysis, More, Batch(student), Settings pages ...) right-swipe se wahi menu khulta hai.
+     Menu kahin nahi khulta: Paper Generator (uska apna menu hai, iframe ke andar), Batch Admin (apna menu), exam / solution screen,
+     popup/modal, question slide viewer. Isse galat jagah ka menu (home wala) kabhi nahi aata. */
+  var menu = null, closeT = 0, tgtEl = null, menuRole = "";
+  var OVL = ["sn-page", "ssp-page", "asp-page", "bm-student"];             /* full-screen pages jo #home-screen ke upar fixed hote hain */
+  function byId(i) { return document.getElementById(i); }
+  function shownEl(e) {
+    if (!e || !e.isConnected || e.classList.contains("hidden") || e.classList.contains("bm-hidden")) return false;
+    var cs = getComputedStyle(e);
+    return cs.display !== "none" && cs.visibility !== "hidden" && e.getClientRects().length > 0;
+  }
+  function ovlEl() { for (var i = 0; i < OVL.length; i++) { var e = byId(OVL[i]); if (shownEl(e)) return e; } return null; }
+  function role() {
+    if (vis(byId("admin-panel"))) return "admin";
+    var sf = byId("student-form");
+    if (sf && !sf.classList.contains("hidden") && sf.getClientRects().length) return "student";
+    return "";
+  }
+  function cards(r) {
+    var sel = r === "student" ? "#student-dashboard-home .cd-card" : "#admin-dashboard-home .cd-card";
+    return Array.prototype.slice.call(document.querySelectorAll(sel)).map(function (c) {
       var t = c.querySelector(".cd-card-title"), i = c.querySelector(".cd-icon-circle");
       return t ? { t: t.textContent.trim(), i: i ? i.textContent.trim() : "•", c: c } : null;
     }).filter(Boolean);
   }
+  function clearTgt(keep) {
+    var l = document.querySelectorAll(".pm-tgt");
+    for (var i = 0; i < l.length; i++) if (l[i] !== keep) l[i].classList.remove("pm-tgt");
+  }
   function closeMenu() {
     if (!de.classList.contains("pm-open")) return;
     de.classList.remove("pm-open"); de.classList.add("pm-closing");            /* menu + page-clip transition khatam hone tak rakho */
-    clearTimeout(closeT); closeT = setTimeout(function () { de.classList.remove("pm-closing"); }, 360);
+    clearTimeout(closeT); closeT = setTimeout(function () { de.classList.remove("pm-closing", "pm-ovl"); de.style.removeProperty("--pm-t"); }, 440);
   }
   function ensureMenu() {
     if (menu) return menu;
     menu = document.createElement("div"); menu.id = "pm-menu";
-    menu.innerHTML = '<div class="pm-who"><img src="vishnu-logo.png" alt="">THE VISHNU SHARMA</div><button type="button" class="pm-x">✕</button><div id="pm-items"></div>';
+    menu.innerHTML = '<div class="pm-who"><img src="vishnu-logo.png" alt="">THE VISHNU SHARMA</div><button type="button" class="pm-x">\u2715</button><div id="pm-items"></div>';
     document.body.insertBefore(menu, document.body.firstChild);
     menu.querySelector(".pm-x").onclick = closeMenu;
+    /* shrunk page par tap = menu band (home-screen ho ya koi full-screen page) */
     document.addEventListener("click", function (e) {
-      var hs = document.getElementById("home-screen");
-      if (de.classList.contains("pm-open") && hs && hs.contains(e.target)) { e.preventDefault(); e.stopPropagation(); closeMenu(); }
+      if (de.classList.contains("pm-open") && tgtEl && tgtEl.contains(e.target)) { e.preventDefault(); e.stopPropagation(); closeMenu(); }
     }, true);
     return menu;
   }
-  function fillMenu() {
-    var box = ensureMenu().querySelector("#pm-items"), list = cards(), sig = list.map(function (k) { return k.t; }).join("|");
+  /* Home button: nav ka Home dabane jaisa — page/Batch band, dashboard wapas */
+  function goHome(r) {
+    var b = document.querySelector((r === "student" ? "#sn-nav" : "#an-nav") + ' [data-k="home"]');
+    if (b) { b.click(); return; }
+    try { r === "student" ? (typeof window.backToStudentDashboard === "function" && window.backToStudentDashboard()) : (typeof window.backToAdminDashboard === "function" && window.backToAdminDashboard()); } catch (e) {}
+  }
+  function fillMenu(r) {
+    var box = ensureMenu().querySelector("#pm-items"), list = cards(r), sig = r + "|" + list.map(function (k) { return k.t; }).join("|");
     if (box.__sig === sig) return; box.__sig = sig;                                /* cards nahi badle to DOM dobara nahi banta */
     box.innerHTML = "";
     function add(icon, label, fn) {
@@ -160,37 +216,58 @@
       b.onclick = function () { closeMenu(); setTimeout(function () { try { fn(); } catch (e) { console.warn(e); } }, 320); };
       box.appendChild(b);
     }
-    add("🏠", "Admin Home", function () { typeof window.backToAdminDashboard === "function" && window.backToAdminDashboard(); });
-    list.forEach(function (k) { add(k.i, k.t, function () { k.c.click(); }); });
+    add("\uD83C\uDFE0", r === "student" ? "Home" : "Admin Home", function () { goHome(r); });
+    list.forEach(function (k) {
+      add(k.i, k.t, function () {
+        /* koi full-screen page (Tests/Analysis/More/Batch) khula ho to pehle Home (wo use band karta hai), phir card */
+        if (ovlEl()) { goHome(r); setTimeout(function () { k.c.click(); }, 90); } else k.c.click();
+      });
+    });
   }
   function openMenu() {
     if (de.classList.contains("pm-open")) return;
+    var r = role(); if (!r) return;
     clearTimeout(closeT); de.classList.remove("pm-closing");
-    fillMenu();
-    var y = window.pageYOffset || 0, vh = window.innerHeight, st = de.style;
-    st.setProperty("--pm-y", y + "px"); st.setProperty("--pm-oy", (y + vh / 2) + "px"); st.setProperty("--pm-b", "calc(100% - " + (y + vh) + "px)");
+    fillMenu(r); menuRole = r;
+    var t = ovlEl(); tgtEl = t || byId("home-screen"); if (!tgtEl) return;
+    clearTgt(tgtEl); tgtEl.classList.add("pm-tgt");
+    if (t) de.classList.add("pm-ovl");                                              /* full-screen page: seedha usi par transform */
+    else {
+      de.classList.remove("pm-ovl");
+      var y = window.pageYOffset || 0, vh = window.innerHeight, st = de.style;       /* home-screen: lamba page hai, viewport tak clip */
+      st.setProperty("--pm-y", y + "px"); st.setProperty("--pm-oy", (y + vh / 2) + "px"); st.setProperty("--pm-b", "calc(100% - " + (y + vh) + "px)");
+    }
     de.classList.add("pm-open");
   }
-  /* Menu sirf tab jab admin ka home-screen sach me upar dikh raha ho. Full-screen page (#sn-page Tests/Students/More, Batch,
-     Settings) ya popup upar ho to menu nahi khulta — pehle wo chupchap khul jaata tha aur #an-nav (jo #home-screen ke andar hai
-     aur transform ke karan apni jagah chhod deta hai) gayab ho jaata tha. */
-  function topLayerBusy() {
-    var p = document.getElementById("sn-page");
-    return de.classList.contains("sn-ovl") || !!(p && p.style.display === "block") || !!document.querySelector(".test-analysis-overlay:not(.hidden)");
+  /* In jagah menu NAHI khulna chahiye (apna swipe/menu hai ya kaam beech me hai) */
+  var MODALS = '[id$="-modal"],#qslShow,#qslDlg,.test-analysis-overlay,.bm-modal,#sn-sheet-bg.on,#sn-sheet.on';
+  function busy() {
+    if (shownEl(bm()) || qs()) return true;                                         /* Batch Admin / Paper Generator ka apna menu */
+    if (shownEl(byId("generator-box")) || de.classList.contains("gen-open")) return true;   /* admin ke andar Paper Generator (iframe) */
+    if (shownEl(byId("exam-screen")) || shownEl(byId("solution-screen"))) return true;      /* test chal raha hai / solution */
+    var m = document.querySelectorAll(MODALS);
+    for (var i = 0; i < m.length; i++) if (shownEl(m[i])) return true;
+    return false;
   }
-  function adminOn() { return !bm() && !qs() && vis(document.getElementById("admin-panel")) && !topLayerBusy(); }
   swipe({
     scale: 0.8, radius: 28,
-    enabled: function () { return adminOn() || de.classList.contains("pm-open"); },
+    enabled: function () { return !!role() || de.classList.contains("pm-open"); },
+    gate: function () { return !busy(); },
+    prog: function (p) {
+      if (!menu) return;
+      if (p === null) { menu.style.transform = ""; menu.style.opacity = ""; return; }
+      menu.style.transform = "translate3d(" + ((p - 1) * 9).toFixed(2) + "%,0,0) scale(" + (0.94 + 0.06 * p).toFixed(4) + ")";
+      menu.style.opacity = (0.35 + 0.65 * p).toFixed(3);
+    },
     isOpen: function () { return de.classList.contains("pm-open"); },
-    el: function () { return document.getElementById("home-screen"); },
+    el: function () { return de.classList.contains("pm-open") && tgtEl ? tgtEl : (ovlEl() || byId("home-screen")); },
     shift: function () { return window.innerWidth * 0.68; },
     open: openMenu, close: closeMenu
   });
-  /* Safety: koi overlay khul jaye aur menu open reh jaye to turant band (nav wapas aa jaye) */
-  try { new MutationObserver(function () { if (de.classList.contains("pm-open") && topLayerBusy()) { de.classList.remove("pm-open", "pm-closing"); } }).observe(de, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+  /* Safety: koi popup/exam khul jaye aur menu open reh jaye to turant band (nav wapas aa jaye) */
+  try { new MutationObserver(function () { if (de.classList.contains("pm-open") && busy()) { de.classList.remove("pm-open", "pm-closing", "pm-ovl"); } }).observe(de, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
   /* Menu pehle se bana lo (idle me) taaki pehli swipe par DOM banane ka jhatka na lage */
-  (window.requestIdleCallback || function (f) { setTimeout(f, 1800); })(function () { try { if (document.getElementById("admin-dashboard-home")) fillMenu(); } catch (e) {} });
+  (window.requestIdleCallback || function (f) { setTimeout(f, 1800); })(function () { try { var r = role(); if (r) fillMenu(r); } catch (e) {} });
 
 
   function scan() { var a = bm(); a && enhanceBm(a); var s = qs(); s && enhanceQg(s); }
