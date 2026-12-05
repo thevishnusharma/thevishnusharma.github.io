@@ -8,7 +8,7 @@ if (!fs.existsSync(A)) { console.error('android/ nahi mila — pehle `npx cap ad
 // 1) Manifest: camera (OMR scan) + mic permission (sirf AI Call me user voice input dabaye tab); hardware optional
 const mf = path.join(A, 'src/main/AndroidManifest.xml');
 let m = fs.readFileSync(mf, 'utf8');
-const perms = ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.RECORD_AUDIO', 'android.permission.POST_NOTIFICATIONS'];
+const perms = ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.RECORD_AUDIO', 'android.permission.POST_NOTIFICATIONS', 'android.permission.VIBRATE'];
 const feats = ['<uses-feature android:name="android.hardware.camera" android:required="false" />',
                '<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />',
                '<uses-feature android:name="android.hardware.microphone" android:required="false" />',

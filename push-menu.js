@@ -78,7 +78,8 @@
       if (!mobile() || !o.enabled()) return;
       var t = e.touches[0]; sx = lastX = t.clientX; sy = t.clientY; st = lastT = e.timeStamp; tg = e.target; startOpen = o.isOpen(); vx = 0; state = 1;
       if (!startOpen && o.edge && t.clientX > window.innerWidth * o.edge) { state = 0; return; }   /* generator: list scroll karte waqt galti se menu na khule */
-      var w = o.el(); if (w) { w.style.willChange = "transform"; wc = w; }                         /* layer pehle se bana lo -> pehle frame par jhatka nahi */
+      /* v10: yahan pehle har touch par home-screen par will-change:transform lagta tha. Us se #sn-nav/#an-nav (position:fixed, home-screen ke andar)
+         scroll ke saath upar-neeche khisakne lagte the aur gayab ho jaate the. Ab will-change sirf asli horizontal drag (begin) me lagta hai. */
     }, { passive: true });
     document.addEventListener("touchmove", function (e) {
       if (state !== 1 && state !== 2) return;
@@ -167,6 +168,8 @@
   }
   function ovlEl() { for (var i = 0; i < OVL.length; i++) { var e = byId(OVL[i]); if (shownEl(e)) return e; } return null; }
   function role() {
+    /* v10: login/signup page par slide menu kabhi nahi — menu sirf login ke BAAD ke screens me (student/admin dashboard + unke pages) */
+    if (shownEl(byId("student-login-form")) || shownEl(byId("admin-login-form"))) return "";
     if (vis(byId("admin-panel"))) return "admin";
     var sf = byId("student-form");
     if (sf && !sf.classList.contains("hidden") && sf.getClientRects().length) return "student";
@@ -185,6 +188,7 @@
   }
   function closeMenu() {
     if (!de.classList.contains("pm-open")) return;
+    cancelAnimationFrame(arc.raf); arc.drag = false;
     de.classList.remove("pm-open"); de.classList.add("pm-closing");            /* menu + page-clip transition khatam hone tak rakho */
     clearTimeout(closeT); closeT = setTimeout(function () { de.classList.remove("pm-closing", "pm-ovl"); de.style.removeProperty("--pm-t"); }, 440);
   }
@@ -206,29 +210,177 @@
     if (b) { b.click(); return; }
     try { r === "student" ? (typeof window.backToStudentDashboard === "function" && window.backToStudentDashboard()) : (typeof window.backToAdminDashboard === "function" && window.backToAdminDashboard()); } catch (e) {}
   }
+  /* ================= v10: ARC MENU (left se, gol arc par) =================
+     Menu ki list ab scroll nahi hoti: items ek gol arc (curvature ka center LEFT me) par ghoomte hain, beech wala bada + orange.
+     Slide karte waqt har item par "tak" awaaz + vibration. Ungli chhodte hi hamesha kisi ek item par ruk jaata hai (atakta nahi). */
+  var FX = { snd: true, vib: true }, ac = null;
+  try { if (localStorage.getItem("vs_menu_fx") === "off") FX.snd = FX.vib = false; } catch (e) {}
+  function audio() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (ac && ac.state === "suspended") { try { ac.resume(); } catch (e) {} }
+    return ac;
+  }
+  function nz(a, t, ms, fq, q, g, type) {
+    var len = Math.floor(a.sampleRate * ms / 1000), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0), i;
+    for (i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+    var n = a.createBufferSource(); n.buffer = buf; var f = a.createBiquadFilter(); f.type = type || "bandpass"; f.frequency.value = fq; f.Q.value = q;
+    var gn = a.createGain(); gn.gain.value = g; n.connect(f); f.connect(gn); gn.connect(a.destination); n.start(t);
+  }
+  function tn(a, t, type, f0, f1, dur, g) {
+    var o = a.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    var gn = a.createGain(); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.01);
+    o.connect(gn); gn.connect(a.destination); o.start(t); o.stop(t + dur + 0.03);
+  }
+  /* "Hard click": tez mechanical click + bhaari thud */
+  function click(strong) {
+    if (!FX.snd) return; var a = audio(); if (!a) return; var t = a.currentTime;
+    nz(a, t, 10, 5200, 0.8, strong ? 1.4 : 1.1, "highpass");
+    tn(a, t, "square", strong ? 1500 : 1900, 900, 0.018, strong ? 0.35 : 0.26);
+    tn(a, t + 0.004, "triangle", strong ? 160 : 210, 55, 0.07, strong ? 0.9 : 0.65);
+  }
+  /* Hard vibration: har item par lamba jhatka, chunne par 3-jhatke. (Android: VIBRATE permission android-prepare.js se judti hai) */
+  function buzz(p) { if (FX.vib && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } }
+  function fxTick() { click(false); buzz(38); }
+  function fxPick() { click(true); buzz([70, 30, 70, 30, 110]); }
+
+  var AP = {
+    home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+    flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.6.3 4.5 2.6 4.5 5.3"/>',
+    trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',
+    pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+    scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 12h8"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>',
+    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+    eye: '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    ruler: '<path d="M3 21V3l18 18z"/><path d="M7 17v-4M11 17v-2"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+    pin: '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+    sheet: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    chart: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+    x: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'
+  };
+  var AR = [[/home|dashboard/, "home"], [/question report|report/, "flag"], [/top perform|rank|topper/, "trophy"], [/record/, "folder"], [/student view/, "eye"],
+    [/student/, "users"], [/grade|subjective/, "pen"], [/omr/, "scan"], [/notif/, "bell"], [/batch/, "cap"], [/ai call|\bcall\b/, "phone"], [/solids/, "ruler"],
+    [/recycle|\bbin\b|trash/, "trash"], [/setting/, "gear"], [/attendance/, "pin"], [/class/, "cal"], [/admit/, "card"], [/practice/, "target"],
+    [/result sheet/, "sheet"], [/result/, "check"], [/progress|analysis|analytic/, "chart"], [/mistake/, "x"], [/test|paper|exam|question/, "doc"]];
+  function iconFor(t) {
+    t = (t || "").toLowerCase();
+    for (var i = 0; i < AR.length; i++) if (AR[i][0].test(t)) return AP[AR[i][1]];
+    return AP.grid;
+  }
+  var arc = { data: [], els: [], pos: 0, last: 0, R: 300, CX: -210, CY: 400, STEP: 0.18, PX: 54, X0: 90, drag: false, raf: 0, vel: 0, y0: 0, p0: 0, ly: 0, lt: 0, moved: 0, down: -1 };
+  function arcMeasure() {
+    var W = window.innerWidth, H = window.innerHeight, sh = W * 0.68;
+    arc.R = Math.min(H * 0.4, 320); arc.CX = -arc.R * 0.8; arc.X0 = arc.CX + arc.R; arc.CY = H / 2; arc.PX = arc.R * arc.STEP;
+    var box = menu && menu.querySelector("#pm-items"); if (!box) return;
+    box.style.setProperty("--pm-lab", Math.max(70, Math.floor((sh - arc.X0 - 23 - 12 - 12) / 1.08)) + "px");
+    var tr = box.querySelector("svg.pm-track");
+    if (tr) {
+      var a = 1.25, y = arc.CY, x = arc.CX, R = arc.R;
+      function pth(rr) { return "M" + (x + rr * Math.cos(a)) + " " + (y - rr * Math.sin(a)) + " A" + rr + " " + rr + " 0 0 1 " + (x + rr * Math.cos(a)) + " " + (y + rr * Math.sin(a)); }
+      tr.setAttribute("viewBox", "0 0 " + sh + " " + H); tr.style.width = sh + "px"; tr.style.height = H + "px";
+      tr.innerHTML = '<path d="' + pth(R) + '" fill="none" stroke="rgba(224,86,15,.55)" stroke-width="2.2" stroke-dasharray="1 9" stroke-linecap="round"/>' +
+        '<path d="' + pth(R + 34) + '" fill="none" stroke="rgba(93,103,134,.32)" stroke-width="1.5" stroke-dasharray="1 7" stroke-linecap="round"/>';
+    }
+    var hub = box.querySelector(".pm-hub"); if (hub) { hub.style.left = (arc.X0 - 31) + "px"; hub.style.top = (arc.CY - 31) + "px"; }
+    arcRender(arc.pos);
+  }
+  function arcRender(p) {
+    var N = arc.els.length;
+    for (var i = 0; i < N; i++) {
+      var th = (i - p) * arc.STEP, ad = Math.abs(i - p), x = arc.CX + arc.R * Math.cos(th), y = arc.CY + arc.R * Math.sin(th);
+      var sc = Math.max(0.55, 1.08 - ad * 0.14), op = Math.max(0, Math.min(1, 1 - (ad - 2.5) * 0.6)), e = arc.els[i];
+      e.style.transform = "translate3d(" + (x - 23).toFixed(1) + "px," + (y - 23).toFixed(1) + "px,0) scale(" + sc.toFixed(3) + ")";
+      e.style.opacity = op.toFixed(2); e.style.pointerEvents = op < 0.15 ? "none" : "auto";
+      e.classList.toggle("sel", ad < 0.5);
+    }
+  }
+  function arcSet(p) {
+    var N = arc.els.length; if (!N) return;
+    if (p < 0) p = p * 0.35; if (p > N - 1) p = (N - 1) + (p - (N - 1)) * 0.35;
+    arc.pos = p; var idx = Math.max(0, Math.min(N - 1, Math.round(p)));
+    if (idx !== arc.last) { arc.last = idx; fxTick(); }
+    arcRender(p);
+  }
+  function arcGlide(t, k) {
+    cancelAnimationFrame(arc.raf);
+    function st() { var d = t - arc.pos; if (Math.abs(d) < 0.003) { arcSet(t); return; } arcSet(arc.pos + d * (k || 0.2)); arc.raf = requestAnimationFrame(st); }
+    st();
+  }
+  function arcLoop() {
+    if (arc.drag) return; var N = arc.els.length;
+    if (Math.abs(arc.vel) > 0.0008) {
+      arc.pos += arc.vel * 16; arc.vel *= 0.94; if (arc.pos < 0 || arc.pos > N - 1) arc.vel *= 0.7;
+      arcSet(arc.pos);
+      if (Math.abs(arc.vel) > 0.0008) { arc.raf = requestAnimationFrame(arcLoop); return; }
+    }
+    arcGlide(Math.max(0, Math.min(N - 1, Math.round(arc.pos))));
+  }
+  function arcPick(i) {
+    var d = arc.data[i]; if (!d) return; fxPick();
+    closeMenu(); setTimeout(function () { try { d.fn(); } catch (e) { console.warn(e); } }, 320);
+  }
+  function arcBind(m) {
+    if (m.__arc) return; m.__arc = 1;
+    m.addEventListener("pointerdown", function (e) {
+      if (!de.classList.contains("pm-open") || e.target.closest(".pm-x")) return;
+      audio(); arc.drag = true; cancelAnimationFrame(arc.raf); arc.vel = 0; arc.moved = 0;
+      arc.y0 = arc.ly = e.clientY; arc.p0 = arc.pos; arc.lt = performance.now();
+      var it = e.target.closest(".pm-ai"); arc.down = it ? arc.els.indexOf(it) : -1;
+      try { m.setPointerCapture(e.pointerId); } catch (x) {}
+    });
+    m.addEventListener("pointermove", function (e) {
+      if (!arc.drag) return;
+      var dy = e.clientY - arc.y0; arc.moved = Math.max(arc.moved, Math.abs(dy));
+      arcSet(arc.p0 - dy / arc.PX);
+      var now = performance.now(), dt = now - arc.lt || 1;
+      arc.vel = arc.vel * 0.6 + (-(e.clientY - arc.ly) / arc.PX / dt) * 0.4; arc.ly = e.clientY; arc.lt = now;
+    });
+    function up() {
+      if (!arc.drag) return; arc.drag = false;
+      if (performance.now() - arc.lt > 90) arc.vel = 0;
+      if (arc.moved < 8 && arc.down >= 0) { if (Math.round(arc.pos) === arc.down) arcPick(arc.down); else { arc.vel = 0; arcGlide(arc.down, 0.22); } return; }
+      arc.raf = requestAnimationFrame(arcLoop);
+    }
+    m.addEventListener("pointerup", up); m.addEventListener("pointercancel", up);
+    window.addEventListener("resize", function () { if (de.classList.contains("pm-open")) arcMeasure(); });
+  }
   function fillMenu(r) {
     var box = ensureMenu().querySelector("#pm-items"), list = cards(r), sig = r + "|" + list.map(function (k) { return k.t; }).join("|");
     if (box.__sig === sig) return; box.__sig = sig;                                /* cards nahi badle to DOM dobara nahi banta */
-    box.innerHTML = "";
-    function add(icon, label, fn) {
-      var b = document.createElement("button"); b.type = "button"; b.className = "pm-it"; b.innerHTML = "<i></i><span></span>";
-      b.firstChild.textContent = icon; b.lastChild.textContent = label;
-      b.onclick = function () { closeMenu(); setTimeout(function () { try { fn(); } catch (e) { console.warn(e); } }, 320); };
-      box.appendChild(b);
-    }
-    add("\uD83C\uDFE0", r === "student" ? "Home" : "Admin Home", function () { goHome(r); });
+    arc.data = [];
+    arc.data.push({ t: r === "student" ? "Home" : "Admin Home", fn: function () { goHome(r); } });
     list.forEach(function (k) {
-      add(k.i, k.t, function () {
+      arc.data.push({ t: k.t, fn: function () {
         /* koi full-screen page (Tests/Analysis/More/Batch) khula ho to pehle Home (wo use band karta hai), phir card */
         if (ovlEl()) { goHome(r); setTimeout(function () { k.c.click(); }, 90); } else k.c.click();
-      });
+      } });
     });
+    box.innerHTML = '<svg class="pm-track" aria-hidden="true"></svg><div class="pm-hub"></div>';
+    arc.els = arc.data.map(function (d) {
+      var e = document.createElement("div"); e.className = "pm-ai"; e.setAttribute("role", "button");
+      e.innerHTML = '<span class="pm-ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + iconFor(d.t) + '</svg></span><span class="pm-lb"></span>';
+      e.lastChild.textContent = d.t; box.appendChild(e); return e;
+    });
+    arc.pos = 0; arc.last = 0; arcBind(menu);
+    if (de.classList.contains("pm-open")) arcMeasure();
   }
   function openMenu() {
     if (de.classList.contains("pm-open")) return;
     var r = role(); if (!r) return;
     clearTimeout(closeT); de.classList.remove("pm-closing");
     fillMenu(r); menuRole = r;
+    cancelAnimationFrame(arc.raf); arc.vel = 0; arc.drag = false; arc.pos = 0; arc.last = 0;
     var t = ovlEl(); tgtEl = t || byId("home-screen"); if (!tgtEl) return;
     clearTgt(tgtEl); tgtEl.classList.add("pm-tgt");
     if (t) de.classList.add("pm-ovl");                                              /* full-screen page: seedha usi par transform */
@@ -238,6 +390,7 @@
       st.setProperty("--pm-y", y + "px"); st.setProperty("--pm-oy", (y + vh / 2) + "px"); st.setProperty("--pm-b", "calc(100% - " + (y + vh) + "px)");
     }
     de.classList.add("pm-open");
+    arcMeasure();
   }
   /* In jagah menu NAHI khulna chahiye (apna swipe/menu hai ya kaam beech me hai) */
   var MODALS = '[id$="-modal"],#qslShow,#qslDlg,.test-analysis-overlay,.bm-modal,#sn-sheet-bg.on,#sn-sheet.on';
@@ -265,7 +418,7 @@
     open: openMenu, close: closeMenu
   });
   /* Safety: koi popup/exam khul jaye aur menu open reh jaye to turant band (nav wapas aa jaye) */
-  try { new MutationObserver(function () { if (de.classList.contains("pm-open") && busy()) { de.classList.remove("pm-open", "pm-closing", "pm-ovl"); } }).observe(de, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+  try { new MutationObserver(function () { if (de.classList.contains("pm-open") && (busy() || !role())) { de.classList.remove("pm-open", "pm-closing", "pm-ovl"); } }).observe(de, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
   /* Menu pehle se bana lo (idle me) taaki pehli swipe par DOM banane ka jhatka na lage */
   (window.requestIdleCallback || function (f) { setTimeout(f, 1800); })(function () { try { var r = role(); if (r) fillMenu(r); } catch (e) {} });
 
