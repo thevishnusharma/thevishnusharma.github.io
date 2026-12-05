@@ -85,7 +85,7 @@
     document.head.appendChild(st);
   }
 
-  function toast(m) { try { var b = document.createElement("div"); b.textContent = m; b.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-size:.85rem;z-index:2147483647;max-width:88vw;text-align:center"; document.body.appendChild(b); setTimeout(function () { b.remove(); }, 2600); } catch (e) {} }
+  function toast(m) { if (window.VSToast) { VSToast.show(m); return; } try { var b = document.createElement("div"); b.textContent = m; b.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-size:.85rem;z-index:2147483647;max-width:88vw;text-align:center"; document.body.appendChild(b); setTimeout(function () { b.remove(); }, 2600); } catch (e) {} }
 
   function user() { try { return (typeof getAuth === "function" && getAuth() && getAuth().currentUser) || null; } catch (e) { return null; } }
   function instId() { try { return typeof getCurrentAdminInstituteId === "function" ? getCurrentAdminInstituteId() : null; } catch (e) { return null; } }

@@ -42,7 +42,7 @@
   var OPT_OUT = "vishnu_push_optout_v1";
   function txt(id) { var e = $(id); return e ? String(e.textContent || "").trim() : ""; }
   function initials(n) { var p = String(n || "S").trim().split(/\s+/); return ((p[0] || "S")[0] + (p[1] ? p[1][0] : "")).toUpperCase(); }
-  function toast(m, ms) {
+  function toast(m, ms) { if (window.VSToast) { VSToast.show(m, ms); return; }
     try { var b = document.createElement("div"); b.textContent = m;
       b.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1e1b4b;color:#fff;padding:11px 18px;border-radius:22px;font-size:.84rem;z-index:2147483647;max-width:90vw;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none";
       document.body.appendChild(b); setTimeout(function () { b.remove(); }, ms || 3500); } catch (e) {}

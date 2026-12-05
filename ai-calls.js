@@ -13,7 +13,7 @@
   function session() { try { return typeof getStudentSession === "function" ? getStudentSession() : null; } catch (e) { return null; } }
   function text(id) { var e = $(id); return e ? String(e.value || "").trim() : ""; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function toast(s) {
+  function toast(s) { if (window.VSToast) { VSToast.show(s); return; }
     try { var b = document.createElement("div"); b.textContent = s; b.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;background:#111827;color:#fff;padding:11px 16px;border-radius:13px;max-width:90vw;font:600 14px/1.4 system-ui;box-shadow:0 8px 26px #0005"; document.body.appendChild(b); setTimeout(function () { b.remove(); }, 4200); } catch (e) {}
   }
   async function token() {

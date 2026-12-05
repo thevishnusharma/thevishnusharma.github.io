@@ -11,7 +11,7 @@
   function E(e, z) { var m = EM[e]; return m ? svg(m[0], z, m[1]) : e; }
   function fixNav() { var n = $("sn-nav"); n && n.offsetHeight > 0 && document.documentElement.style.setProperty("--snh", n.offsetHeight + "px"); }
   function go(id) { try { typeof goStudentSection === "function" && goStudentSection(id); } catch (e) { console.warn(e); } window.scrollTo(0, 0); }
-  function toast(m) { var b = document.createElement("div"); b.textContent = m; b.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1e1b4b;color:#fff;padding:10px 18px;border-radius:22px;font-size:.82rem;z-index:99999;max-width:86vw;text-align:center"; document.body.appendChild(b); setTimeout(function () { b.remove(); }, 2200); }
+  function toast(m) { if (window.VSToast) { VSToast.show(m); return; } var b = document.createElement("div"); b.textContent = m; b.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1e1b4b;color:#fff;padding:10px 18px;border-radius:22px;font-size:.82rem;z-index:99999;max-width:86vw;text-align:center"; document.body.appendChild(b); setTimeout(function () { b.remove(); }, 2200); }
   /* v263: nav ka "on" ab click se nahi, ASLI screen se nikalta hai — Home par ho to Home, Analysis ke section me ho to Analysis,
      chahe wahan quick-card, back button, Batch band karke ya kisi bhi raaste se pahunche. */
   var SEC_TAB = { "student-form-fields-anchor": "tests", "practice-mode-card": "tests", "student-results-card": "analysis", "my-result-detail-card": "analysis", "my-progress-card": "analysis", "my-mistakes-card": "analysis", "student-settings-card": "more", "student-solids-lab-card": "more" };
@@ -254,6 +254,7 @@
     else if (k === "analysis" || k === "more" || k === "help") showPage(k);
     else if (NAV_SEC[k]) go(NAV_SEC[k]);
   }
+  window.snNavGo = navGo;
   function navSetup(nav) {
     var custom = navLoad(), timer = null, fired = false, sx = 0, sy = 0;
     function btn(i, c, isNew) {
