@@ -80,3 +80,9 @@ html.has-dock::after{content:"";position:fixed;left:0;right:0;bottom:0;height:va
 html.pm-open.has-dock::after,html.pm-closing.has-dock::after,html.pm-drag.has-dock::after{display:none}
 /* Settings pages (#ssp/#asp) ke neeche bhi nav ke barabar jagah — last card nav ke peeche na ruke */
 #ssp-page,#asp-page{padding-bottom:calc(var(--snh,84px) + 28px + env(safe-area-inset-bottom,0px))!important}
+
+/* 12) v1.4.186 — extra smoothness: tap delay/flash band aur profile page ka halka entrance (sirf GPU-friendly cheezein). */
+html{-webkit-tap-highlight-color:transparent}
+a,button,[role="button"],input,select,label,.cd-card,.sn-row,.sn-tile{touch-action:manipulation}
+#ssp-page .ssp-body>*{animation:snOvlIn .22s cubic-bezier(.2,.8,.2,1) both}
+#ssp-page .ssp-body>*:nth-child(2){animation-delay:.03s}#ssp-page .ssp-body>*:nth-child(3){animation-delay:.06s}#ssp-page .ssp-body>*:nth-child(4){animation-delay:.09s}

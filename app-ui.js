@@ -323,7 +323,7 @@
       var mo = new MutationObserver(function () { syncNav(); }), seen = {};
       function attach() { Object.keys(SEC_TAB).concat(["student-dashboard-home", "sn-page", "bm-student"]).forEach(function (id) { var el = $(id); if (el && seen[id] !== el) { seen[id] = el; mo.observe(el, { attributes: true, attributeFilter: ["class", "style"] }); } }); }
       attach(); mo.observe(document.body, { childList: true });
-      setInterval(function () { if (!document.hidden) { attach(); syncNav(); } }, 700);
+      setInterval(function () { if (!document.hidden) { attach(); syncNav(); } }, 1500);
       document.addEventListener("visibilitychange", function () { !document.hidden && syncNav(); });
       window.addEventListener("pageshow", syncNav);
     })();
@@ -347,7 +347,12 @@
       var orig = window.VishnuPush.notifyTestPublished; window.VishnuPush.__sn = 1;
       window.VishnuPush.notifyTestPublished = function (t) { try { nAdd("Naya Test Publish Hua!", (t || "Ek naya test") + " ab available hai"); } catch (e) {} return orig && orig.apply(this, arguments); };
     }
-    top.querySelector('[data-a="u"]').onclick = function (ev) { ev.preventDefault(); go("student-settings-card"); };
+    top.querySelector('[data-a="u"]').onclick = function (ev) {
+      ev.preventDefault();
+      /* Profile icon -> seedha poora Profile (ID card, mobile, class, course badalna). Settings menu ab sirf "More" me hai. */
+      if (window.VSStudentSettings && typeof window.VSStudentSettings.open === "function") { try { window.VSStudentSettings.open("profile"); return; } catch (e) { console.warn(e); } }
+      go("student-settings-card");
+    };
 
     // greeting
     var h = home.querySelector(".cd-hero h2"), nm = $("cd-student-name");

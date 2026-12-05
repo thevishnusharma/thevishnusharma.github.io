@@ -129,6 +129,83 @@
     return '<div class="ssp-card" style="border:1.5px solid #fdba74;background:linear-gradient(135deg,#fff7ed,#fff)"><div class="ssp-line"><div class="ssp-ic" style="background:' + TILE.amb + '">' + ico("dl") + '</div><div class="ssp-tx"><b>New APK available' + (st.name ? " (" + esc(st.name) + ")" : "") + '</b><p>' + esc(st.notes || "A new version of the app is ready.") + '</p></div></div><div class="ssp-act"><button type="button" class="ssp-btn" data-sgo="apkdl">' + ico("dl") + ' Download &amp; Update</button></div></div>';
   }
 
+  /* ---------- Profile page helpers (details + course change) ---------- */
+  function pfCss() {
+    if ($("pf-css")) return;
+    var st = document.createElement("style"); st.id = "pf-css";
+    st.textContent = ".pf-lb{display:block;margin:14px 0 6px;font-size:.78rem;font-weight:700;color:#475569}" +
+      ".pf-sel{width:100%;box-sizing:border-box;padding:13px 12px;border:1.5px solid #c7d2fe;border-radius:13px;background:#fff;font-size:.95rem;font-weight:700;color:#1e1b4b;appearance:auto}" +
+      ".pf-sel:focus{outline:0;border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.18)}" +
+      "#pf-course-btn[disabled]{opacity:.55;box-shadow:none}#pf-msg.ok{color:#15803d;font-weight:700}#pf-msg.err{color:#b91c1c;font-weight:700}";
+    document.head.appendChild(st);
+  }
+  function pfSet(id, v) { var e = $(id); if (e && v != null && v !== "") e.textContent = v; }
+  function pfClassList() {
+    var l = window.VISHNU_CLASS_OPTIONS;
+    return Array.isArray(l) && l.length ? l : [{ id: "class_9", label: "Class 9" }, { id: "class_10", label: "Class 10" }, { id: "class_11", label: "Class 11" }, { id: "class_12", label: "Class 12" }];
+  }
+  function pfLabel(id) { var f = pfClassList().filter(function (c) { return c.id === id; })[0]; return f ? f.label : (id || "—"); }
+  function pfSyncCard() {
+    pfSet("pf-v-id", txt("idcard-id-number")); pfSet("pf-v-sess", txt("idcard-session"));
+    var c = txt("idcard-class"); if (c && c !== "-") pfSet("pf-v-class", /^class/i.test(c) ? c : "Class " + c);
+    var n = txt("idcard-inst-name"); if (n && n !== "Loading..." && n !== "-") pfSet("pf-v-inst", n);
+    var nm = txt("student-dp-name"); if (nm && nm !== "-") { pfSet("pf-v-name", nm); pfSet("pf-nm", nm); var av = $("pf-av"); if (av) av.textContent = initials(nm); }
+  }
+  var pfCur = null;
+  function pfHydrate(mobile, sess) {
+    [500, 1400, 3000].forEach(function (ms) { setTimeout(pfSyncCard, ms); });
+    var sel = $("pf-class"), btn = $("pf-course-btn");
+    pfCur = sess.classId || null;
+    function fillSelect(allowed) {
+      if (!sel) return;
+      var all = pfClassList(), list = all.filter(function (c) { return !allowed || !allowed.length || allowed.indexOf(c.id) >= 0 || c.id === pfCur; });
+      if (!list.length) list = all;
+      sel.innerHTML = list.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === pfCur ? " selected" : "") + ">" + esc(c.label) + (c.id === pfCur ? " (abhi ka)" : "") + "</option>"; }).join("");
+      sel.disabled = !mobile; if (btn) btn.disabled = !mobile;
+    }
+    if (!mobile) { fillSelect(null); var m0 = $("pf-msg"); if (m0) m0.textContent = "Pehle student login karein."; return; }
+    fillSelect(null);
+    var db = typeof window.getDB === "function" ? window.getDB() : null; if (!db) return;
+    var key = typeof window.normalizeMobile === "function" ? window.normalizeMobile(mobile) : mobile;
+    db.collection("students").doc(key).get().then(function (d) {
+      var x = d.exists ? d.data() : {};
+      if (x.classId) { pfCur = x.classId; pfSet("pf-v-class", pfLabel(x.classId)); }
+      pfSet("pf-v-roll", x.rollNumber ? String(x.rollNumber) : "");
+      var g = [x.guardianName, x.guardianMobile].filter(Boolean).join(" • "); pfSet("pf-v-guard", g);
+      if (x.name) { pfSet("pf-v-name", x.name); pfSet("pf-nm", x.name); var av = $("pf-av"); if (av) av.textContent = initials(x.name); }
+      var iid = x.instituteId || sess.instituteId || null;
+      fillSelect(null);
+      if (!iid) return;
+      return db.collection("institutes").doc(iid).get().then(function (i) {
+        var y = i.exists ? i.data() : {};
+        if (y.name) pfSet("pf-v-inst", y.name);
+        fillSelect(Array.isArray(y.allowedClasses) && y.allowedClasses.length ? y.allowedClasses : null);
+      });
+    }).catch(function (e) { console.warn("[profile] load", e); });
+  }
+  async function pfChangeCourse(btn) {
+    var sel = $("pf-class"), msg = $("pf-msg"); if (!sel) return;
+    var sess = (typeof window.getStudentSession === "function" ? window.getStudentSession() : null) || {}, mobile = sess.mobile ? String(sess.mobile) : "";
+    var nid = sel.value, old = pfCur || sess.classId || null;
+    function say(t, cls) { if (msg) { msg.textContent = t; msg.className = cls || ""; } }
+    if (!mobile) return say("Pehle student login karein.", "err");
+    if (!nid || nid === old) return say("Yahi course pehle se chuna hua hai.", "");
+    if (!confirm("Course badal kar " + pfLabel(nid) + " karna hai?\n\n" + (old ? "Abhi: " + pfLabel(old) + "\n" : "") + "Aapka account, ID card aur purane results wahi rahenge. Ab se aapko " + pfLabel(nid) + " ke tests aur practice dikhenge.")) return;
+    var db = typeof window.getDB === "function" ? window.getDB() : null;
+    if (!db) return say("Internet ya server se connect nahi ho paya. Net check karke dobara try karein.", "err");
+    var key = typeof window.normalizeMobile === "function" ? window.normalizeMobile(mobile) : mobile;
+    btn.disabled = true; say("Badal rahe hain…", "");
+    var ref = db.collection("students").doc(key), ok = false, lastErr = null;
+    try { await ref.set({ classId: nid, previousClassId: old, classChangedAt: Date.now() }, { merge: true }); ok = true; }
+    catch (e1) { lastErr = e1; try { await ref.set({ classId: nid }, { merge: true }); ok = true; } catch (e2) { lastErr = e2; } }
+    if (!ok) { btn.disabled = false; return say("Course nahi badla" + (lastErr && lastErr.code === "permission-denied" ? " — server ne permission nahi di. Apne admin se class badalne ko kahein." : ": " + ((lastErr && lastErr.message) || "unknown error")), "err"); }
+    try { if (typeof window.setStudentSession === "function") window.setStudentSession(Object.assign({}, sess, { classId: nid })); } catch (e) {}
+    try { localStorage.removeItem("vishnu_idcard_student_" + key); } catch (e) {}
+    pfCur = nid; pfSet("pf-v-class", pfLabel(nid));
+    say("✅ Course " + pfLabel(nid) + " ho gaya. App naye course ke saath reload ho rahi hai…", "ok");
+    setTimeout(function () { location.reload(); }, 900);
+  }
+
   var pages = {
     about: function (done) {
       var c = C();
@@ -143,11 +220,31 @@
       done("Privacy & Legal", "Data use and account controls", '<div class="ssp-card"><p>How your account data is used and how to delete it:</p><div class="ssp-act"><a class="ssp-btn o" href="' + esc(c.privacyUrl || "/privacy.html") + '" target="_blank" rel="noopener">Privacy Policy</a><a class="ssp-btn o" href="' + esc(c.termsUrl || "/terms.html") + '" target="_blank" rel="noopener">Terms</a><a class="ssp-btn o" href="/grievance.html">Shikayat / Data request</a><a class="ssp-btn o" href="/delete-account.html">Delete account help</a></div></div>');
     },
     profile: function (done) {
-      var nm = txt("student-dp-name") || txt("student-welcome-name") || "—";
-      done("Profile & ID Card", "Your details",
-        '<div class="ssp-card" style="padding:13px"><h4>' + ico("idc") + ' Aapka ID Card</h4><p style="margin:5px 0 11px">Tap the photo to add or change it. Your admin will see it immediately.</p><div data-borrow="student-idcard-outer"></div></div>' +
+      var sess = (typeof window.getStudentSession === "function" ? window.getStudentSession() : null) || {};
+      var mobile = sess.mobile ? String(sess.mobile) : "";
+      var nm = txt("student-dp-name") || sess.name || txt("student-welcome-name") || "Student";
+      var shown = mobile ? (window.VSKey && VSKey.phone ? VSKey.phone(mobile) : mobile) : "—";
+      try { window.renderStudentIdCard && window.renderStudentIdCard(); } catch (e) {}
+      pfCss();
+      function kvi(k, v, ic, id, first) { return '<div class="ssp-kv' + (first ? " f" : "") + '"><div class="ssp-kvi">' + ico(ic) + '</div><div style="flex:1;min-width:0"><span>' + k + '</span><b id="' + id + '">' + v + "</b></div></div>"; }
+      done("Mera Profile", "ID Card, details aur course",
+        '<div class="ssp-hero" style="margin-bottom:12px"><div class="ssp-av" id="pf-av">' + esc(initials(nm)) + '</div><div style="position:relative;min-width:0"><b id="pf-nm">' + esc(nm) + '</b><small id="pf-sub">' + esc(shown) + '</small></div></div>' +
+        '<div class="ssp-card" style="padding:13px"><h4>' + ico("idc") + ' Aapka ID Card</h4><p style="margin:5px 0 11px">Photo par tap karke photo lagayein ya badlein. Admin ko turant dikhegi.</p><div data-borrow="student-idcard-outer"></div></div>' +
         '<div class="ssp-card"><h4>' + ico("user") + ' Meri Details</h4><div style="height:10px"></div>' +
-        kv("Naam", esc(nm), "user", 1) + kv("ID Number", esc(txt("idcard-id-number") || "—"), "hash") + kv("Class", esc(txt("idcard-class") || "—"), "book") + kv("Academic Session", esc(txt("idcard-session") || "—"), "clock") + "</div>");
+        kvi("Naam", esc(nm), "user", "pf-v-name", 1) +
+        kvi("Mobile Number", esc(shown), "phone", "pf-v-mobile") +
+        kvi("ID Number", esc(txt("idcard-id-number") || "—"), "hash", "pf-v-id") +
+        kvi("Course / Class", esc(txt("idcard-class") || "—"), "book", "pf-v-class") +
+        kvi("Institute", esc(txt("idcard-inst-name") && txt("idcard-inst-name") !== "Loading..." ? txt("idcard-inst-name") : "—"), "build", "pf-v-inst") +
+        kvi("Roll Number", "—", "hash", "pf-v-roll") +
+        kvi("Parent / Guardian", "—", "user", "pf-v-guard") +
+        kvi("Academic Session", esc(txt("idcard-session") || "—"), "clock", "pf-v-sess") + "</div>" +
+        '<div class="ssp-card" id="pf-course-card"><h4>' + ico("book") + ' Course / Class badlein</h4>' +
+        '<p>Galat class chun li ho, ya aap agle course me ja rahe hain (jaise 10th se 12th)? Yahin se badal sakte hain — naya account banane ki zaroorat nahi. Aapka login, ID aur purane results wahi rahenge.</p>' +
+        '<label for="pf-class" class="pf-lb">Naya Course</label><select id="pf-class" class="pf-sel" disabled><option>Load ho raha hai…</option></select>' +
+        '<div class="ssp-act" style="margin-top:12px"><button type="button" class="ssp-btn" id="pf-course-btn" data-pf="course" disabled>' + ico("refresh") + ' Course badlein</button></div>' +
+        '<p id="pf-msg" style="min-height:18px"></p></div>');
+      pfHydrate(mobile, sess);
     },
     notif: function (done) {
       var on = pnOn();
@@ -220,6 +317,8 @@
   }
 
   document.addEventListener("click", function (ev) {
+    var pfb = ev.target.closest ? ev.target.closest("[data-pf]") : null;
+    if (pfb && pfb.getAttribute("data-pf") === "course") { ev.preventDefault(); pfChangeCourse(pfb); return; }
     var t = ev.target.closest ? ev.target.closest("[data-ssp],[data-sgo],[data-sts]") : null; if (!t) return;
     var k = t.getAttribute("data-ssp"), g = t.getAttribute("data-sgo"), sz = t.getAttribute("data-sts");
     if (sz) { try { localStorage.setItem("sn_textsize", sz); } catch (e) {} document.documentElement.style.fontSize = sz + "%"; Array.prototype.forEach.call(document.querySelectorAll("#ssp-ts button"), function (x) { x.classList.toggle("on", x === t); }); return; }

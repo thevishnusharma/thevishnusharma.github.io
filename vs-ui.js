@@ -173,12 +173,11 @@
   /* Android back button closes search first (does not leave the app) */
   window.addEventListener("popstate", function () { if (sov && sov.classList.contains("on")) closeSearch(); });
 
-  /* search entry on Home: slim bar under the header */
+  /* Home par ab alag search bar nahi hai (Student + Admin dono) — search sirf neeche + button ke menu me milta hai.
+     Purane app se bachi hui bar ho to hata dete hain. */
   function homeBar() {
-    function mk(id, cls) { var b = document.createElement("button"); b.type = "button"; b.id = id; if (cls) b.className = cls; b.innerHTML = ic(I.search, 18) + "<span>Search for anything\u2026</span>"; b.onclick = openSearch; return b; }
-    var top = $("#sn-top"), ah = $("#admin-dashboard-home");
-    if (top && !$("#vs-homesearch")) top.insertAdjacentElement("afterend", mk("vs-homesearch"));
-    if (ah && !$("#vs-homesearch-a")) ah.insertBefore(mk("vs-homesearch-a", "vs-hs-admin"), ah.firstChild);
+    var a = document.getElementById("vs-homesearch"), b = document.getElementById("vs-homesearch-a");
+    a && a.remove(); b && b.remove();
   }
 
   /* empty / error states any screen can reuse: VSUI.state({icon,title,text,action:{label,fn}}) -> HTML element */
@@ -256,11 +255,11 @@
       }
     });
   }
-  setInterval(fixEmpty, 500);
+  setInterval(function () { if (!document.hidden) fixEmpty(); }, 1000);
 
   window.VSUI = { sheet: sheet, openSearch: openSearch, closeSearch: closeSearch, openMenu: function () { build(); openMenu(); }, closeMenu: closeMenu, state: stateEl };
 
-  function tick() { if (!nav()) return; build(); homeBar(); sync(); }
-  function start() { tick(); setInterval(tick, 600); setTimeout(maybeTip, 2500); setInterval(maybeTip, 6000); window.addEventListener("resize", sync); window.addEventListener("orientationchange", function () { setTimeout(sync, 250); }); }
+  function tick() { if (document.hidden || !nav()) return; build(); homeBar(); sync(); }
+  function start() { tick(); setInterval(tick, 1200); setTimeout(maybeTip, 2500); setInterval(maybeTip, 6000); window.addEventListener("resize", sync); window.addEventListener("orientationchange", function () { setTimeout(sync, 250); }); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

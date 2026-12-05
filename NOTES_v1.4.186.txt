@@ -1,0 +1,7 @@
+v1.4.186 (build 408) - upload these files to GitHub (same paths), then build APK.
+1. Home search bar removed (student + admin); search stays in + menu.
+2. Profile icon -> full Profile page (ID card, mobile, class, institute, roll, guardian) + Course/Class change.
+   NOTE: needs Firestore rules to let a student update classId on own students/{mobile} doc.
+3. OMR: scanner restarts right after save; auto-link runs in background; photo cached + smaller;
+   results prefetched; fewer rescans; scan time shown after each save.
+4. Smoothness: lighter polling, tap fixes, profile entrance animation.
