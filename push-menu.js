@@ -189,11 +189,37 @@
     var l = document.querySelectorAll(".pm-tgt");
     for (var i = 0; i < l.length; i++) if (l[i] !== keep) l[i].classList.remove("pm-tgt");
   }
+  /* v412: home-screen ko menu ke dauran screen-size fixed scroller banate hain (CSS), scroll position yahan sambhalte hain */
+  var homeLock = null, afterClose = null;
+  function lockHome(el) {
+    if (homeLock) return;                                   /* closing ke dauran dobara khula: pehle se locked, scrollTop waisa hi rakho */
+    var r = el.getBoundingClientRect(), y = window.pageYOffset || 0, st = de.style;
+    homeLock = { el: el, top: r.top + y, y: y, fresh: true };
+    st.setProperty("--pm-l", r.left.toFixed(1) + "px"); st.setProperty("--pm-w", r.width.toFixed(1) + "px");
+  }
+  function applyHomeScroll() {
+    if (!homeLock || !homeLock.fresh) return;
+    homeLock.fresh = false; void homeLock.el.offsetHeight;
+    try { homeLock.el.scrollTop = Math.max(0, homeLock.y - homeLock.top); } catch (e) {}
+  }
+  /* menu poori tarah band: classes hatao, inline styles saaf, page ka scroll wapas (jahan user ne chhoda tha) */
+  function finishClose(dropAction) {
+    clearTimeout(closeT);
+    var h = homeLock, sTop = h ? h.el.scrollTop : 0;        /* class hatane se PEHLE padho (static hote hi scrollTop 0 ho jaata hai) */
+    homeLock = null;
+    de.classList.remove("pm-open", "pm-closing", "pm-ovl");
+    var P = ["--pm-t", "--pm-l", "--pm-w", "--pm-y", "--pm-oy", "--pm-b"]; for (var i = 0; i < P.length; i++) de.style.removeProperty(P[i]);
+    var l = [tgtEl, h && h.el, byId("home-screen")];
+    for (var k = 0; k < l.length; k++) { var e = l[k]; if (e && e.style) { e.style.transform = ""; e.style.transition = ""; e.style.willChange = ""; e.style.clipPath = ""; } }
+    if (h) { void de.offsetHeight; try { window.scrollTo(0, sTop + h.top); } catch (e2) {} }
+    var f = afterClose; afterClose = null;
+    if (f && !dropAction) setTimeout(function () { try { f(); } catch (e3) { console.warn(e3); } }, 30);
+  }
   function closeMenu() {
     if (!de.classList.contains("pm-open")) return;
     cancelAnimationFrame(arc.raf); arc.drag = false;
-    de.classList.remove("pm-open"); de.classList.add("pm-closing");            /* menu + page-clip transition khatam hone tak rakho */
-    clearTimeout(closeT); closeT = setTimeout(function () { de.classList.remove("pm-closing", "pm-ovl"); de.style.removeProperty("--pm-t"); }, 440);
+    de.classList.remove("pm-open"); de.classList.add("pm-closing");            /* menu + page transition khatam hone tak rakho */
+    clearTimeout(closeT); closeT = setTimeout(function () { finishClose(false); }, 400);
   }
   function ensureMenu() {
     if (menu) return menu;
@@ -339,7 +365,8 @@
   }
   function arcPick(i) {
     var d = arc.data[i]; if (!d) return; fxPick();
-    closeMenu(); setTimeout(function () { try { d.fn(); } catch (e) { console.warn(e); } }, 320);
+    if (!de.classList.contains("pm-open")) { try { d.fn(); } catch (e) { console.warn(e); } return; }
+    afterClose = d.fn; closeMenu();           /* v412: kaam menu POORI tarah band hone ke BAAD — beech me page badalne se clip/layer bigadta tha */
   }
   function arcBind(m) {
     if (m.__arc) return; m.__arc = 1;
@@ -411,13 +438,14 @@
     if (r === "batch") { var bn = batchNav(), si = 0; bn.forEach(function (k, i) { if (k.on) si = i; }); arc.pos = arc.last = si; }   /* abhi khula section selected dikhe */
     var t = ovlEl(); tgtEl = t || byId("home-screen"); if (!tgtEl) return;
     clearTgt(tgtEl); tgtEl.classList.add("pm-tgt");
+    afterClose = null;
+    var staleH = null, staleS = 0;
+    if (t && homeLock) { staleH = homeLock; staleS = homeLock.el.scrollTop; homeLock = null; }   /* closing ke dauran full-screen page aa gaya: home ka scroll yaad rakho */
     if (t) de.classList.add("pm-ovl");                                              /* full-screen page: seedha usi par transform */
-    else {
-      de.classList.remove("pm-ovl");
-      var y = window.pageYOffset || 0, vh = window.innerHeight, st = de.style;       /* home-screen: lamba page hai, viewport tak clip */
-      st.setProperty("--pm-y", y + "px"); st.setProperty("--pm-oy", (y + vh / 2) + "px"); st.setProperty("--pm-b", "calc(100% - " + (y + vh) + "px)");
-    }
+    else { de.classList.remove("pm-ovl"); lockHome(tgtEl); }                        /* home-screen: screen-size fixed scroller (v412) */
     de.classList.add("pm-open");
+    applyHomeScroll();
+    if (staleH) { void de.offsetHeight; try { window.scrollTo(0, staleS + staleH.top); } catch (e) {} }
     arcMeasure();
   }
   /* In jagah menu NAHI khulna chahiye (apna swipe/menu hai ya kaam beech me hai) */
@@ -446,7 +474,17 @@
     open: openMenu, close: closeMenu
   });
   /* Safety: koi popup/exam khul jaye aur menu open reh jaye to turant band (nav wapas aa jaye) */
-  try { new MutationObserver(function () { if (de.classList.contains("pm-open") && (busy() || !role())) { de.classList.remove("pm-open", "pm-closing", "pm-ovl"); } }).observe(de, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+  try { new MutationObserver(function () { if (de.classList.contains("pm-open") && (busy() || !role())) finishClose(true); }).observe(de, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+  /* v412 WATCHDOG: kisi bhi wajah se menu band hai lekin page par purani transform/clip/fixed halat reh gayi ho to turant saaf (permanent safety net) */
+  function watchdog() {
+    if (de.classList.contains("pm-open") || de.classList.contains("pm-closing") || de.classList.contains("pm-drag")) return;
+    if (homeLock || de.classList.contains("pm-ovl") || de.style.getPropertyValue("--pm-l")) { finishClose(true); return; }
+    var l = document.querySelectorAll(".pm-tgt, #home-screen");
+    for (var i = 0; i < l.length; i++) { var st = l[i].style; if (st.transform || st.clipPath || st.willChange) { st.transform = ""; st.clipPath = ""; st.willChange = ""; st.transition = ""; } }
+  }
+  setInterval(function () { if (!document.hidden) { try { watchdog(); } catch (e) {} } }, 1200);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { try { watchdog(); } catch (e) {} } });
+  window.addEventListener("pageshow", function () { try { watchdog(); } catch (e) {} });
   /* Menu pehle se bana lo (idle me) taaki pehli swipe par DOM banane ka jhatka na lage */
   (window.requestIdleCallback || function (f) { setTimeout(f, 1800); })(function () { try { var r = role(); if (r) fillMenu(r); } catch (e) {} });
 
