@@ -71,3 +71,12 @@ html.lg-lite .bm-live,html.lg-lite .timer-box.low-time,html.lg-lite .cd-podium-c
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
 }
+
+/* 11) NAV DOCK (v2): floating bottom nav ke peeche koi bhi content/button dikhna nahi chahiye.
+   Nav ke neeche poori chaudai ki solid patti (theme ke rang me) + upar 22px ka soft fade -> content nav ke upar ruk jaata hai,
+   kata hua nahi lagta. Patti sirf tab jab nav sach me dikh raha ho (JS `has-dock` lagata hai). Popup/Batch Admin/menu open par apne aap hat jaati hai. */
+html.has-dock::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--dock-h,96px);z-index:899;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(227,232,241,0),var(--nm-bg,#e3e8f1) 22px)}
+html.pm-open.has-dock::after,html.pm-closing.has-dock::after,html.pm-drag.has-dock::after{display:none}
+/* Settings pages (#ssp/#asp) ke neeche bhi nav ke barabar jagah — last card nav ke peeche na ruke */
+#ssp-page,#asp-page{padding-bottom:calc(var(--snh,84px) + 28px + env(safe-area-inset-bottom,0px))!important}

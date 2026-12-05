@@ -65,3 +65,44 @@
   ["scrollTo", "scrollBy", "scroll"].forEach(function (n) { wrap(window, n); wrap(Window.prototype, n); });
   document.addEventListener("touchstart", function () {}, { passive: true });
 })();
+
+/* ---- NAV DOCK (v2): nav dikhe tabhi neeche ki patti (smooth-ui.css #11). --dock-h = nav ke upar 14px se screen ke neeche tak. ---- */
+(function () {
+  "use strict";
+  var de = document.documentElement, raf = 0, last = "";
+  function pick() {
+    var ids = ["an-nav", "sn-nav"];
+    for (var i = 0; i < ids.length; i++) {
+      var n = document.getElementById(ids[i]);
+      if (n && n.getClientRects().length && getComputedStyle(n).visibility !== "hidden") return n;
+    }
+    var o = document.querySelector(".oa-tab");           /* doosra floating tab bar (Admin analysis) */
+    if (o && o.getClientRects().length && getComputedStyle(o).visibility !== "hidden") return o;
+    return null;
+  }
+  function update() {
+    raf = 0;
+    var n = pick(), on = false, h = 0;
+    if (n) {
+      var r = n.getBoundingClientRect();
+      if (r.height > 0) {
+        var t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        on = !!t && n.contains(t);                       /* koi upar ka overlay (Batch Admin, popup) nav ko dhak raha ho to patti nahi */
+        h = Math.max(0, Math.round(window.innerHeight - r.top + 14));
+      }
+    }
+    var key = on + ":" + h; if (key === last) return; last = key;
+    if (on) de.style.setProperty("--dock-h", h + "px");
+    de.classList.toggle("has-dock", on);
+  }
+  function sched() { if (!raf) raf = requestAnimationFrame(update); }
+  function boot() {
+    try { new MutationObserver(sched).observe(de, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+    try { new MutationObserver(sched).observe(document.body, { childList: true }); } catch (e) {}
+    window.addEventListener("resize", sched); window.addEventListener("orientationchange", sched);
+    document.addEventListener("click", function () { setTimeout(sched, 60); setTimeout(sched, 400); }, true);
+    setInterval(function () { if (!document.hidden) sched(); }, 1200);   /* sasta safety-net */
+    sched();
+  }
+  document.body ? boot() : document.addEventListener("DOMContentLoaded", boot);
+})();
