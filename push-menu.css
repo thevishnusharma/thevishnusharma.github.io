@@ -4,6 +4,8 @@
 :root{--pm-bg:linear-gradient(160deg,#2b3356 0%,#232b4a 55%,#1b2140 100%);--pm-txt:#e9ecf8;--pm-acc:linear-gradient(135deg,#e8631a,#c2410c);--pm-ease:cubic-bezier(.22,.8,.25,1);--pm-t:.3s;--pm-tilt:0deg;--pm-shift:68%}
 .pm-x{position:absolute;top:18px;right:20px;width:40px;height:40px;border:0;border-radius:50%;background:var(--pm-acc);color:#fff;font-size:18px;font-weight:700;cursor:pointer;z-index:3}
 
+/* v270: desktop par bhi menu chhupa rahe (pehle ye rule sirf mobile media-query ke andar tha -> laptop par menu list bina style ke upar dikhti thi) */
+#pm-menu{display:none}
 @media(max-width:820px){
 /* ===== 1) BATCH ADMIN ===== */
 body #bm-admin{background:var(--pm-bg)!important;overflow:hidden}

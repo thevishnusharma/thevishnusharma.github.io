@@ -817,12 +817,10 @@ function vTests(m) {
   /* =================== hooks into existing app =================== */
   function hook() {
     var nav = $("#sn-nav");
-    if (nav && !nav.querySelector('[data-k="batch"]')) {
-      var b = document.createElement("button"); b.type = "button"; b.dataset.k = "batch";
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Batch';
-      nav.insertBefore(b, nav.children[1] || null);
-      b.addEventListener("click", function (e) { e.stopPropagation(); openStudent(); });
-      nav.addEventListener("click", function (e) { var t = e.target.closest("button"); if (t && t.dataset.k !== "batch") closeStudent(); }, true);
+    /* v270: Batch ka nav-button ab app-ui.js ke customizable nav (+ se) se judta hai; yahan sirf "dusra tab dabane par Batch band" wala listener. */
+    if (nav && !nav.__bmClose) {
+      nav.__bmClose = 1;
+      nav.addEventListener("click", function (e) { var t = e.target.closest("button"); if (t && t.dataset.k && t.dataset.k !== "batch") closeStudent(); }, true);
     }
     var sg = $("#student-dashboard-home .cd-grid");
     if (sg && !sg.querySelector("[data-bm]")) { var c = document.createElement("button"); c.type = "button"; c.className = "cd-card cd-purple"; c.dataset.bm = "1"; c.innerHTML = '<div class="cd-card-top"><div class="cd-icon-circle">🎓</div><span class="cd-badge">New</span></div><div class="cd-card-title">My Batches</div><div class="cd-card-sub">Live, recordings, notes</div><div class="cd-card-bottom"><span class="cd-arrow-btn">→</span></div>'; c.onclick = function (e) { e.preventDefault(); openStudent(); }; sg.appendChild(c); }

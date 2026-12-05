@@ -5,6 +5,7 @@
   function ready(f) { document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", f) : f(); }
   function $(i) { return document.getElementById(i); }
   var IC = {"home": "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", "doc": "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M9 13h6 M9 17h6", "chart": "M5 21V11 M12 21V4 M19 21v-7", "grid": "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z", "menu": "M4 6h16 M4 12h16 M4 18h16", "bell": "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9 M13.7 21a2 2 0 0 1-3.4 0", "user": "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8", "trophy": "M8 21h8 M12 17v4 M7 4h10v5a5 5 0 0 1-10 0z M7 6H4v2a3 3 0 0 0 3 3 M17 6h3v2a3 3 0 0 1-3 3", "cube": "M12 2l9 5v10l-9 5-9-5V7z M12 12l9-5 M12 12v10 M12 12L3 7", "gear": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z", "headset": "M3 18v-6a9 9 0 0 1 18 0v6 M21 19a2 2 0 0 1-2 2h-1v-6h3z M3 19a2 2 0 0 0 2 2h1v-6H3z", "info": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 16v-4 M12 8h.01", "receipt": "M6 2h12v20l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6", "trend": "M3 17l6-6 4 4 8-8 M15 7h6v6", "x": "M18 6L6 18 M6 6l12 12", "pie": "M21 12A9 9 0 1 1 12 3v9z M15 3.5A9 9 0 0 1 20.5 9H15z", "target": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "cap": "M22 10L12 5 2 10l10 5z M6 12v5c3 2 9 2 12 0v-5", "back": "M15 18l-6-6 6-6", "phone": "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z", "mail": "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M22 6l-10 7L2 6", "chat": "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", "trash": "M3 6h18 M8 6V4h8v2 M6 6l1 14h10l1-14", "bulb": "M9 18h6 M10 22h4 M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"};
+  IC.plus = "M12 5v14 M5 12h14"; IC.batch = "M5 3h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M14 3h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M5 12h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z M14 12h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z";
   var EM = { "🏆": ["trophy", "#f59e0b"], "🧊": ["cube", "#3b82f6"], "⚙️": ["gear", "#64748b"], "🎧": ["headset", "#3b82f6"], "ℹ️": ["info", "#3b82f6"], "🧾": ["receipt", "#6d5dfc"], "📈": ["trend", "#0ea5a4"], "❌": ["x", "#ef4444"], "🥧": ["pie", "#3b82f6"], "📊": ["chart", "#7c5cfc"], "📄": ["doc", "#2f6bf2"], "🎯": ["target", "#a855f7"], "💡": ["bulb", "#f59e0b"], "📞": ["phone", "#16a34a"], "✉️": ["mail", "#2563eb"], "💬": ["chat", "#22c55e"] };
   function svg(n, z, c) { return '<span class="sn-i" style="' + (z ? "width:" + z + "px;height:" + z + "px;" : "") + (c ? "color:" + c : "") + '"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + IC[n] + '"/></svg></span>'; }
   function E(e, z) { var m = EM[e]; return m ? svg(m[0], z, m[1]) : e; }
@@ -22,10 +23,14 @@
     for (var id in SEC_TAB) if (shown($(id))) return SEC_TAB[id];
     return "home";
   }
+  /* v270: nav ab customizable hai — agar user ne specific feature (My Progress, Mistakes...) nav me jodi hai to wahi highlight ho */
+  var SEC_FINE = { "my-result-detail-card": "result", "my-progress-card": "progress", "my-mistakes-card": "mistakes", "practice-mode-card": "practice", "student-solids-lab-card": "solids", "student-settings-card": "settings" };
+  function fineKey() { if (pageOpen() && curPage === "help") return "help"; for (var id in SEC_FINE) if (shown($(id))) return SEC_FINE[id]; return ""; }
   function syncNav() {
     var n = $("sn-nav"); if (!n) return;
-    var k = activeKey();
-    n.querySelectorAll("button").forEach(function (b) { var on = b.dataset.k === k; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
+    var k = activeKey(), f = fineKey();
+    if (f && n.querySelector('[data-k="' + f + '"]')) k = f;
+    n.querySelectorAll("button[data-k]").forEach(function (b) { var on = b.dataset.k === k; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
   }
   window.snSyncNav = syncNav;
   function mark() { syncNav(); setTimeout(syncNav, 0); setTimeout(syncNav, 120); }
@@ -218,6 +223,90 @@
     r.dataset.sn = String(r.textContent.length);
   }
 
+  /* =====================================================================================
+     v270 CUSTOMIZABLE BOTTOM NAV — Home + Tests hamesha fixed. Baaki max 3 jagah student khud chune:
+     "+" se feature jode, jode hue feature ko dabake rakho (long-press) to "Remove" aata hai.
+     5 ho jaye to "+" gayab; koi hataye to "+" wapas. Choice is device me yaad rehti hai (localStorage).
+     ===================================================================================== */
+  var NAVK = "sn_nav_custom", NAV_MAX = 3;
+  var NAV_FIXED = [["home", "home", "Home"], ["tests", "doc", "Tests"]];
+  var NAV_POOL = [
+    ["batch", "batch", "Batch", "Live, recordings, notes"],
+    ["analysis", "chart", "Analysis", "Result aur performance"],
+    ["result", "receipt", "My Result", "Correct / Wrong detail"],
+    ["progress", "trend", "Progress", "Apni growth track karo"],
+    ["mistakes", "x", "Mistakes", "Galtiyon se seekho"],
+    ["practice", "target", "Practice", "Skills improve karo"],
+    ["solids", "cube", "Solids Lab", "3D learning zone"],
+    ["settings", "gear", "Settings", "App preferences"],
+    ["help", "headset", "Help", "Support se baat karo"],
+    ["more", "grid", "More", "Baaki sab options"]
+  ];
+  var NAV_SEC = { result: "my-result-detail-card", progress: "my-progress-card", mistakes: "my-mistakes-card", practice: "practice-mode-card", solids: "student-solids-lab-card", settings: "student-settings-card" };
+  function navItem(k) { for (var i = 0; i < NAV_POOL.length; i++) if (NAV_POOL[i][0] === k) return NAV_POOL[i]; return null; }
+  function navLoad() { var a = lsj(NAVK, []), out = []; if (!Array.isArray(a)) a = []; a.forEach(function (k) { if (navItem(k) && out.indexOf(k) < 0 && out.length < NAV_MAX) out.push(k); }); return out; }
+  function navSave(a) { try { localStorage.setItem(NAVK, JSON.stringify(a)); } catch (e) {} }
+  function navGo(k) {
+    if (k === "batch") { var c = document.querySelector("#student-dashboard-home [data-bm]"); if (c) c.click(); else toast("Batch load ho raha hai, thodi der baad try karein"); return; }
+    hidePage();
+    if (k === "home") { mark(k); try { backToStudentDashboard(); } catch (e) {} window.scrollTo(0, 0); }
+    else if (k === "tests") { mark(k); go("student-form-fields-anchor"); }
+    else if (k === "analysis" || k === "more" || k === "help") showPage(k);
+    else if (NAV_SEC[k]) go(NAV_SEC[k]);
+  }
+  function navSetup(nav) {
+    var custom = navLoad(), timer = null, fired = false, sx = 0, sy = 0;
+    function btn(i, c, isNew) {
+      return '<button type="button" data-k="' + i[0] + '"' + (c ? ' class="cu' + (isNew ? " sn-pop" : "") + '"' : "") + ">" + svg(i[1]) + i[2] +
+        (c ? '<span class="sn-rm" data-rm="' + i[0] + '">' + svg("trash", 14) + 'Remove</span><span class="sn-x" data-rm="' + i[0] + '">' + svg("x", 11) + "</span>" : "") + "</button>";
+    }
+    function render(newKey) {
+      var h = NAV_FIXED.map(function (i) { return btn(i, false); }).join("");
+      custom.forEach(function (k) { h += btn(navItem(k), true, k === newKey); });
+      if (custom.length < NAV_MAX) h += '<button type="button" class="sn-add" aria-label="Feature jodo"><span class="sn-plus">' + svg("plus", 16) + "</span>Add</button>";
+      nav.innerHTML = h;
+      if (!custom.length) nav.classList.remove("sn-edit");
+      syncNav(); fixNav();
+    }
+    function edit(on) { nav.classList.toggle("sn-edit", !!on); }
+    function closeSheet() { var bg = $("sn-sheet-bg"), sh = $("sn-sheet"); bg && (bg.style.display = "none"); sh && (sh.style.display = "none"); }
+    function openSheet() {
+      var bg = $("sn-sheet-bg"), sh = $("sn-sheet");
+      if (!bg) { bg = document.createElement("div"); bg.id = "sn-sheet-bg"; document.body.appendChild(bg); bg.onclick = closeSheet; }
+      if (!sh) {
+        sh = document.createElement("div"); sh.id = "sn-sheet"; document.body.appendChild(sh);
+        sh.addEventListener("click", function (e) {
+          var o = e.target.closest("[data-pick]"); if (!o || custom.length >= NAV_MAX) return;
+          var k = o.dataset.pick; if (custom.indexOf(k) < 0) custom.push(k);
+          navSave(custom); closeSheet(); render(k); navGo(k);
+        });
+      }
+      var left = NAV_POOL.filter(function (i) { return custom.indexOf(i[0]) < 0; });
+      sh.innerHTML = "<h4>Feature jodo</h4><p style=\"margin:0 4px 10px;font-size:.74rem;color:#64748b\">Abhi " + (NAV_MAX - custom.length) + " jagah khali hai</p>" +
+        (left.length ? left.map(function (i) { return '<button type="button" data-pick="' + i[0] + '">' + svg(i[1], 26, "#2563eb") + "<div>" + i[2] + "<small>" + i[3] + "</small></div></button>"; }).join("") : '<p style="text-align:center;color:#64748b">Koi feature baaki nahi</p>');
+      bg.style.display = "block"; sh.style.display = "block";
+    }
+    nav.addEventListener("pointerdown", function (e) {
+      fired = false; var b = e.target.closest && e.target.closest("button.cu");
+      if (!b || nav.classList.contains("sn-edit")) return;
+      sx = e.clientX; sy = e.clientY; clearTimeout(timer);
+      timer = setTimeout(function () { fired = true; edit(true); try { navigator.vibrate && navigator.vibrate(20); } catch (_) {} }, 500);
+    });
+    nav.addEventListener("pointermove", function (e) { if (timer && (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12)) { clearTimeout(timer); timer = null; } });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { nav.addEventListener(ev, function () { clearTimeout(timer); timer = null; }); });
+    nav.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    nav.addEventListener("click", function (e) {
+      if (fired) { fired = false; e.preventDefault(); return; }
+      var rm = e.target.closest("[data-rm]");
+      if (rm) { e.preventDefault(); var k = rm.dataset.rm; custom = custom.filter(function (c) { return c !== k; }); navSave(custom); render(); return; }
+      if (nav.classList.contains("sn-edit")) { edit(false); return; }
+      if (e.target.closest(".sn-add")) { e.preventDefault(); openSheet(); return; }
+      var b = e.target.closest("button[data-k]"); if (b) navGo(b.dataset.k);
+    });
+    document.addEventListener("pointerdown", function (e) { if (nav.classList.contains("sn-edit") && !(e.target.closest && e.target.closest("#sn-nav"))) edit(false); }, true);
+    render();
+  }
+
   ready(function () {
     var form = $("student-form"), home = $("student-dashboard-home"); if (!form || !home || $("sn-nav")) return;
     // Bug fix: <form> ke andar bina type wala button submit ban jata hai -> "Pehle upar se test select karein" alert.
@@ -225,7 +314,7 @@
     form.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("button"); b && !b.hasAttribute("type") && (b.type = "button"); }, true);
     // bottom nav + page container
     var nav = document.createElement("div"); nav.id = "sn-nav";
-    nav.innerHTML = [["home", "home", "Home"], ["tests", "doc", "Tests"], ["analysis", "chart", "Analysis"], ["more", "grid", "More"]].map(function (i) { return '<button type="button" data-k="' + i[0] + '">' + svg(i[1]) + i[2] + "</button>"; }).join("");
+    navSetup(nav);
     form.appendChild(nav);
     var pg = document.createElement("div"); pg.id = "sn-page"; document.body.appendChild(pg);
     mark("home"); fixNav(); setTimeout(fixNav, 600); window.addEventListener("resize", fixNav);
@@ -237,14 +326,6 @@
       document.addEventListener("visibilitychange", function () { !document.hidden && syncNav(); });
       window.addEventListener("pageshow", syncNav);
     })();
-    nav.querySelectorAll("button").forEach(function (b) {
-      b.onclick = function () {
-        var k = b.dataset.k; hidePage();
-        if (k === "home") { mark(k); try { backToStudentDashboard(); } catch (e) {} window.scrollTo(0, 0); }
-        else if (k === "tests") { mark(k); go("student-form-fields-anchor"); }
-        else showPage(k);
-      };
-    });
     var back = $("student-back-btn"); back && back.addEventListener("click", function () { mark("home"); hidePage(); });
 
     // header

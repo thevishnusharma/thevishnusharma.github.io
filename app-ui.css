@@ -190,3 +190,21 @@ html .test-analysis-overlay:not(.hidden){z-index:1000}
 /* (2) smooth: hamesha screen par rehne wale nav bar par live blur band (har scroll frame par GPU kaam karta tha) —
    uski jagah thoda zyada safed glass fill; look lagbhag same, scroll/tap zyada smooth. Blur sirf popup/sheet par rehta hai. */
 html :is(#sn-nav,#an-nav,.oa-tab){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(255,255,255,.95)!important;transform:translateZ(0)}
+
+/* ===== v270: customizable bottom nav (+ add, long-press remove) ===== */
+#sn-nav{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#sn-nav button{position:relative;min-width:0}
+#sn-nav .sn-add{color:var(--sn-blue)}
+#sn-nav .sn-add .sn-plus{width:25px;height:25px;border:2px dashed #9db4ee;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--sn-blue);font-size:0}
+#sn-nav .sn-add .sn-plus .sn-i{width:16px;height:16px}
+#sn-nav .sn-pop{animation:snpop .25s ease}
+@keyframes snpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+#sn-nav.sn-edit button.cu{animation:snwig .35s ease-in-out infinite alternate}
+@keyframes snwig{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+#sn-nav .sn-rm,#sn-nav .sn-x{display:none}
+#sn-nav.sn-edit .cu .sn-rm{display:flex;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#ef4444;color:#fff;border-radius:12px;padding:7px 12px;font-size:.72rem!important;font-weight:800;line-height:1!important;white-space:nowrap;align-items:center;gap:5px;box-shadow:0 6px 16px rgba(239,68,68,.45);z-index:5}
+#sn-nav.sn-edit .cu .sn-rm:after{content:"";position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#ef4444}
+#sn-nav .sn-rm .sn-i{width:14px;height:14px}
+#sn-nav.sn-edit .cu .sn-x{display:flex;position:absolute;top:-5px;right:4px;width:20px;height:20px;border-radius:50%;background:#ef4444;color:#fff;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(239,68,68,.5);z-index:5}
+#sn-nav .sn-x .sn-i{width:11px;height:11px}
+#sn-sheet{max-height:72vh;overflow:auto}
