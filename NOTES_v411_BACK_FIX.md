@@ -33,3 +33,27 @@ Fix:
  - Phone par stage screen me fit; lamba description chhupa.
  - Console me "[SCAN-TIMING ms]" breakdown (lock→photo, warp, grade, draw) — agar phir bhi dheema ho to ye numbers bhejna.
  Existing unit tests (scan/omr/warp) sab PASS.
+
+# v414 — Save instant + "upload ho rahe hain" / "Internet slow" ROOT FIX (exam-manager.js, offline-sync.js)
+Kaaran (code se pakda):
+ 1) Har Save par result ke saath ek BADI photo (~380KB base64) usi Firestore write-stream par jaati thi. Stream me writes line se jaate hain, isliye agla scan ka result
+    pichhli photo ke peeche atak jaata tha -> "1 result upload ho rahe hain..." der tak, aur 10s me ack na aaye to "Internet slow" (jabki net theek tha, queue bhari thi).
+ 2) Photo ka JPEG encode (un(): kai baar toDataURL, synchronous) Save par main thread rok deta tha -> agla scan lag ke saath.
+ 3) Photo ki write bhi "result upload" counter me ginti thi, isliye chip tab tak dikhta tha jab tak photo poori na chali jaaye.
+Fix:
+ - Result (chhota doc) turant commit; photo ALAG background queue me: pehle result ack, phir ek-ek photo (online hone par). Offline me queue ruk jaati hai aur online aate hi chalti hai.
+ - Photo encode async (toBlob + FileReader), size cap 380KB -> 260KB (sirf review photo; grading/accuracy par koi asar nahi — result doc me answers/marks pehle jaise hi).
+ - Photo write "pending result" count me nahi ginti (window.__vsBg flag, offline-sync.js).
+ - "Internet slow" ki jagah sahi shart: 25s tak ack na aaye AUR phone online ho tabhi halka note "Result phone mein save hai — upload ho raha hai".
+Scan accuracy / grading code is version me bilkul nahi chhua gaya.
+
+# v415 — Scan UI smooth + live loop halka (exam-manager.js / .css)
+Kaaran (code se pakda):
+ 1) Live scan loop har frame par 9 baar getBoundingClientRect (stage 1 + har corner 2 baar) padhta tha, aur har frame class/style likhta tha ->
+    har frame forced layout. App ka DOM bada hai, isliye kam-power phone par ye jhatka/lag deta tha.
+ 2) Loop ka throttle fixed 45ms tha; dheemi phone par ek iteration 45ms se bhaari ho to UI ko saans hi nahi milti thi.
+Fix (grading / detection ka logic NAHI badla):
+ - Corner/stage ka naap 400ms ke liye cache (size badalte hi ResizeObserver/resize/orientation se turant naya). Nateeja wahi, forced layout ~0.
+ - Adaptive pacing: iteration ka kharcha (moving average) 20ms se zyada ho to agla frame uska 1.6x baad; tez phone par pehle jaisa 45ms hi.
+ - CSS containment: scan overlay + stage ka layout/paint baaki app se alag (stage GPU layer par).
+Tests: puri tests/unit suite chalayi — 69/70 pass; 1 fail (test_att_gate_student_v401.js) aapki ORIGINAL zip me bhi pehle se fail hai (is badlaav se nahi).

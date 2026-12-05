@@ -103,3 +103,9 @@
   .examgr-scan-toolbar button{padding:5px 10px!important;font-size:.72rem!important}
   .examgr-scan-stage{max-height:calc(100vh - 235px);max-height:calc(100dvh - 235px)}
 }
+
+/* v415: scan UI smooth — overlay/stage ka layout-paint baaki bade app DOM se alag (har frame ke class/style badlav poore page ko relayout nahi karte) */
+#examgr-scan-overlay{contain:layout style}
+.examgr-scan-stage{contain:layout paint style;transform:translateZ(0)}
+.examgr-scan-corner,.examgr-scan-dot{will-change:auto}
+@media (prefers-reduced-motion:no-preference){.examgr-scan-corner{transition:border-color .1s linear,box-shadow .1s linear}}

@@ -74,7 +74,7 @@
       if (wasOff) toast("<b>The server did not accept one offline change</b><br>" + String((e && (e.code || e.message)) || "error").slice(0, 80));
     });
   }
-  function guard(p) { track(p); return offline() ? Promise.resolve() : p; }
+  function guard(p) { if (!window.__vsBg) track(p); return offline() ? Promise.resolve() : p; }
 
   function wrapWrites(P, names) {
     if (!P) return;
