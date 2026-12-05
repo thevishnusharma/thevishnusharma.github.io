@@ -137,6 +137,7 @@
         ev.preventDefault();
         var id = b.dataset.id;
         if (id === "help" || id === "about") return showPage(id, "more");
+        sOrigin = (curPage === "analysis" || curPage === "more") ? curPage : "";
         hidePage(); go(id);
       };
     });
@@ -147,6 +148,19 @@
     cl && (cl.type = "button", cl.onclick = function (ev) { ev.preventDefault(); var mx = nAll().reduce(function (m, n) { return Math.max(m, n.ts); }, 0); try { localStorage.setItem(CLR, String(mx)); } catch (e) {} nDot(); showPage("notifs", "home"); });
   }
   window.snShowPage = showPage;
+  /* v411: Back ka sahi matlab — jis page (Analysis / More / Students ...) se section khola tha, Back wahin wapas laata hai,
+     seedha Home par nahi. "Back to Dashboard" button bhi ab phone ke Back jaisa hi chalta hai (history ek step peeche). */
+  var sOrigin = "", aOrigin = "", sKeep = false;
+  window.vsStudentHome = function () {
+    var o = sOrigin; sOrigin = "";
+    try { backToStudentDashboard(); } catch (e) {}
+    if (o && $("sn-page")) { try { showPage(o); sKeep = true; setTimeout(function () { sKeep = false; }, 80); } catch (e) {} }
+    else { try { mark("home"); } catch (e) {} }
+  };
+  window.vsStudentBack = function () {
+    if (history.state && history.state.g && history.state.studentTab) { history.back(); return; }
+    window.vsStudentHome();
+  };
 
 
   /* ---------- Settings: app ke liye zaroori sab options ---------- */
@@ -248,7 +262,7 @@
   function navSave(a) { try { localStorage.setItem(NAVK, JSON.stringify(a)); } catch (e) {} }
   function navGo(k) {
     if (k === "batch") { var c = document.querySelector("#student-dashboard-home [data-bm]"); if (c) c.click(); else toast("Batch load ho raha hai, thodi der baad try karein"); return; }
-    hidePage();
+    sOrigin = ""; hidePage();
     if (k === "home") { mark(k); try { backToStudentDashboard(); } catch (e) {} window.scrollTo(0, 0); }
     else if (k === "tests") { mark(k); go("student-form-fields-anchor"); }
     else if (k === "analysis" || k === "more" || k === "help") showPage(k);
@@ -327,7 +341,7 @@
       document.addEventListener("visibilitychange", function () { !document.hidden && syncNav(); });
       window.addEventListener("pageshow", syncNav);
     })();
-    var back = $("student-back-btn"); back && back.addEventListener("click", function () { mark("home"); hidePage(); });
+    var back = $("student-back-btn"); back && back.addEventListener("click", function () { if (sKeep) { sKeep = false; return; } mark("home"); hidePage(); });
 
     // header
     var top = document.createElement("div"); top.id = "sn-top";
@@ -454,7 +468,7 @@
     curPage = "a-" + k; p.innerHTML = aPage(k); p.style.display = "block"; p.scrollTop = 0;
     p.querySelectorAll("button[data-ai]").forEach(function (b) {
       b.onclick = function (ev) {
-        ev.preventDefault(); var c = (window.__aCards || [])[+b.dataset.ai]; hidePage();
+        ev.preventDefault(); var c = (window.__aCards || [])[+b.dataset.ai]; aOrigin = k; hidePage();
         try { c && c.el.click(); } catch (e) { console.warn(e); }
         window.scrollTo(0, 0); aSync(); setTimeout(aSync, 150);
       };
@@ -462,8 +476,17 @@
     var m = p.querySelector('[data-a="menu"]'); m && (m.onclick = function (ev) { ev.preventDefault(); aShow("more"); });
     aSync();
   }
+  window.vsAdminHome = function () {
+    var o = aOrigin; aOrigin = "";
+    try { backToAdminDashboard(); } catch (e) {}
+    if (o && $("sn-page")) { try { aShow(o); } catch (e) {} }
+  };
+  window.vsAdminBack = function () {
+    if (history.state && history.state.g && history.state.adminTab) { history.back(); return; }
+    window.vsAdminHome();
+  };
   function aGo(k) {
-    hidePage();
+    aOrigin = ""; hidePage();
     if (k === "home") { try { backToAdminDashboard(); } catch (e) {} window.scrollTo(0, 0); }
         else if (k === "batch") { if (window.VSBatch && VSBatch.openAdmin) VSBatch.openAdmin(); else toast("Batch is still loading — please try again shortly"); }
     else aShow(k);

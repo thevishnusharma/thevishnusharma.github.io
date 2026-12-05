@@ -5,8 +5,11 @@
   "use strict";
   var pushed = false, ignore = 0, raf = 0, watched = {};
   function $(i) { return document.getElementById(i); }
-  function vis(el) { return !!el && el.isConnected && !el.classList.contains("bm-hidden") && !el.classList.contains("hidden") && el.style.display !== "none"; }
+  function vis(el) { return !!el && el.isConnected && !el.classList.contains("bm-hidden") && !el.classList.contains("hidden") && !el.classList.contains("sac-hide") && el.style.display !== "none"; }
   function top() {
+    /* v411: Attendance/Classes (sac-ov) aur Question Reports (qra-ov) ab Back se band hote hain */
+    if (vis($("qra-ov"))) return "qra-ov";
+    if (vis($("sac-ov"))) return "sac-ov";
     if (vis($("bm-admin"))) return "bm-admin";
     if (vis($("bm-student"))) return "bm-student";
     var p = $("sn-page"); if (p && p.style.display === "block") return "sn-page";
@@ -21,7 +24,7 @@
   }
   function sched() { if (!raf) raf = requestAnimationFrame(check); }
   function attach() {
-    ["bm-admin", "bm-student", "sn-page"].forEach(function (id) {
+    ["bm-admin", "bm-student", "sn-page", "sac-ov", "qra-ov"].forEach(function (id) {
       var el = $(id); if (el && watched[id] !== el) { watched[id] = el; new MutationObserver(sched).observe(el, { attributes: true, attributeFilter: ["class", "style"] }); }
     });
     sched();
@@ -35,6 +38,8 @@
 
   /* Back dabane par: true = overlay abhi bhi khula (ek level peeche gaye), false = band ho gaya */
   function back(t) {
+    if (t === "qra-ov") { var q = $("qra-ov"); q && (q.style.display = "none"); return false; }
+    if (t === "sac-ov") { var a0 = $("sac-ov"); a0 && a0.classList.add("sac-hide"); return false; }
     var c = ctx();
     var modal = document.querySelector(".bm-viewer, .bm-modal");
     if (modal && (t === "bm-admin" || t === "bm-student")) {
@@ -58,6 +63,13 @@
     }
     return false;
   }
+
+  /* v411: overlay band hote hi koi section (leaderboard, practice...) khule to us section ki history entry
+     overlay wali entry ki jagah le leti hai (replace) — warna ek bachi hui purani entry Back ko "atka" deti thi. */
+  window.__ovAdopt = function () {
+    if (pushed && !top() && history.state && history.state.ov) { pushed = false; return true; }
+    return false;
+  };
 
   window.addEventListener("popstate", function (e) {
     if (ignore > 0) { ignore--; e.stopImmediatePropagation(); return; }
