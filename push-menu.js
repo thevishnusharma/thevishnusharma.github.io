@@ -1,22 +1,54 @@
-/* push-menu.js — slide menu helper (push-menu.css ke saath). Batch Admin, Paper Generator aur Admin Panel me kaam karta hai. */
+/* push-menu.js — slide menu (push-menu.css ke saath). Koi 3-line button nahi:
+   left se right swipe = menu khulta hai, right se left swipe = band hota hai.
+   Batch Admin, Paper Generator aur Admin Panel me kaam karta hai. Sirf mobile (<=820px). */
 (function () {
   "use strict";
   var de = document.documentElement;
   function mobile() { return window.matchMedia ? window.matchMedia("(max-width: 820px)").matches : window.innerWidth <= 820; }
+  function vis(el) { return !!el && !el.classList.contains("hidden") && el.style.display !== "none" && el.offsetParent !== null; }
 
-  /* ---- 1) Batch Admin (#bm-admin) : X button, tap-to-close, swipe-left-to-close ---- */
+  /* ---- swipe helper: form fields aur horizontally-scroll hone wali jagah par swipe ignore ---- */
+  function blocked(t) {
+    for (var el = t; el && el !== document.documentElement; el = el.parentElement) {
+      var tg = el.tagName;
+      if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT" || tg === "CANVAS" || el.isContentEditable) return true;
+      if (el.scrollWidth > el.clientWidth + 4) { var ox = getComputedStyle(el).overflowX; if (ox === "auto" || ox === "scroll") return true; }
+    }
+    return false;
+  }
+  function swipe(o) {
+    var sx = 0, sy = 0, ok = false;
+    document.addEventListener("touchstart", function (e) {
+      ok = false; if (e.touches.length !== 1 || !mobile() || !o.enabled()) return;
+      var t = e.touches[0]; sx = t.clientX; sy = t.clientY;
+      ok = o.isOpen() ? true : !blocked(e.target);
+    }, { passive: true });
+    document.addEventListener("touchend", function (e) {
+      if (!ok) return; ok = false;
+      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;
+      if (dx > 0 && !o.isOpen()) o.open(); else if (dx < 0 && o.isOpen()) o.close();
+    }, { passive: true });
+  }
+
+  /* ---- 1) Batch Admin (#bm-admin) ---- */
+  function bm() { return document.getElementById("bm-admin"); }
   function enhanceBm(root) {
     if (root.__pm) return; root.__pm = 1;
     var side = root.querySelector(".bm-side"), main = root.querySelector(".bm-main"); if (!side || !main) return;
     var x = document.createElement("button"); x.type = "button"; x.className = "pm-x"; x.textContent = "\u2715"; x.setAttribute("aria-label", "Menu band karein");
     x.onclick = function () { root.classList.remove("open"); }; side.insertBefore(x, side.firstChild);
     main.addEventListener("click", function (e) { if (mobile() && root.classList.contains("open")) { e.preventDefault(); e.stopPropagation(); root.classList.remove("open"); } }, true);
-    var sx = null;
-    root.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; }, { passive: true });
-    root.addEventListener("touchend", function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (mobile() && root.classList.contains("open") && dx < -60) root.classList.remove("open"); }, { passive: true });
   }
+  swipe({
+    enabled: function () { return !!bm(); },
+    isOpen: function () { var r = bm(); return !!r && r.classList.contains("open"); },
+    open: function () { bm().classList.add("open"); },
+    close: function () { bm().classList.remove("open"); }
+  });
 
-  /* ---- 2) Paper Generator (#sidebar) : body class + tap-to-close ---- */
+  /* ---- 2) Paper Generator (#sidebar) ---- */
+  function qs() { var s = document.getElementById("sidebar"); return s && s.classList.contains("sidebar") ? s : null; }
   function enhanceQg(side) {
     if (side.__pm) return; side.__pm = 1;
     function sync() { document.body.classList.toggle("pm-qg-open", side.classList.contains("mobile-open")); }
@@ -27,8 +59,14 @@
     }, true);
     sync();
   }
+  swipe({
+    enabled: function () { return !!qs(); },
+    isOpen: function () { var s = qs(); return !!s && s.classList.contains("mobile-open"); },
+    open: function () { var s = qs(); s.classList.remove("collapsed"); s.classList.add("mobile-open"); },
+    close: function () { qs().classList.remove("mobile-open"); }
+  });
 
-  /* ---- 3) Admin Panel (#admin-panel) : "Admin Menu" bar + push menu (items dashboard cards se bante hain) ---- */
+  /* ---- 3) Admin Panel (#admin-panel): menu dashboard cards se banta hai ---- */
   var menu = null, savedY = 0;
   function cards() {
     return Array.prototype.slice.call(document.querySelectorAll("#admin-dashboard-home .cd-card")).map(function (c) {
@@ -38,6 +76,7 @@
   }
   function closeMenu() { if (!de.classList.contains("pm-open")) return; de.classList.remove("pm-open"); setTimeout(function () { window.scrollTo(0, savedY); }, 0); }
   function openMenu() {
+    if (de.classList.contains("pm-open")) return;
     if (!menu) {
       menu = document.createElement("div"); menu.id = "pm-menu";
       menu.innerHTML = '<div class="pm-who"><img src="vishnu-logo.png" alt="">THE VISHNU SHARMA</div><button type="button" class="pm-x">\u2715</button><div id="pm-items"></div>';
@@ -60,19 +99,14 @@
     savedY = window.pageYOffset || 0; window.scrollTo(0, 0);
     requestAnimationFrame(function () { de.classList.add("pm-open"); });
   }
-  function enhanceAdminPanel(p) {
-    if (p.__pm || !p.querySelector) return; p.__pm = 1;
-    var bar = document.createElement("div"); bar.id = "pm-admin-bar";
-    bar.innerHTML = '<button type="button" id="pm-admin-btn" aria-label="Menu kholein">\u2630</button><b>Admin Menu</b>';
-    p.insertBefore(bar, p.firstChild);
-    bar.querySelector("#pm-admin-btn").onclick = openMenu;
-  }
+  function adminOn() { return !bm() && !qs() && vis(document.getElementById("admin-panel")); }
+  swipe({
+    enabled: function () { return adminOn() || de.classList.contains("pm-open"); },
+    isOpen: function () { return de.classList.contains("pm-open"); },
+    open: openMenu, close: closeMenu
+  });
 
-  function scan() {
-    var a = document.getElementById("bm-admin"); a && enhanceBm(a);
-    var s = document.getElementById("sidebar"); s && document.querySelector(".app > .main, .main") && s.classList.contains("sidebar") && enhanceQg(s);
-    var p = document.getElementById("admin-panel"); p && enhanceAdminPanel(p);
-  }
+  function scan() { var a = bm(); a && enhanceBm(a); var s = qs(); s && enhanceQg(s); }
   function start() { scan(); try { new MutationObserver(scan).observe(document.body, { childList: true }); } catch (e) {} }
   document.body ? start() : document.addEventListener("DOMContentLoaded", start);
   window.PushMenu = { close: closeMenu, open: openMenu };
