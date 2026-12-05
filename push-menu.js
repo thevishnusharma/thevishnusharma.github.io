@@ -121,7 +121,7 @@
   }
   swipe({
     scale: 0.8, radius: 28,
-    enabled: function () { return !!bm(); },
+    enabled: function () { return false; },   /* v410: Batch ab arc menu se khulta hai (neeche, role "batch") */
     isOpen: function () { var r = bm(); return !!r && r.classList.contains("open"); },
     el: function () { var r = bm(); return r && r.querySelector(".bm-main"); },
     shift: function () { return window.innerWidth * 0.68; },
@@ -166,10 +166,13 @@
     var cs = getComputedStyle(e);
     return cs.display !== "none" && cs.visibility !== "hidden" && e.getClientRects().length > 0;
   }
-  function ovlEl() { for (var i = 0; i < OVL.length; i++) { var e = byId(OVL[i]); if (shownEl(e)) return e; } return null; }
+  function ovlEl() {
+    var b = bm(); if (b && shownEl(b)) { var bmn = b.querySelector(".bm-main"); if (bmn) return bmn; }   /* v410: Batch Admin */
+    for (var i = 0; i < OVL.length; i++) { var e = byId(OVL[i]); if (shownEl(e)) return e; } return null; }
   function role() {
     /* v10: login/signup page par slide menu kabhi nahi — menu sirf login ke BAAD ke screens me (student/admin dashboard + unke pages) */
     if (shownEl(byId("student-login-form")) || shownEl(byId("admin-login-form"))) return "";
+    if (shownEl(bm())) return "batch";                                    /* v410: Batch Admin me arc menu */
     if (vis(byId("admin-panel"))) return "admin";
     var sf = byId("student-form");
     if (sf && !sf.classList.contains("hidden") && sf.getClientRects().length) return "student";
@@ -267,9 +270,10 @@
     chart: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
     x: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
     check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+    user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'
   };
-  var AR = [[/home|dashboard/, "home"], [/question report|report/, "flag"], [/top perform|rank|topper/, "trophy"], [/record/, "folder"], [/student view/, "eye"],
+  var AR = [[/teacher/, "user"], [/^fees?$/, "card"], [/enquir/, "phone"], [/time ?table/, "cal"], [/summary/, "sheet"], [/document/, "folder"], [/home|dashboard/, "home"], [/question report|report/, "flag"], [/top perform|rank|topper/, "trophy"], [/record/, "folder"], [/student view/, "eye"],
     [/student/, "users"], [/grade|subjective/, "pen"], [/omr/, "scan"], [/notif/, "bell"], [/batch/, "cap"], [/ai call|\bcall\b/, "phone"], [/solids/, "ruler"],
     [/recycle|\bbin\b|trash/, "trash"], [/setting/, "gear"], [/attendance/, "pin"], [/class/, "cal"], [/admit/, "card"], [/practice/, "target"],
     [/result sheet/, "sheet"], [/result/, "check"], [/progress|analysis|analytic/, "chart"], [/mistake/, "x"], [/test|paper|exam|question/, "doc"]];
@@ -279,9 +283,16 @@
     return AP.grid;
   }
   var arc = { data: [], els: [], pos: 0, last: 0, R: 300, CX: -210, CY: 400, STEP: 0.18, PX: 54, X0: 90, drag: false, raf: 0, vel: 0, y0: 0, p0: 0, ly: 0, lt: 0, moved: 0, down: -1 };
+  /* v410: menu khulte waqt window.innerHeight kuch phones par asli screen se bada aata hai (hub neeche chala jata tha).
+     Isliye screen / visualViewport ke saath minimum lete hain. */
+  function viewH() {
+    var h = window.innerHeight || 700;
+    try { if (screen && screen.height) h = Math.min(h, screen.height); if (window.visualViewport && visualViewport.height) h = Math.min(h, visualViewport.height); } catch (e) {}
+    return Math.max(h, 420);
+  }
   function arcMeasure() {
-    var W = window.innerWidth, H = window.innerHeight, sh = W * 0.68;
-    arc.R = Math.min(H * 0.4, 320); arc.CX = -arc.R * 0.8; arc.X0 = arc.CX + arc.R; arc.CY = H / 2; arc.PX = arc.R * arc.STEP;
+    var W = window.innerWidth, H = viewH(), sh = W * 0.68;
+    arc.R = Math.min(H * 0.4, 320); arc.CX = -arc.R * 0.8; arc.X0 = arc.CX + arc.R; arc.CY = H * 0.46;   /* v410: asli dikhne wali height ka beech (thoda upar) */ arc.PX = arc.R * arc.STEP;
     var box = menu && menu.querySelector("#pm-items"); if (!box) return;
     box.style.setProperty("--pm-lab", Math.max(70, Math.floor((sh - arc.X0 - 23 - 12 - 12) / 1.08)) + "px");
     var tr = box.querySelector("svg.pm-track");
@@ -355,10 +366,25 @@
     m.addEventListener("pointerup", up); m.addEventListener("pointercancel", up);
     window.addEventListener("resize", function () { if (de.classList.contains("pm-open")) arcMeasure(); });
   }
+  function batchNav() {
+    var out = [];
+    document.querySelectorAll("#bm-admin .bm-nav").forEach(function (b) {
+      var c = b.cloneNode(true), n = c.querySelectorAll(".bm-badge"), i, sp;
+      for (i = 0; i < n.length; i++) n[i].remove();
+      sp = c.querySelector("span"); if (sp) sp.remove();
+      var t = c.textContent.replace(/\s+/g, " ").trim();
+      if (t) out.push({ t: t, v: b.getAttribute("data-v"), on: b.classList.contains("on") });
+    });
+    return out;
+  }
   function fillMenu(r) {
-    var box = ensureMenu().querySelector("#pm-items"), list = cards(r), sig = r + "|" + list.map(function (k) { return k.t; }).join("|");
+    var box = ensureMenu().querySelector("#pm-items"), list = r === "batch" ? batchNav() : cards(r), sig = r + "|" + list.map(function (k) { return k.t; }).join("|");
     if (box.__sig === sig) return; box.__sig = sig;                                /* cards nahi badle to DOM dobara nahi banta */
     arc.data = [];
+    if (r === "batch") {
+      /* v410: Batch Admin ke sidebar buttons hi arc ke items hain; click ke samay button dobara dhundhte hain (batch page dobara ban sakta hai) */
+      list.forEach(function (k) { arc.data.push({ t: k.t, fn: function () { var b = document.querySelector('#bm-admin .bm-nav[data-v="' + k.v + '"]'); b && b.click(); } }); });
+    } else {
     arc.data.push({ t: r === "student" ? "Home" : "Admin Home", fn: function () { goHome(r); } });
     list.forEach(function (k) {
       arc.data.push({ t: k.t, fn: function () {
@@ -366,6 +392,7 @@
         if (ovlEl()) { goHome(r); setTimeout(function () { k.c.click(); }, 90); } else k.c.click();
       } });
     });
+    }
     box.innerHTML = '<svg class="pm-track" aria-hidden="true"></svg><div class="pm-hub"></div>';
     arc.els = arc.data.map(function (d) {
       var e = document.createElement("div"); e.className = "pm-ai"; e.setAttribute("role", "button");
@@ -381,6 +408,7 @@
     clearTimeout(closeT); de.classList.remove("pm-closing");
     fillMenu(r); menuRole = r;
     cancelAnimationFrame(arc.raf); arc.vel = 0; arc.drag = false; arc.pos = 0; arc.last = 0;
+    if (r === "batch") { var bn = batchNav(), si = 0; bn.forEach(function (k, i) { if (k.on) si = i; }); arc.pos = arc.last = si; }   /* abhi khula section selected dikhe */
     var t = ovlEl(); tgtEl = t || byId("home-screen"); if (!tgtEl) return;
     clearTgt(tgtEl); tgtEl.classList.add("pm-tgt");
     if (t) de.classList.add("pm-ovl");                                              /* full-screen page: seedha usi par transform */
@@ -395,7 +423,7 @@
   /* In jagah menu NAHI khulna chahiye (apna swipe/menu hai ya kaam beech me hai) */
   var MODALS = '[id$="-modal"],#qslShow,#qslDlg,.test-analysis-overlay,.bm-modal,#sn-sheet-bg.on,#sn-sheet.on';
   function busy() {
-    if (shownEl(bm()) || qs()) return true;                                         /* Batch Admin / Paper Generator ka apna menu */
+    if (qs()) return true;                                                          /* Paper Generator ka apna menu */
     if (shownEl(byId("generator-box")) || de.classList.contains("gen-open")) return true;   /* admin ke andar Paper Generator (iframe) */
     if (shownEl(byId("exam-screen")) || shownEl(byId("solution-screen"))) return true;      /* test chal raha hai / solution */
     var m = document.querySelectorAll(MODALS);

@@ -8,7 +8,10 @@
 #pm-menu{display:none}
 @media(max-width:820px){
 /* ===== 1) BATCH ADMIN ===== */
-body #bm-admin{background:var(--pm-bg)!important;overflow:hidden}
+body #bm-admin{background:transparent!important;overflow:hidden}
+/* v410: Batch ab arc menu (#pm-menu) se khulta hai — container transparent + menu khula ho to touch neeche wale menu tak jaye */
+html.pm-open #bm-admin,html.pm-closing #bm-admin{pointer-events:none}
+html.pm-open #bm-admin .bm-main,html.pm-closing #bm-admin .bm-main{pointer-events:auto}
 body #bm-admin .bm-side{position:absolute!important;left:0;top:0;bottom:0;width:100%!important;transform:none!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:72px 30px 26px 30px!important;z-index:0;visibility:hidden}
 body #bm-admin.open .bm-side{visibility:visible}
 body #bm-admin .bm-logo{position:absolute;top:22px;left:30px;padding:0!important;font-size:.95rem}
