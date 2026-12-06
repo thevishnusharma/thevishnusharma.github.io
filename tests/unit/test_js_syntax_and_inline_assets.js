@@ -7,11 +7,14 @@ const root = path.join(__dirname, '..', '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const htmlWithoutComments = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script\s*>/gi, ''); // JSON-LD = inert data, not executable
 assert.strictEqual((htmlWithoutComments.match(/<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script\s*>/gi) || []).length, 0, 'index.html has no inline scripts');
-assert.strictEqual((htmlWithoutComments.match(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi) || []).length, 0, 'index.html has no inline style blocks');
+// v414: sirf EK intentional <style id="vs-critical"> (splash/first-paint, white flash rokne ke liye) allowed; baaki sab CSS inline/*.css me.
+const inlineStyles = htmlWithoutComments.match(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi) || [];
+assert.strictEqual(inlineStyles.filter((b) => !/^<style\b[^>]*\bid\s*=\s*["']vs-critical["']/i.test(b)).length, 0, 'index.html has no inline style blocks (except #vs-critical)');
+assert.ok(inlineStyles.length <= 1, 'index.html has at most one critical inline style block');
 
 const inlineDir = path.join(root, 'inline');
 const inlineAssets = fs.readdirSync(inlineDir).filter((name) => /\.js$|\.css$/i.test(name));
-assert.strictEqual(inlineAssets.filter((name) => name.endsWith('.js')).length, 10);
+assert.strictEqual(inlineAssets.filter((name) => name.endsWith('.js')).length, 9);
 assert.strictEqual(inlineAssets.filter((name) => name.endsWith('.css')).length, 4);
 for (const name of inlineAssets) assert.ok(html.includes(`inline/${name}`), `index.html references ${name}`);
 

@@ -4,7 +4,9 @@
    Koi personal data nahi: sirf role, instituteId aur lastSeen. */
 (function () {
   "use strict";
-  var OWNER_EMAIL = "thevishnusharmaapp@gmail.com", KEY = "vishnu_student_session", EVERY = 60000, timer = null, lastId = null;
+  var OWNER_EMAIL = "thevishnusharmaapp@gmail.com", KEY = "vishnu_student_session", EVERY_ADMIN = 60000, EVERY_STUDENT = 300000, timer = null, lastId = null;
+  /* v414 SCALE: 50k+ students ek saath => har 60s ping = ~830 writes/sec sirf presence par. Ab student har ~5 min (+ random jitter taaki sab ek saath na likhein);
+     admin 60s. Kill-switch: VS_CONFIG.presence = false. Owner dashboard me student ko "online" ginne ki seema 3 min se badha kar ~8 min karein. */
   function who() {
     try {
       var a = firebase.auth().currentUser;
@@ -31,8 +33,12 @@
   }
   function start() {
     if (timer) return;
-    ping(); timer = setInterval(ping, EVERY);
-    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") ping(); });
+    if ((window.VS_CONFIG || {}).presence === false) return;
+    function nextDelay() { var w = who(); var base = w && w.role === "admin" ? EVERY_ADMIN : EVERY_STUDENT; return base + Math.floor(Math.random() * base * 0.4); }
+    function loop() { timer = setTimeout(function () { ping(); loop(); }, nextDelay()); }
+    setTimeout(ping, Math.floor(Math.random() * 20000)); loop();
+    var lastVis = 0;
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && Date.now() - lastVis > 120000) { lastVis = Date.now(); ping(); } });
   }
   // Firebase ready hone ka intezaar
   var tries = 0, w8 = setInterval(function () {
