@@ -4,7 +4,7 @@ function grab(name){const start=src.indexOf('function '+name+'(');assert.ok(star
 const a=src.indexOf('const O={width'),b=src.indexOf(',re=e=>');const consts1=src.slice(a,b)+';';
 const c=src.indexOf('const Ya=42'),d2=src.indexOf(';',src.indexOf('rn=13',c));const consts2=src.slice(c,d2+1);
 const qd='const q=["A","B","C","D"],Q=["A","B","C","D","E"];';
-const code=[qd,consts1,consts2,...['yn','aa','sn','on','Ha','bt','Xa','Qa','Wt','ln'].map(grab)].join('\n');
+const code=[qd,consts1,consts2,...['yn','aa','sn','on','Ha','bt','Xa','Qa','Wt','_dnEst','_dnPlan','_dnBlur','_paperAt','ln'].map(grab)].join('\n');
 const ctx={Math,Float32Array,Float64Array,Int32Array,Uint8Array,Uint8ClampedArray,Array,Object,isFinite,Number,console};vm.createContext(ctx);vm.runInContext(code,ctx);
 const W=1203,H=1536;
 function mk(){const buf=new Uint8ClampedArray(W*H*4).fill(235);for(let i=3;i<buf.length;i+=4)buf[i]=255;return {width:W,height:H,buf,getContext(){return{getImageData:(x,y,w,h)=>{const o=new Uint8ClampedArray(w*h*4);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const xs=x+i,ys=y+j;if(xs<W&&ys<H){const s=(ys*W+xs)*4,k=(j*w+i)*4;o[k]=buf[s];o[k+1]=buf[s+1];o[k+2]=buf[s+2];o[k+3]=255}}return{data:o}}}}}}

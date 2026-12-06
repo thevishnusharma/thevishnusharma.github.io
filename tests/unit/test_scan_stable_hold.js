@@ -30,13 +30,14 @@ function simulate(frameFn, maxMs = 6000, onCap, onStatus, pre) {
     pn: (u) => ({ corner: u, key: u.dataset.marker }),
     _detCorner: (u) => { const p = ctx.__cur && ctx.__cur[u.dataset.marker]; return p ? { x: p[0], y: p[1] } : null; }, // video px
     bn: (f, m, t, r) => (m ? { x: m.x / r, y: m.y / r } : null),
+    _fpGrab: () => (ctx.__fpNow === undefined ? [1] : ctx.__fpNow), _fpSim: (a, b) => (b === 'none' ? null : b === 'diff' ? 0.05 : 1),
     Nn: () => 100, Ke(m, l, d) { onStatus && onStatus(d); }, Fn: (pts) => { captured = { t: now, pts }; onCap && onCap(captured); }, _cap: () => 2000, document: { createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {} }) }) },
   };
   vm.createContext(ctx);
   vm.runInContext([
-    'let dt=0,Ae=0,fe=[],Me=-Infinity,ht=0,Je=false,ae=null,be=null,_shMax=0,_shOk=false,_stSince=0,_foundSince=0,_prevFresh=null,_miss=0,_retryNote="",_infK="",_needClear=false,_clearTicks=0,_lastSaved="",_lastVp=null;',
+    'let dt=0,Ae=0,fe=[],Me=-Infinity,ht=0,Je=false,ae=null,be=null,_shMax=0,_shOk=false,_stSince=0,_foundSince=0,_prevFresh=null,_miss=0,_retryNote="",_infK="",_needClear=false,_clearTicks=0,_lastSaved="",_lastVp=null,_newTicks=0,_savedFp=null,_savedSig="",_clearFree=0,_diffTicks=0,_dupHold=false;',
     'const pa=100,ya=2,_HOLD=60,_e={},_trk={},kn=6,wn=["top-left","top-right","bottom-left","bottom-right"];',
-    grab('vn'), grab('_egSpread'), grab('_med'), grab('_quadOk'), grab('Ct'),
+    grab('vn'), grab('_egSpread'), grab('_med'), grab('_quadOk'), grab('_clrGo'), grab('Ct'),
   ].join('\n'), ctx);
   ctx.ea = ea; pre && vm.runInContext(pre, ctx);
   // ea is referenced as a free variable inside Ct -> expose through the context
@@ -86,15 +87,26 @@ T('green state never flickers off during a steady hold with 30% random misses', 
   const fi = states.indexOf(true); assert.ok(states.length > 2 && fi >= 0 && states.slice(fi).every(Boolean), 'ready flicker: ' + states.join(','));
 });
 T('after a save the SAME sheet is never re-captured until it leaves the view', () => {
-  assert.strictEqual(simulate(frames({}), 4000, null, null, '_needClear=true;'), null);
+  assert.strictEqual(simulate(frames({}), 4000, null, null, '_needClear=true;_savedFp=[1];'), null);
 });
 T('after a save, removing the sheet (~1s) and showing the next one captures it again (not before)', () => {
-  const t = simulate(frames({ drop: (t, o) => (t > 300 && t < 1400 ? {} : o) }), 6000, null, null, '_needClear=true;');
+  const t = simulate(frames({ drop: (t, o) => (t > 300 && t < 1400 ? {} : o) }), 6000, null, null, '_needClear=true;_savedFp=[1];');
   assert.ok(t !== null && t >= 1400 && t <= 2200, 'capture time ' + t);
 });
 T('blinking detector on the SAME sheet never falsely counts as "sheet removed" (no duplicate scans)', () => {
   let dup = 0;
-  for (let r = 0; r < 30; r++) if (simulate(frames({ drop: (t, o) => { KEYS.forEach(k => { if (rand() < 0.45) delete o[k]; }); return o; } }), 5000, null, null, '_needClear=true;') !== null) dup++;
+  for (let r = 0; r < 30; r++) if (simulate(frames({ drop: (t, o) => { KEYS.forEach(k => { if (rand() < 0.45) delete o[k]; }); return o; } }), 5000, null, null, '_needClear=true;_savedFp=[1];') !== null) dup++;
   assert.ok(dup <= 1, 'duplicate captures: ' + dup + '/30');
+});
+T('v416: next sheet placed at the SAME spot (content differs, never leaves view) is captured immediately', () => {
+  const t = simulate(frames({}), 4000, null, null, "_needClear=true;_savedFp=[1];this.__fpNow='diff';");
+  assert.ok(t !== null && t <= 700, 'capture time ' + t);
+});
+T('v416: fingerprint unknown (faint/blank sheet) -> guard never deadlocks, releases by timer', () => {
+  const t = simulate(frames({}), 4000, null, null, "_needClear=true;_savedFp=[1];this.__fpNow='none';");
+  assert.ok(t !== null && t <= 1800, 'capture time ' + t);
+});
+T('v416: after a duplicate-skip the timer is disabled (only leaving/different sheet releases)', () => {
+  assert.strictEqual(simulate(frames({}), 4000, null, null, "_needClear=true;_dupHold=true;_savedFp=[1];this.__fpNow='none';"), null);
 });
 console.log(pass + ' passed');
