@@ -115,7 +115,7 @@
       "function doGet(e) {",
       "  var p = (e && e.parameter) || {};",
       "  try {",
-      "    if (p.token !== TOKEN) return out({ ok: false, error: 'Token galat hai' });",
+      "    if (p.token !== TOKEN) return out({ ok: false, error: 'Invalid token' });",
       "    if (p.action === 'ping') return out({ ok: true });",
       "    if (p.action === 'create') return out(createForm(p.title, p.desc));",
       "    if (p.action === 'responses') return out(getResponses(p.formId));",
@@ -125,12 +125,12 @@
       "}",
       "function createForm(title, desc) {",
       "  var f = FormApp.create(title || 'Exam Registration');",
-      "  f.setDescription(desc || 'Test ke liye registration. Sahi jaankari bharein — isi se Admit Card banega.');",
-      "  f.setConfirmationMessage('Aapka registration ho gaya. Admit Card test se pehle aapke institute se milega.');",
+      "  f.setDescription(desc || 'Registration for the test. Enter accurate details — your Admit Card will be created from them.');",
+      "  f.setConfirmationMessage('Your registration is complete. Your Admit Card will be provided by your institute before the test.');",
       "  f.setCollectEmail(false);",
       "  f.addTextItem().setTitle(Q.name).setRequired(true);",
       "  var m = f.addTextItem().setTitle(Q.mobile).setRequired(true);",
-      "  m.setValidation(FormApp.createTextValidation().setHelpText('10 digit ka mobile number likhein').requireTextMatchesPattern('[6-9][0-9]{9}').build());",
+      "    m.setValidation(FormApp.createTextValidation().setHelpText('Enter a 10-digit mobile number').requireTextMatchesPattern('[6-9][0-9]{9}').build());",
       "  f.addTextItem().setTitle(Q.father).setRequired(false);",
       "  f.addTextItem().setTitle(Q.cls).setRequired(false);",
       "  f.addDateItem().setTitle(Q.dob).setRequired(false);",
@@ -179,27 +179,27 @@
     return q.get().then(function (snap) {
       S.regs = snap.docs.map(function (x) { var v = x.data(); v.id = x.id; return v; }).sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); });
       return S.regs;
-    }).catch(function (e) { note("❌ Registrations load nahi hue: " + (e.code || e.message || e)); return []; });
+    }).catch(function (e) { note("❌ Could not load registrations: " + (e.code || e.message || e)); return []; });
   }
   function loadReg(id) {
     var d = DB(), ref = d.collection(REGS).doc(id);
     return Promise.all([ref.get(), ref.collection("roster").doc("main").get()]).then(function (r) {
-      if (!r[0].exists) throw new Error("Registration nahi mili.");
+      if (!r[0].exists) throw new Error("Registration not found.");
       S.reg = r[0].data(); S.reg.id = id; S.photos = {};
       var v = r[1].exists ? r[1].data() : {}; S.R = { list: v.list || [], retired: v.retired || [] };
     });
   }
   function saveRoster() {
-    var d = DB(), reg = S.reg; if (!d) { alert("Server se connect nahi ho paya — internet check karein."); return Promise.resolve(false); }
+    var d = DB(), reg = S.reg; if (!d) { alert("Could not connect to the server — check your internet."); return Promise.resolve(false); }
     var ref = d.collection(REGS).doc(reg.id);
     return ref.collection("roster").doc("main").set({ list: S.R.list, retired: S.R.retired, updatedAt: FV().serverTimestamp() })
       .then(function () { reg.count = S.R.list.length; return ref.update({ count: reg.count, updatedAt: FV().serverTimestamp() }); })
-      .then(function () { return true; }).catch(function (e) { alert("Save nahi ho paya: " + (e.message || e)); return false; });
+      .then(function () { return true; }).catch(function (e) { alert("Could not save: " + (e.message || e)); return false; });
   }
   function patchReg(p) {
     var d = DB(); if (!d) return Promise.resolve(false);
     var o = {}; for (var k in p) o[k] = p[k]; o.updatedAt = FV().serverTimestamp();
-    return d.collection(REGS).doc(S.reg.id).update(o).then(function () { for (var k in p) S.reg[k] = p[k]; return true; }).catch(function (e) { alert("Save nahi ho paya: " + (e.message || e)); return false; });
+    return d.collection(REGS).doc(S.reg.id).update(o).then(function () { for (var k in p) S.reg[k] = p[k]; return true; }).catch(function (e) { alert("Could not save: " + (e.message || e)); return false; });
   }
   /* photos: alag subcollection (roster doc 1MB limit se bachne ke liye) */
   function savePhoto(m, data) { var d = DB(); S.photos[m] = data; return d.collection(REGS).doc(S.reg.id).collection("photos").doc(m).set({ photo: data, updatedAt: FV().serverTimestamp() }); }
@@ -216,9 +216,9 @@
   function resizePhoto(file) {
     return new Promise(function (res, rej) {
       var fr = new FileReader();
-      fr.onerror = function () { rej(new Error("Photo padhi nahi gayi")); };
+      fr.onerror = function () { rej(new Error("Could not read the photo")); };
       fr.onload = function () {
-        var im = new Image(); im.onerror = function () { rej(new Error("Ye photo khul nahi payi")); };
+        var im = new Image(); im.onerror = function () { rej(new Error("This photo could not be opened")); };
         im.onload = function () {
           var W = 240, H = 300, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
           var c = cv.getContext("2d"), r = Math.max(W / im.width, H / im.height), sw = W / r, sh = H / r;
@@ -260,22 +260,22 @@
   /* ---------- actions ---------- */
   function createReg() {
     var name = val("reg-new-name"), date = $("reg-new-date").value || "", d = DB();
-    if (!name) { note("⚠️ Registration ka naam likhein."); return; }
-    if (!d) { alert("Server se connect nahi ho paya — internet check karein."); return; }
+    if (!name) { note("⚠️ Enter the registration name."); return; }
+    if (!d) { alert("Could not connect to the server — check your internet."); return; }
     var iid = iidNow(), ref = d.collection(REGS).doc(), cn = ""; try { cn = typeof getCachedAdminInstituteName === "function" ? getCachedAdminInstituteName() : ""; } catch (e) {}
     var doc = { name: name, date: date, time: "", reportTime: "", venue: "", notes: "", rollDigits: digitsOf($("reg-new-digits").value), published: false, count: 0, instituteName: cn || "", createdAt: FV().serverTimestamp(), updatedAt: FV().serverTimestamp() };
     if (iid) doc.instituteId = iid;
-    note("⏳ Ban rahi hai...");
-    ref.set(doc).then(function () { $("reg-new-name").value = ""; return openReg(ref.id); }).catch(function (e) { note("❌ Registration nahi bani: " + (e.code || e.message || e)); });
+    note("⏳ Creating...");
+    ref.set(doc).then(function () { $("reg-new-name").value = ""; return openReg(ref.id); }).catch(function (e) { note("❌ Could not create registration: " + (e.code || e.message || e)); });
   }
   function openReg(id) {
-    note("⏳ Load ho raha hai...");
+    note("⏳ Loading...");
     return loadReg(id).then(function () { S.tq = ""; S.pdfGroup = ""; S.edit = null; S.photo = null; S.setup = false; showView("cur"); note(""); resetForm(true); renderCur(); }).catch(function (e) { note("❌ " + (e.message || e)); });
   }
   function deleteReg(r) {
-    if (!confirm("\"" + (r.name || "Registration") + "\" delete karein?" + (r.published ? "\nStudents ke published Admit Card bhi hat jaayenge. (Is se jude exams ka roster waisa hi rahega.)" : ""))) return;
+    if (!confirm("\"" + (r.name || "Registration") + "\" will be deleted. Continue?" + (r.published ? "\nPublished Admit Cards of students will also be removed. (The roster of linked exams stays as it is.)" : ""))) return;
     var d = DB(); if (!d) return;
-    note("⏳ Delete ho raha hai...");
+    note("⏳ Deleting...");
     var ref = d.collection(REGS).doc(r.id);
     ref.collection("roster").doc("main").get().then(function (s) {
       var list = s.exists ? (s.data().list || []) : [], chain = Promise.resolve();
@@ -283,7 +283,7 @@
       return chain;
     }).then(function () { return ref.collection("roster").doc("main").delete().catch(function () {}); })
       .then(function () { return ref.delete(); })
-      .then(function () { note("🗑️ Registration delete ho gayi."); return refreshList(); }).catch(function (e) { note("❌ Could not delete: " + (e.code || e.message || e)); });
+      .then(function () { note("🗑️ Registration deleted."); return refreshList(); }).catch(function (e) { note("❌ Could not delete: " + (e.code || e.message || e)); });
   }
   /* students jodo. photoMap={mobile:dataURL} optional. Publish ho chuka ho to naye students ko turant random roll + card */
   function addPeople(people, photoMap, prefix) {
@@ -294,7 +294,7 @@
     var list = res.list;
     if (reg.published) {
       var a = assignRolls(list, { rollDigits: reg.rollDigits, retired: R.retired });
-      if (a.error) { note("⚠️ Roll digits kam hain — itne students ke liye digits badhane padenge."); return Promise.resolve(false); }
+      if (a.error) { note("⚠️ Not enough roll digits — "); return Promise.resolve(false); }
       list = a.list;
     }
     R.list = list;
@@ -302,11 +302,11 @@
       if (!ok) return false;
       var fresh = R.list.filter(function (e) { return !before[e.mobile]; });
       var photoJobs = fresh.filter(function (e) { return photoMap[e.mobile]; }).map(function (e) { return savePhoto(e.mobile, photoMap[e.mobile]).catch(function () { e.hasPhoto = false; }); });
-      var msg = (prefix || "") + "✅ " + res.added + " student jude" + (res.skipped ? " (" + res.skipped + " pehle se the / galat mobile)" : "") + ".";
+      var msg = (prefix || "") + "✅ " + res.added + " student jude" + (res.skipped ? " (" + res.skipped + " were already present / invalid mobile)" : "") + ".";
       return Promise.all(photoJobs).then(function () {
         if (reg.published && fresh.length) {
           return instName(reg).then(function (inst) { return writeCards(reg, fresh, inst); }).then(function (failed) {
-            note(msg + " Naye students ko bache hue numbers me se random roll mil gaya aur card ban gaya" + (failed ? " (" + failed + " ke card app tak nahi pahunche — PDF/WhatsApp se dein)" : "") + ".");
+            note(msg + " New students received a random roll from the remaining numbers and their cards were created" + (failed ? " (" + failed + " cards did not reach the app — share them by PDF/WhatsApp)" : "") + ".");
           });
         }
         note(msg + (reg.published ? "" : " Roll No Publish karte waqt shuffle hokar milenge."));
@@ -315,13 +315,13 @@
   }
   function removeEntry(en) {
     var reg = S.reg, R = S.R;
-    if (!confirm((en.roll ? "Roll " + en.roll + " — " : "") + en.name + " ko hata dein?" + (reg.published ? "\nIska admit card bhi delete hoga aur ye roll dobara kisi ko nahi milega." : ""))) return;
+    if (!confirm((en.roll ? "Roll " + en.roll + " — " : "") + en.name + " ko hata dein?" + (reg.published ? "\nIts admit card will also be deleted and this roll number will not be given to anyone again." : ""))) return;
     R.list = R.list.filter(function (x) { return x.mobile !== en.mobile; });
     var d = DB();
     if (reg.published && en.roll) { R.retired = R.retired.concat([en.roll]); if (d) d.collection(CARDS).doc(reg.id + "_" + en.mobile).delete().catch(function () {}); }
     if (en.hasPhoto && d) d.collection(REGS).doc(reg.id).collection("photos").doc(en.mobile).delete().catch(function () {});
     delete S.photos[en.mobile];
-    saveRoster().then(function (ok) { if (ok) { renderCur(); note("🗑️ " + en.name + " hata diya." + (reg.published ? " Is registration se jude exam me 'Sync' dabayein." : "")); } });
+    saveRoster().then(function (ok) { if (ok) { renderCur(); note("🗑️ " + en.name + " hata diya." + (reg.published ? " Press 'Sync' in the exam linked to this registration." : "")); } });
   }
   /* --- ek student ka form (naya / edit) --- */
   function resetForm(full) {
@@ -331,7 +331,7 @@
     var m = $("reg-m-mobile"); if (m) m.disabled = false;
     var pv = $("reg-m-prev"); if (pv) { pv.removeAttribute("src"); pv.style.display = "none"; }
     var f = $("reg-m-file"); if (f) f.value = "";
-    var b = $("reg-m-btn"); if (b) b.textContent = "➕ Student register karein";
+    var b = $("reg-m-btn"); if (b) b.textContent = "➕ Register student";
     var c = $("reg-m-cancel"); if (c) c.style.display = "none";
   }
   function startEdit(en) {
@@ -339,14 +339,14 @@
     $("reg-m-name").value = en.name; $("reg-m-mobile").value = en.mobile; $("reg-m-mobile").disabled = true; $("reg-m-father").value = en.father || ""; $("reg-m-cls").value = en.cls || ""; $("reg-m-dob").value = en.dob || ""; $("reg-m-group").value = en.group || "";
     var pv = $("reg-m-prev"); pv.style.display = "none";
     if (en.hasPhoto) ensurePhotos([en]).then(function () { if (S.photos[en.mobile] && S.edit === en.mobile) { pv.src = S.photos[en.mobile]; pv.style.display = ""; } });
-    $("reg-m-btn").textContent = "💾 Update karein"; $("reg-m-cancel").style.display = "";
+    $("reg-m-btn").textContent = "💾 Update"; $("reg-m-cancel").style.display = "";
     var sec = $("reg-sec-add"); if (sec) { sec.open = true; sec.scrollIntoView({ behavior: "smooth", block: "start" }); }
-    note("✏️ " + en.name + " ka record badal rahe hain (mobile nahi badal sakta).");
+    note("✏️ " + en.name + " — editing this record (mobile cannot be changed).");
   }
   function submitOne() {
     var p = { name: val("reg-m-name"), mobile: cleanMobile($("reg-m-mobile").value), father: val("reg-m-father"), cls: val("reg-m-cls"), dob: $("reg-m-dob").value || "", group: val("reg-m-group") };
-    if (!p.name) { note("⚠️ Student ka naam likhein."); return; }
-    if (p.mobile.length !== 10) { note("⚠️ Sahi 10-digit mobile number likhein."); return; }
+    if (!p.name) { note("⚠️ Enter the student's name."); return; }
+    if (p.mobile.length !== 10) { note("⚠️ Enter a valid 10-digit mobile number."); return; }
     var pm = {}; if (S.photo) pm[p.mobile] = S.photo;
     if (S.edit) {
       var en = S.R.list.filter(function (x) { return x.mobile === S.edit; })[0]; if (!en) { resetForm(); return; }
@@ -355,62 +355,62 @@
         if (!ok) return;
         return (S.photo ? savePhoto(en.mobile, S.photo) : Promise.resolve()).then(function () {
           return S.reg.published && en.roll ? instName(S.reg).then(function (inst) { return writeCards(S.reg, [en], inst); }) : 0;
-        }).then(function () { note("✅ " + en.name + " ka record update ho gaya."); resetForm(); renderCur(); });
+        }).then(function () { note("✅ " + en.name + " — record updated."); resetForm(); renderCur(); });
       });
       return;
     }
-    if (S.R.list.some(function (x) { return x.mobile === p.mobile; })) { note("⚠️ Ye mobile number pehle se registered hai."); return; }
+    if (S.R.list.some(function (x) { return x.mobile === p.mobile; })) { note("⚠️ This mobile number is already registered."); return; }
     var keepCls = p.cls, keepGroup = p.group;
     addPeople([p], pm).then(function (ok) { if (ok) { resetForm(); $("reg-m-cls").value = keepCls; $("reg-m-group").value = keepGroup; } });
   }
   function pickPhotoFor(en) {
     var f = h("input", { type: "file", accept: "image/*" });
     f.onchange = function () {
-      if (!f.files || !f.files[0]) return; note("⏳ Photo save ho rahi hai...");
-      resizePhoto(f.files[0]).then(function (data) { en.hasPhoto = true; return savePhoto(en.mobile, data).then(saveRoster); }).then(function (ok) { if (ok) { note("📷 " + en.name + " ki photo save ho gayi."); renderCur(); } }).catch(function (e) { note("❌ " + (e.message || e)); });
+      if (!f.files || !f.files[0]) return; note("⏳ Saving photo...");
+      resizePhoto(f.files[0]).then(function (data) { en.hasPhoto = true; return savePhoto(en.mobile, data).then(saveRoster); }).then(function (ok) { if (ok) { note("📷 " + en.name + " — photo saved."); renderCur(); } }).catch(function (e) { note("❌ " + (e.message || e)); });
     };
     f.click();
   }
   function addBulk() {
     var r = parseRows($("reg-paste").value), g = val("reg-bulk-group");
-    if (!r.people.length) { note("⚠️ Koi sahi line nahi mili. Har line me Naam aur 10-digit Mobile zaroori hai."); return; }
+    if (!r.people.length) { note("⚠️ No valid line found. Each line needs a Name and a 10-digit Mobile."); return; }
     if (g) r.people.forEach(function (p) { if (!p.group) p.group = g; });
     $("reg-paste").value = "";
-    addPeople(r.people, null, r.bad.length ? "⚠️ " + r.bad.length + " line chhodi (mobile/naam nahi tha). " : "");
+    addPeople(r.people, null, r.bad.length ? "⚠️ " + r.bad.length + " line(s) skipped (missing mobile or name). " : "");
   }
   function readDetails() { return { date: $("reg-f-date").value || "", time: val("reg-f-time"), reportTime: val("reg-f-reportTime"), venue: val("reg-f-venue"), notes: val("reg-f-notes") }; }
   function saveDetails() {
     var reg = S.reg, p = readDetails(); if (!reg.published) p.rollDigits = digitsOf($("reg-f-digits").value);
-    patchReg(p).then(function (ok) { if (ok) { note("✅ Details save ho gaye." + (reg.published ? " Students ko naya card dikhane ke liye \"Update\" (Publish) dabayein." : "")); renderCur(); } });
+    patchReg(p).then(function (ok) { if (ok) { note("✅ Details save ho gaye." + (reg.published ? " Press \"Update\" (Publish) to show the new card to students." : "")); renderCur(); } });
   }
   function publish() {
     var reg = S.reg, R = S.R, d = DB();
-    if (!R.list.length) { note("⚠️ Pehle students jodein."); return; }
-    if (!d) { alert("Server se connect nahi ho paya."); return; }
+    if (!R.list.length) { note("⚠️ Add students first."); return; }
+    if (!d) { alert("Could not connect to the server."); return; }
     var p = readDetails(); if (!reg.published) p.rollDigits = digitsOf($("reg-f-digits").value);
     var pending = R.list.filter(function (e) { return !e.roll; }).length, first = !reg.published, nophoto = R.list.filter(function (e) { return !e.hasPhoto; }).length;
-    var msg = (first ? R.list.length + " students ko RANDOM roll number mil jaayenge (sab institute/class mix) aur Admit Card ban jaayega.\n\nPublish ke baad roll kabhi nahi badlenge." : (pending ? pending + " bina-roll wale students ko roll dekar " : "") + R.list.length + " students ke Admit Card update honge.") + (nophoto ? "\n\n⚠️ " + nophoto + " students ki photo nahi hai (card par photo ka khaali box aayega)." : "") + "\n\nAage badhein?";
+    var msg = (first ? R.list.length + " students will get RANDOM roll numbers (mixed across institutes/classes) and their Admit Cards will be created.\n\nRoll numbers will never change after publishing." : (pending ? pending + " bina-roll wale students ko roll dekar " : "") + R.list.length + " students ke Admit Card update honge.") + (nophoto ? "\n\n⚠️ " + nophoto + " students have no photo (the card will show an empty photo box)." : "") + "\n\nAage badhein?";
     if (!confirm(msg)) return;
     var a = assignRolls(R.list, { rollDigits: p.rollDigits || reg.rollDigits, retired: R.retired });
-    if (a.error) { note("⚠️ Roll digits kam hain — " + a.error.need + " ya zyada digits chunein."); return; }
-    note("⏳ Roll shuffle + Admit cards ban rahe hain...");
+    if (a.error) { note("⚠️ Not enough roll digits — " + a.error.need + " or choose more digits."); return; }
+    note("⏳ Shuffling rolls and creating Admit Cards...");
     var prevList = R.list; R.list = a.list;
-    patchReg(p).then(function (ok) { if (!ok) throw new Error("details save nahi hue"); return saveRoster(); })
-      .then(function (ok) { if (!ok) throw new Error("roster save nahi hua"); return instName(reg); })
+    patchReg(p).then(function (ok) { if (!ok) throw new Error("details could not be saved"); return saveRoster(); })
+      .then(function (ok) { if (!ok) throw new Error("roster could not be saved"); return instName(reg); })
       .then(function (inst) { return writeCards(reg, R.list, inst).then(function (failed) { return patchReg({ published: true, publishedAt: Date.now(), instituteName: inst || reg.instituteName || "" }).then(function () { return failed; }); }); })
       .then(function (failed) {
-        note("🚀 " + R.list.length + " students ke Roll No shuffle hokar publish ho gaye." + (failed ? " ⚠️ " + failed + " cards app tak nahi pahunche — unhe PDF ya WhatsApp se dein." : " Jinke paas app hai unhe Admit Card app me dikhega.") + " Ab \"📄 PDF\" se print/WhatsApp kar sakte hain.");
+        note("🚀 " + R.list.length + " students ke Roll No shuffle hokar publish ho gaye." + (failed ? " ⚠️ " + failed + " cards did not reach the app — share them by PDF or WhatsApp." : " Students with the app will see the Admit Card in the app.") + " You can now print or share via \"📄 PDF\"/WhatsApp.");
         renderCur();
       }).catch(function (e) { R.list = prevList; note("❌ Could not publish: " + (e.code || e.message || e)); renderCur(); });
   }
   function pdfList() { var g = S.pdfGroup; return S.R.list.filter(function (e) { return e.roll && (!g || e.group === g); }).sort(byRoll); }
   function printPdf() {
     var reg = S.reg, list = pdfList();
-    if (!reg.published || !list.length) { note("⚠️ Pehle Publish karein (roll no tabhi bante hain)."); return; }
+    if (!reg.published || !list.length) { note("⚠️ Publish first (roll numbers are created only then)."); return; }
     var PER = 60, total = list.length, parts = Math.ceil(total / PER), tag = S.pdfGroup ? "-" + safeName(S.pdfGroup) : "";
-    note("⏳ PDF ban rahi hai (jsPDF load ho raha hai)...");
+    note("⏳ Creating PDF (loading jsPDF)...");
     Promise.resolve(root.__ensureLib ? root.__ensureLib("jspdf") : null).catch(function () {}).then(function () { return instName(reg); }).then(function (inst) {
-      if (!root.jspdf || !root.jspdf.jsPDF) throw new Error("PDF library load nahi hui — internet check karein.");
+      if (!root.jspdf || !root.jspdf.jsPDF) throw new Error("The PDF library could not be loaded — check your internet.");
       var chain = Promise.resolve();
       for (var p = 0; p < parts; p++) (function (pi) {
         chain = chain.then(function () {
@@ -429,7 +429,7 @@
         });
       })(p);
       return chain;
-    }).then(function () { note("✅ " + total + " admit cards ki PDF download ho gayi (A4 par 2 card, roll ke order me)."); }).catch(function (e) { note("❌ PDF nahi bani: " + (e.message || e)); });
+    }).then(function () { note("✅ " + total + " admit cards PDF downloaded (2 cards per A4 page, in roll order)."); }).catch(function (e) { note("❌ Could not create PDF: " + (e.message || e)); });
   }
   function csvDownload() {
     var reg = S.reg, rows = [["Roll No", "Name", "Mobile", "Father", "Class", "DOB", "School/Institute", "Photo"]];
@@ -438,7 +438,7 @@
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = safeName(reg.name) + "-roll-list.csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
   function waLink(en) {
-    var reg = S.reg, t = "Namaste " + en.name + ", " + (reg.name || "exam") + (reg.date ? " (" + prettyDate(reg.date) + ")" : "") + " ke liye aapka Roll No: " + en.roll + ". Admit Card institute se milega.";
+    var reg = S.reg, t = "Namaste " + en.name + ", " + (reg.name || "exam") + (reg.date ? " (" + prettyDate(reg.date) + ")" : "") + " — your Roll No: " + en.roll + ". Your Admit Card will be provided by your institute.";
     return "https://wa.me/91" + en.mobile + "?text=" + encodeURIComponent(t);
   }
 
@@ -452,66 +452,66 @@
   }
   function setupToken() { var l = lsGet(); if (l) return l.token; var o = S.regs.filter(function (x) { return x.formToken; })[0]; if (o) return o.formToken; try { var t = JSON.parse(localStorage.getItem(EP_KEY + "_t") || "null"); if (t) return t; } catch (e) {} var n = newToken(); try { localStorage.setItem(EP_KEY + "_t", JSON.stringify(n)); } catch (e) {} return n; }
   function gs(action, extra) {
-    var c = cfg(); if (!c) return Promise.reject(new Error("Pehle Google Form setup karein."));
+    var c = cfg(); if (!c) return Promise.reject(new Error("Set up the Google Form first."));
     var qs = "action=" + encodeURIComponent(action) + "&token=" + encodeURIComponent(c.token); for (var k in (extra || {})) qs += "&" + k + "=" + encodeURIComponent(extra[k]);
-    return fetch(c.url + (c.url.indexOf("?") < 0 ? "?" : "&") + qs).then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || "Script ne jawab nahi diya"); return j; });
+    return fetch(c.url + (c.url.indexOf("?") < 0 ? "?" : "&") + qs).then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || "The script did not respond"); return j; });
   }
   function saveSetup() {
     var url = val("reg-gs-url"), tok = setupToken();
-    if (!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(url)) { note("⚠️ Web app ka URL 'https://script.google.com/macros/s/…/exec' jaisa hona chahiye (Deploy ke baad milta hai)."); return; }
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(url)) { note("⚠️ The web app URL must look like 'https://script.google.com/macros/s/…/exec' (available after Deploy)."); return; }
     try { localStorage.setItem(EP_KEY, JSON.stringify({ url: url, token: tok })); } catch (e) {}
-    note("⏳ Test ho raha hai...");
-    gs("ping").then(function () { return patchReg({ formEndpoint: url, formToken: tok }); }).then(function (ok) { if (ok) { S.setup = false; note("✅ Google Form setup ho gaya. Ab \"📋 Google Form banayein\" dabayein."); renderForm(); } })
-      .catch(function (e) { note("❌ Test fail: " + (e.message || e) + " — Deploy me 'Who has access: Anyone' aur sahi URL check karein."); });
+    note("⏳ Testing...");
+    gs("ping").then(function () { return patchReg({ formEndpoint: url, formToken: tok }); }).then(function (ok) { if (ok) { S.setup = false; note("✅ Google Form setup complete. Now press \"📋 Create Google Form\"."); renderForm(); } })
+      .catch(function (e) { note("❌ Test fail: " + (e.message || e) + " — check Deploy: 'Who has access: Anyone' and the correct URL."); });
   }
   function createForm() {
-    var reg = S.reg, c = cfg(); note("⏳ Google Form ban raha hai...");
-    gs("create", { title: (reg.name || "Exam") + " — Registration", desc: (reg.name || "Test") + (reg.date ? " (" + prettyDate(reg.date) + ")" : "") + " ke liye registration. Sahi jaankari bharein — isi se Admit Card banega." })
+    var reg = S.reg, c = cfg(); note("⏳ Creating Google Form...");
+    gs("create", { title: (reg.name || "Exam") + " — Registration", desc: (reg.name || "Test") + (reg.date ? " (" + prettyDate(reg.date) + ")" : "") + " registration. Enter accurate details — your Admit Card will be created from them." })
       .then(function (j) { return patchReg({ formEndpoint: c.url, formToken: c.token, formId: j.formId, formUrl: j.url, formEditUrl: j.editUrl }); })
-      .then(function (ok) { if (ok) { note("✅ Google Form ban gaya. Link students/institutes ko bhejein; bharte hi yahan 🔄 se register ho jaayenge."); renderForm(); } })
-      .catch(function (e) { note("❌ Form nahi bana: " + (e.message || e)); });
+      .then(function (ok) { if (ok) { note("✅ Google Form created. Send the link to students/institutes; as they submit, 🔄 here will register them."); renderForm(); } })
+      .catch(function (e) { note("❌ Could not create form: " + (e.message || e)); });
   }
   function pullResponses() {
-    var reg = S.reg; if (!reg.formId) return; note("⏳ Responses la rahe hain...");
+    var reg = S.reg; if (!reg.formId) return; note("⏳ Fetching responses...");
     gs("responses", { formId: reg.formId }).then(function (j) {
       var people = rowsToPeople(j.rows), known = {}; S.R.list.forEach(function (e) { known[e.mobile] = 1; });
       var fresh = people.filter(function (p) { return !known[p.mobile]; });
-      if (!fresh.length) { note("ℹ️ " + (j.rows || []).length + " responses hain, naya koi nahi (sab pehle se registered)."); return; }
+      if (!fresh.length) { note("ℹ️ " + (j.rows || []).length + " responses, none new (all already registered)."); return; }
       return addPeople(fresh, null, "📥 Form se " + fresh.length + " naye students. ");
-    }).catch(function (e) { note("❌ Responses nahi aaye: " + (e.message || e)); });
+    }).catch(function (e) { note("❌ Could not fetch responses: " + (e.message || e)); });
   }
   function closeForm() {
-    var reg = S.reg; if (!reg.formId || !confirm("Form band karein? Naye students isse register nahi kar payenge.")) return;
-    gs("close", { formId: reg.formId }).then(function () { note("⛔ Form band ho gaya."); }).catch(function (e) { note("❌ " + (e.message || e)); });
+    var reg = S.reg; if (!reg.formId || !confirm("Close the form? New students will not be able to register with it.")) return;
+    gs("close", { formId: reg.formId }).then(function () { note("⛔ Form closed."); }).catch(function (e) { note("❌ " + (e.message || e)); });
   }
-  function copyText(t, ok) { try { navigator.clipboard.writeText(t).then(function () { note(ok); }, function () { note("⚠️ Copy nahi hua — text select karke copy karein."); }); } catch (e) { note("⚠️ Copy nahi hua — text select karke copy karein."); } }
+  function copyText(t, ok) { try { navigator.clipboard.writeText(t).then(function () { note(ok); }, function () { note("⚠️ Could not copy — select the text and copy it manually."); }); } catch (e) { note("⚠️ Could not copy — select the text and copy it manually."); } }
   function renderForm() {
     var box = $("reg-form-box"); if (!box || !S.reg) return; box.textContent = "";
     var reg = S.reg, c = cfg();
     if (!c || S.setup) {
-      box.appendChild(h("p", { class: "muted-text", text: c ? "Setup dobara:" : "Students ko khud register karne ke liye Google Form automatic banta hai. Bas ek baar (5 min) ye setup chahiye:" }));
-      ["1) script.google.com kholein (jis Google account se form banana ho) → New project.", "2) Neeche ka code pura copy karke wahan paste karein (purana code hata dein) → Save.", "3) Deploy → New deployment → Type: Web app → Execute as: Me → Who has access: Anyone → Deploy → Allow (permission dein).", "4) Jo Web app URL (…/exec) mile use neeche paste karke Save dabayein."].forEach(function (t) { box.appendChild(h("div", { class: "muted-text", text: t })); });
+      box.appendChild(h("p", { class: "muted-text", text: c ? "Setup again:" : "A Google Form is created automatically so students can register themselves. This one-time setup takes about 5 minutes:" }));
+      ["1) Open script.google.com (with the Google account that should own the form) → New project.", "2) Copy the full code below and paste it there (remove the old code) → Save.", "3) Deploy → New deployment → Type: Web app → Execute as: Me → Who has access: Anyone → Deploy → Allow (permission dein).", "4) Paste the Web app URL (…/exec) you receive below and press Save."].forEach(function (t) { box.appendChild(h("div", { class: "muted-text", text: t })); });
       var code = h("textarea", { class: "reg-code", rows: "6", readonly: "" }); code.value = buildScript(setupToken()); box.appendChild(code);
-      box.appendChild(h("div", { class: "ros-btnrow" }, [h("button", { type: "button", class: "btn-secondary", text: "📋 Code copy karein", onclick: function () { copyText(code.value, "📋 Code copy ho gaya — script.google.com par paste karein."); } })]));
+      box.appendChild(h("div", { class: "ros-btnrow" }, [h("button", { type: "button", class: "btn-secondary", text: "📋 Copy code", onclick: function () { copyText(code.value, "📋 Code copied — paste it at script.google.com."); } })]));
       box.appendChild(h("label", { class: "ros-field" }, [h("span", { text: "Web app URL" }), h("input", { id: "reg-gs-url", placeholder: "https://script.google.com/macros/s/…/exec" })]));
       box.appendChild(h("button", { type: "button", class: "btn-primary", text: "💾 Save & test", onclick: saveSetup }));
       return;
     }
     if (!reg.formUrl) {
-      box.appendChild(h("p", { class: "muted-text", text: "Setup ho chuka hai. Is registration ke liye Google Form banayein (naam, mobile, father, class, DOB, school)." }));
-      box.appendChild(h("button", { type: "button", class: "btn-primary", text: "📋 Google Form banayein", onclick: createForm }));
+      box.appendChild(h("p", { class: "muted-text", text: "Setup is done. Create a Google Form for this registration (name, mobile, father, class, DOB, school)." }));
+      box.appendChild(h("button", { type: "button", class: "btn-primary", text: "📋 Create Google Form", onclick: createForm }));
     } else {
       var u = h("input", { class: "reg-formlink", readonly: "" }); u.value = reg.formUrl; box.appendChild(u);
       box.appendChild(h("div", { class: "ros-btnrow" }, [
-        h("button", { type: "button", class: "btn-secondary", text: "📋 Link copy", onclick: function () { copyText(reg.formUrl, "📋 Form ka link copy ho gaya."); } }),
-        h("a", { class: "btn-secondary reg-alink", text: "💬 WhatsApp", target: "_blank", rel: "noopener", href: "https://wa.me/?text=" + encodeURIComponent((reg.name || "Test") + " ke liye registration form bharein: " + reg.formUrl) }),
+        h("button", { type: "button", class: "btn-secondary", text: "📋 Link copy", onclick: function () { copyText(reg.formUrl, "📋 Form link copied."); } }),
+        h("a", { class: "btn-secondary reg-alink", text: "💬 WhatsApp", target: "_blank", rel: "noopener", href: "https://wa.me/?text=" + encodeURIComponent((reg.name || "Test") + " registration — please fill the form: " + reg.formUrl) }),
         h("a", { class: "btn-secondary reg-alink", text: "✏️ Form edit", target: "_blank", rel: "noopener", href: reg.formEditUrl || reg.formUrl })]));
       box.appendChild(h("div", { class: "ros-btnrow" }, [
         h("button", { type: "button", class: "btn-primary", text: "🔄 Responses laayein", onclick: pullResponses }),
         h("button", { type: "button", class: "btn-secondary", text: "⛔ Form band", onclick: closeForm })]));
-      box.appendChild(h("p", { class: "muted-text", text: "Students form bharte hain → yahan 🔄 dabate hi register ho jate hain. Photo form me nahi aati — list me 📷 se ya student ke saath alag se add karein." }));
+      box.appendChild(h("p", { class: "muted-text", text: "Students fill the form → press 🔄 here to register them. The photo is not part of the form — add it with 📷 in the list or separately." }));
     }
-    box.appendChild(h("button", { type: "button", class: "btn-link reg-setup-link", text: "⚙️ Setup / script dobara dekhein", onclick: function () { S.setup = true; renderForm(); } }));
+    box.appendChild(h("button", { type: "button", class: "btn-link reg-setup-link", text: "⚙️ View setup / script again", onclick: function () { S.setup = true; renderForm(); } }));
   }
 
   /* ---------- render ---------- */
@@ -519,7 +519,7 @@
   function refreshList() { return loadRegs().then(renderList); }
   function renderList() {
     var box = $("reg-list"); if (!box) return; box.textContent = "";
-    if (!S.regs.length) { box.appendChild(h("div", { class: "examgr-empty", text: "Abhi koi Registration nahi hai. Upar naam likhkar banayein — phir students jodein." })); return; }
+    if (!S.regs.length) { box.appendChild(h("div", { class: "examgr-empty", text: "No registrations yet. Enter a name above to create one, then add students." })); return; }
     S.regs.forEach(function (r) {
       box.appendChild(h("div", { class: "examgr-report-row ros-row reg-row" }, [
         h("div", { class: "ros-rn reg-main", role: "button", tabindex: "0", onclick: function () { openReg(r.id); } }, [
@@ -533,33 +533,33 @@
   function renderTable() {
     var box = $("reg-table"); if (!box || !S.R) return; box.textContent = "";
     var reg = S.reg, q = S.tq.trim().toLowerCase(), list = S.R.list.slice().sort(function (a, b) { return a.roll && b.roll ? byRoll(a, b) : byName(a, b); });
-    if (!list.length) { box.appendChild(h("div", { class: "examgr-empty", text: "Abhi koi student register nahi hua. Upar form bharein, paste karein ya Google Form se aane dein." })); return; }
+    if (!list.length) { box.appendChild(h("div", { class: "examgr-empty", text: "No students registered yet. Fill the form above, paste a list, or let them come in from the Google Form." })); return; }
     var rows = list.filter(function (e) { return !q || e.name.toLowerCase().indexOf(q) >= 0 || String(e.roll || "").indexOf(q) >= 0 || e.mobile.indexOf(q) >= 0 || String(e.group || "").toLowerCase().indexOf(q) >= 0; });
     rows.slice(0, 300).forEach(function (e) {
       box.appendChild(h("div", { class: "examgr-report-row ros-row" }, [
         h("span", { class: "ros-roll", text: e.roll || "—" }),
         h("div", { class: "ros-rn" }, [h("strong", { text: e.name }), h("small", { text: e.mobile + (e.cls ? " • " + e.cls : "") + (e.group ? " • " + e.group : "") })]),
-        h("button", { type: "button", class: "ros-ic", title: e.hasPhoto ? "Photo badlein" : "Photo lagayein", onclick: function () { pickPhotoFor(e); } }, [e.hasPhoto ? "📷" : "➕📷"]),
-        reg.published && e.roll ? h("button", { type: "button", class: "ros-ic", title: "Admit card dekhein", onclick: function () { Promise.all([instName(reg), ensurePhotos([e])]).then(function (r) { root.VSAdmit.preview(cardFor(reg, e, r[0]), S.photos[e.mobile] || null); }); } }, ["🎫"]) : null,
+        h("button", { type: "button", class: "ros-ic", title: e.hasPhoto ? "Change photo" : "Photo lagayein", onclick: function () { pickPhotoFor(e); } }, [e.hasPhoto ? "📷" : "➕📷"]),
+        reg.published && e.roll ? h("button", { type: "button", class: "ros-ic", title: "View admit card", onclick: function () { Promise.all([instName(reg), ensurePhotos([e])]).then(function (r) { root.VSAdmit.preview(cardFor(reg, e, r[0]), S.photos[e.mobile] || null); }); } }, ["🎫"]) : null,
         reg.published && e.roll ? h("a", { class: "ros-ic", title: "WhatsApp", href: waLink(e), target: "_blank", rel: "noopener" }, ["💬"]) : null,
         h("button", { type: "button", class: "ros-ic", title: "Edit", onclick: function () { startEdit(e); } }, ["✏️"]),
         h("button", { type: "button", class: "ros-ic", title: "Hatayein", onclick: function () { removeEntry(e); } }, ["🗑️"])
       ]));
     });
-    if (rows.length > 300) box.appendChild(h("div", { class: "muted-text", text: "Pehle 300 dikh rahe hain — search use karein." }));
+    if (rows.length > 300) box.appendChild(h("div", { class: "muted-text", text: "Showing the first 300 — use search." }));
   }
   function renderCur() {
     var reg = S.reg, R = S.R; if (!reg || !R) return;
-    $("reg-sub").textContent = (reg.name || "Registration") + (reg.date ? " • " + prettyDate(reg.date) : "") + " • " + (reg.published ? "✅ Published" : "Draft (roll abhi nahi bane)");
+    $("reg-sub").textContent = (reg.name || "Registration") + (reg.date ? " • " + prettyDate(reg.date) : "") + " • " + (reg.published ? "✅ Published" : "Draft (roll numbers not created yet)");
     var box = $("reg-stats"); box.textContent = "";
     var pend = R.list.filter(function (e) { return !e.roll; }).length, gs2 = groupsOf(R.list), ph = R.list.filter(function (e) { return e.hasPhoto; }).length;
     box.appendChild(stat("Registered", R.list.length)); box.appendChild(stat("Roll mila", R.list.length - pend, reg.published ? "ok" : "")); box.appendChild(stat("Photo", ph + "/" + R.list.length)); box.appendChild(stat("Institutes", gs2.length));
     ["time", "reportTime", "venue", "notes"].forEach(function (k) { var el = $("reg-f-" + k); if (el && document.activeElement !== el) el.value = reg[k] || ""; });
     var de = $("reg-f-date"); if (de && document.activeElement !== de) de.value = reg.date || "";
     var dg = $("reg-f-digits"); if (dg) { dg.value = String(digitsOf(reg.rollDigits)); dg.disabled = !!reg.published; }
-    var pb = $("reg-publish-btn"); if (pb) pb.textContent = reg.published ? "🔄 Update (naye cards bhejein)" : "🎲 Roll shuffle karke Publish";
+    var pb = $("reg-publish-btn"); if (pb) pb.textContent = reg.published ? "🔄 Update (send new cards)" : "🎲 Shuffle rolls and Publish";
     var pg = $("reg-pdf-group"); if (pg) { pg.textContent = ""; pg.appendChild(h("option", { value: "", text: "Sab students" })); gs2.forEach(function (g) { pg.appendChild(h("option", { value: g, text: "Institute: " + g })); }); pg.value = S.pdfGroup; }
-    var phn = $("reg-pub-hint"); if (phn) phn.textContent = reg.published ? "Roll lock ho chuke hain. Naya student jodoge to use bache hue numbers me se random roll milega." : "Abhi roll nahi bane. Test se 1–2 din pehle jab chahein tab Publish dabayein.";
+    var phn = $("reg-pub-hint"); if (phn) phn.textContent = reg.published ? "Roll numbers are locked. A newly added student gets a random roll from the remaining numbers." : "Roll numbers are not created yet. Press Publish 1–2 days before the test.";
     var cb = $("reg-pdf-btn"); if (cb) cb.disabled = !reg.published;
     var dl = $("reg-m-groups"); if (dl) { dl.textContent = ""; gs2.forEach(function (g) { dl.appendChild(h("option", { value: g })); }); }
     renderForm(); renderTable();
@@ -580,54 +580,54 @@
       resizePhoto(file.files[0]).then(function (d) { S.photo = d; var pv = $("reg-m-prev"); pv.src = d; pv.style.display = ""; }).catch(function (e) { note("❌ " + (e.message || e)); });
     };
     var listView = h("div", { id: "reg-view-list" }, [
-      h("p", { class: "muted-text", text: "Test se pehle yahin students register karein — app par registered hona zaroori nahi (naam, mobile, photo khud bharein, paste karein, ya Google Form se). Roll No aur Admit Card tab bante hain jab aap Publish dabate hain." }),
+      h("p", { class: "muted-text", text: "Register students here before the test — they do not need to be registered in the app (enter name, mobile and photo, paste a list, or use the Google Form). Roll numbers and Admit Cards are created when you press Publish." }),
       h("div", { class: "ros-sec reg-new" }, [
-        h("label", { class: "ros-field" }, [h("span", { text: "Naya Registration (test ka naam)" }), h("input", { id: "reg-new-name", placeholder: "jaise: Mock Test Nov 2026" })]),
+        h("label", { class: "ros-field" }, [h("span", { text: "New Registration (test name)" }), h("input", { id: "reg-new-name", placeholder: "e.g. Mock Test Nov 2026" })]),
         h("div", { class: "ros-ctl" }, [h("input", { id: "reg-new-date", type: "date" }), ndig]),
-        h("button", { type: "button", class: "btn-primary", text: "➕ Registration banayein", onclick: createReg })
+        h("button", { type: "button", class: "btn-primary", text: "➕ Create registration", onclick: createReg })
       ]),
       h("div", { id: "reg-list" })
     ]);
     var curView = h("div", { id: "reg-view-cur", style: "display:none" }, [
-      h("button", { type: "button", class: "btn-secondary reg-back", text: "← Saari Registrations", onclick: function () { showView("list"); note(""); refreshList(); } }),
+      h("button", { type: "button", class: "btn-secondary reg-back", text: "← All Registrations", onclick: function () { showView("list"); note(""); refreshList(); } }),
       h("div", { class: "test-analysis-meta", id: "reg-sub" }),
       h("div", { class: "ros-stats", id: "reg-stats" }),
-      sec("👤 1. Student register karein (form)", [
+      sec("👤 1. Register a student (form)", [
         fld("reg-m-name", "Student ka Naam *"), fld("reg-m-mobile", "Mobile Number * (10 digit)", { type: "tel" }),
         fld("reg-m-father", "Father / Guardian ka Naam"),
-        h("div", { class: "ros-ctl" }, [fld("reg-m-cls", "Class", { ph: "jaise 10" }), fld("reg-m-dob", "Date of Birth", { type: "date" })]),
-        fld("reg-m-group", "School / Institute ka Naam (agle student par yaad rehta hai)", { ph: "jaise: ABC Public School", list: "reg-m-groups" }),
+        h("div", { class: "ros-ctl" }, [fld("reg-m-cls", "Class", { ph: "e.g. 10" }), fld("reg-m-dob", "Date of Birth", { type: "date" })]),
+        fld("reg-m-group", "School / Institute ka Naam (agle student par yaad rehta hai)", { ph: "e.g. ABC Public School", list: "reg-m-groups" }),
         h("datalist", { id: "reg-m-groups" }),
         h("label", { class: "ros-field" }, [h("span", { text: "Photo (camera ya gallery)" }), file]),
         h("img", { id: "reg-m-prev", class: "reg-prev", alt: "photo", style: "display:none" }),
         h("div", { class: "ros-btnrow" }, [
-          h("button", { type: "button", class: "btn-primary", id: "reg-m-btn", text: "➕ Student register karein", onclick: submitOne }),
+          h("button", { type: "button", class: "btn-primary", id: "reg-m-btn", text: "➕ Register student", onclick: submitOne }),
           h("button", { type: "button", class: "btn-secondary", id: "reg-m-cancel", text: "✖ Edit cancel", style: "display:none", onclick: function () { resetForm(); note(""); } })])
       ], true, "reg-sec-add"),
-      sec("📥 Ek saath bahut (Excel / Sheet se paste)", [
-        h("p", { class: "muted-text", text: "Har line me columns (tab ya comma se alag): Naam, Mobile, Father, Class, DOB, School. Mobile kisi bhi column me ho sakta hai. DOB 12/03/2008 ya 2008-03-12. Photo baad me list se ➕📷 se lagayein." }),
-        fld("reg-bulk-group", "Jin lines me School/Institute nahi hai unke liye (optional)", { ph: "jaise: ABC Public School" }),
+      sec("📥 Bulk add (paste from Excel / Sheet)", [
+        h("p", { class: "muted-text", text: "Columns per line (separated by tab or comma): Name, Mobile, Father, Class, DOB, School. Mobile can be in any column. DOB as 12/03/2008 or 2008-03-12. Add photos later from the list with ➕📷." }),
+        fld("reg-bulk-group", "For lines without a School/Institute (optional)", { ph: "e.g. ABC Public School" }),
         h("textarea", { id: "reg-paste", rows: "6", placeholder: "Aarav Sharma, 9876543210, Ram Sharma, 10, 12/03/2008, ABC School" }),
-        h("button", { type: "button", class: "btn-secondary", text: "➕ Paste kiye hue add karein", onclick: addBulk })
+        h("button", { type: "button", class: "btn-secondary", text: "➕ Add pasted students", onclick: addBulk })
       ]),
-      sec("📋 2. Google Form (students khud register karein)", [h("div", { id: "reg-form-box" })]),
+      sec("📋 2. Google Form (students register themselves)", [h("div", { id: "reg-form-box" })]),
       sec("🧾 Registered students", [h("input", { type: "search", placeholder: "Naam / roll / mobile / institute", oninput: function () { S.tq = this.value; renderTable(); } }), h("div", { id: "reg-table" })], true),
       sec("🎫 3. Admit Card details & Publish", [
-        fld("reg-f-date", "Exam ki Date", { type: "date" }), fld("reg-f-time", "Exam Time", { ph: "jaise 10:00 AM – 1:00 PM" }), fld("reg-f-reportTime", "Reporting Time", { ph: "jaise 9:30 AM" }), fld("reg-f-venue", "Venue / Center", { ph: "Hall / Room / Address" }),
+        fld("reg-f-date", "Exam ki Date", { type: "date" }), fld("reg-f-time", "Exam Time", { ph: "e.g. 10:00 AM – 1:00 PM" }), fld("reg-f-reportTime", "Reporting Time", { ph: "e.g. 9:30 AM" }), fld("reg-f-venue", "Venue / Center", { ph: "Hall / Room / Address" }),
         fld("reg-f-notes", "Instructions (khaali = default)", { tag: "textarea" }),
-        h("label", { class: "ros-field" }, [h("span", { text: "Roll No kitne digit ka (Publish ke baad badal nahi sakta)" }), dig]),
+        h("label", { class: "ros-field" }, [h("span", { text: "Roll No digits (cannot be changed after Publish)" }), dig]),
         h("p", { class: "muted-text", id: "reg-pub-hint" }),
         h("div", { class: "ros-btnrow" }, [
           h("button", { type: "button", class: "btn-secondary", text: "💾 Details save", onclick: saveDetails }),
           h("button", { type: "button", class: "btn-primary", id: "reg-publish-btn", text: "🎲 Publish", onclick: publish })]),
-        h("label", { class: "ros-field" }, [h("span", { text: "PDF kiske liye (institute-wise bhi — har institute ko uske students ke card)" }), pdfg]),
+        h("label", { class: "ros-field" }, [h("span", { text: "PDF for (per institute too — each institute gets its own students' cards)" }), pdfg]),
         h("div", { class: "ros-btnrow" }, [
           h("button", { type: "button", class: "btn-secondary", id: "reg-pdf-btn", text: "📄 Admit Card PDF", onclick: printPdf }),
           h("button", { type: "button", class: "btn-secondary", text: "⬇️ Roll list CSV", onclick: csvDownload })])
       ])
     ]);
     var sheet = h("div", { class: "test-analysis-sheet ros-sheet" }, [
-      h("button", { type: "button", class: "test-analysis-close", text: "✕", "aria-label": "Band karein", onclick: close }),
+      h("button", { type: "button", class: "test-analysis-close", text: "✕", "aria-label": "Close", onclick: close }),
       h("div", { class: "test-analysis-title", text: "📝 Exam Registration" }),
       h("p", { class: "examgr-notice", id: "reg-notice", hidden: "" }),
       listView, curView
@@ -641,7 +641,7 @@
     if (!on()) { alert("Registration feature band hai."); return; }
     build(); OV.classList.remove("hidden"); showView("list"); note("");
     if (!$("reg-new-date").value) $("reg-new-date").value = new Date().toISOString().slice(0, 10);
-    $("reg-list").textContent = "⏳ Load ho raha hai..."; refreshList();
+    $("reg-list").textContent = "⏳ Loading..."; refreshList();
   }
   root.VSReg = { pure: pure, open: open };
 })(typeof window !== "undefined" ? window : globalThis);

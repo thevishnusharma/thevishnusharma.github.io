@@ -129,7 +129,7 @@ function makeEnv(rosterDoc) {
 const doc = { list: roster.list, nextRoll: 4 };
 T('module: guardSave roster load hone se pehle save rokta hai', () => {
   const e = makeEnv(doc), g = e.ctx.VSRoster.guardSave('EX1', e.exm, { roll: '47', setLetter: 'A' }, {}, '');
-  assert.strictEqual(g.block, true); assert.ok(/load ho raha/.test(e.alerts[0]));
+  assert.strictEqual(g.block, true); assert.ok(/loading/.test(e.alerts[0]));
 });
 (async () => {
   const e = makeEnv(doc), S = e.ctx.VSRoster; await S.load('EX1');

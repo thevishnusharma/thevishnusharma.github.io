@@ -13,7 +13,12 @@ assert.strictEqual(inlineStyles.filter((b) => !/^<style\b[^>]*\bid\s*=\s*["']vs-
 assert.ok(inlineStyles.length <= 1, 'index.html has at most one critical inline style block');
 
 const inlineDir = path.join(root, 'inline');
-const inlineAssets = fs.readdirSync(inlineDir).filter((name) => /\.js$|\.css$/i.test(name));
+// Zip upload sirf files add/overwrite karta hai, purani files delete nahi karta (e.g. v417 ke baad bachi index-inline-04.js).
+// Isliye sirf wahi inline files gino jo index.html me sach me use hoti hain; orphan files ignore (sirf note).
+const allInline = fs.readdirSync(inlineDir).filter((name) => /\.js$|\.css$/i.test(name));
+const inlineAssets = allInline.filter((name) => html.includes(`inline/${name}`));
+const orphanInline = allInline.filter((name) => !inlineAssets.includes(name));
+if (orphanInline.length) console.log(`NOTE: unused inline files ignored: ${orphanInline.join(', ')}`);
 assert.strictEqual(inlineAssets.filter((name) => name.endsWith('.js')).length, 9);
 assert.strictEqual(inlineAssets.filter((name) => name.endsWith('.css')).length, 4);
 for (const name of inlineAssets) assert.ok(html.includes(`inline/${name}`), `index.html references ${name}`);

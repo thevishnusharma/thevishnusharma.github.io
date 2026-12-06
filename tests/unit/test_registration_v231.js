@@ -165,12 +165,12 @@ console.log('registration v231 tests passed: ' + n);
   const tick = () => new Promise(r => setTimeout(r, 15)), sheet = () => reg['reg-overlay'];
   try {
     win.VSReg.open(); await tick();
-    reg['reg-new-name'].value = 'Demo Mock Test'; reg['reg-new-digits'].value = '2'; find(sheet(), '➕ Registration banayein').onclick(); await tick(); await tick();
+    reg['reg-new-name'].value = 'Demo Mock Test'; reg['reg-new-digits'].value = '2'; find(sheet(), '➕ Create registration').onclick(); await tick(); await tick();
     const rid = Object.keys(store).find(k => /^examRegistrations\/[^/]+$/.test(k)); assert.ok(rid, 'registration nahi bani');
     assert.strictEqual(store[rid].instituteId, 'inst1'); assert.strictEqual(store[rid].published, false);
     // 3 students alag-alag institute: form se 1, paste se 2 (app account ke bina)
     reg['reg-m-name'].value = 'Aarav Sharma'; reg['reg-m-mobile'].value = '9000000001'; reg['reg-m-father'].value = 'Ram'; reg['reg-m-group'].value = 'Alpha School'; reg['reg-m-btn'].onclick(); await tick(); await tick();
-    reg['reg-paste'].value = 'Priya Verma, 9000000002, Sunil, 10, 12/03/2008, Beta School\nRohan Gupta\t9000000003\tMohan\t9\t\tGamma School'; find(sheet(), '➕ Paste kiye hue add karein').onclick(); await tick(); await tick();
+    reg['reg-paste'].value = 'Priya Verma, 9000000002, Sunil, 10, 12/03/2008, Beta School\nRohan Gupta\t9000000003\tMohan\t9\t\tGamma School'; find(sheet(), '➕ Add pasted students').onclick(); await tick(); await tick();
     const roster = store[rid + '/roster/main']; assert.strictEqual(roster.list.length, 3); assert.ok(roster.list.every(e => !e.roll), 'publish se pehle roll nahi hona chahiye');
     assert.strictEqual(store[rid].count, 3);
     // publish

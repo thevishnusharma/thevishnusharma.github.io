@@ -60,7 +60,7 @@
   function nSet(a) { try { localStorage.setItem(NK, JSON.stringify(a.slice(0, 30))); } catch (e) {} }
   SRV = lsj(SK, []);
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function ago(t) { var m = Math.floor((Date.now() - t) / 60000); return m < 1 ? "Abhi" : m < 60 ? m + " min pehle" : m < 1440 ? Math.floor(m / 60) + " ghante pehle" : Math.floor(m / 1440) + " din pehle"; }
+  function ago(t) { var m = Math.floor((Date.now() - t) / 60000); return m < 1 ? "Just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.floor(m / 60) + " hr ago" : Math.floor(m / 1440) + " days ago"; }
   function nAll() {
     var bodies = {}; SRV.forEach(function (n) { bodies[n.b] = 1; });
     var clr = +localStorage.getItem(CLR) || 0;
@@ -98,7 +98,7 @@
   var PAGES = {
     analysis: function () {
       var p = pct(), tl = [
-        T("🧾", "#e8e7ff", "Mera Result", "View your result", "my-result-detail-card"), T("📈", "#d9f7f3", "My Progress", "Track your growth", "my-progress-card"),
+        T("🧾", "#e8e7ff", "My Result", "View your result", "my-result-detail-card"), T("📈", "#d9f7f3", "My Progress", "Track your growth", "my-progress-card"),
         T("❌", "#ffe4e4", "My Mistakes", "Learn from mistakes", "my-mistakes-card"), T("🏆", "#fff0cc", "My Rank", "See your position", "student-results-card")];
       return '<div class="ph"><button data-a="menu">' + svg("menu") + '</button><b>Analysis</b></div><div class="sn-perf"><div><b>Overall Performance</b><p>' + (p === null ? "Your score will appear here after you take a test." : "Keep it up! Your performance is improving.") + '</p></div><div class="sn-ring" style="--p:' + (p || 0) * 3.6 + 'deg"><span>' + (p === null ? "–" : p + "%") + '</span></div></div><div class="sn-tiles">' +
         tl.map(function (x) { return '<button class="sn-tile" data-id="' + x.act + '"><div class="i" style="background:' + x.bg + '">' + E(x.ic) + "</div><b>" + x.t + "</b><small>" + x.s + "</small></button>"; }).join("") + "</div>" +
@@ -117,7 +117,7 @@
     },
     help: function () {
       var c = [["📞", "#dcfce7", "Call", SUPPORT_PHONE, "tel:" + SUPPORT_PHONE], ["💬", "#dcfce7", "WhatsApp", "Instant help on chat", "https://wa.me/91" + SUPPORT_PHONE + "?text=" + encodeURIComponent("Hello, I need help with The Vishnu Sharma app.")], ["✉️", "#dbeafe", "Email", SUPPORT_EMAIL, "mailto:" + SUPPORT_EMAIL + "?subject=" + encodeURIComponent("The Vishnu Sharma Support")]];
-      var faq = [["Test not starting?", "Check your internet, then go to Settings → \"Clear cache and refresh\" dabayein."], ["New test not showing in the list?", "Open the Tests tab and refresh, or reopen the app."], ["Forgot password?", "Login screen par \"Forgot Password\" use karein, ya Admin se sampark karein."]];
+      var faq = [["Test not starting?", "Check your internet, then go to Settings → \"Clear cache and refresh\"."], ["New test not showing in the list?", "Open the Tests tab and refresh, or reopen the app."], ["Forgot password?", "Use \"Forgot Password\" on the login screen, or contact your Admin."]];
       return '<div class="ph"><button type="button" data-a="back">' + svg("back") + '</button><b>Help & Support</b></div><div class="sn-perf"><div><b>Having a problem?</b><p>Contact us directly using the number or email below.</p></div>' + svg("headset", 48, "#fff") + '</div>' +
         c.map(function (x) { return '<a class="sn-row" href="' + x[4] + '"><div class="i" style="background:' + x[1] + '">' + E(x[0]) + "</div><div>" + x[2] + "<small>" + x[3] + "</small></div></a>"; }).join("") +
         '<div class="sn-h">Frequently asked questions</div>' + faq.map(function (x) { return '<div class="sn-faq"><b>' + x[0] + "</b><p>" + x[1] + "</p></div>"; }).join("");
@@ -180,7 +180,7 @@
     d.innerHTML =
       '<div class="sn-h">🎨 Appearance</div>' +
       '<div class="sn-srow"><div><b>Text size</b><small>For easier reading</small></div><div class="sn-seg" id="sn-ts">' +
-      [["90", "Chhota"], ["100", "Normal"], ["112", "Bada"]].map(function (x) { return '<button type="button" data-v="' + x[0] + '"' + (x[0] === ts ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("") + "</div></div>" +
+      [["90", "Small"], ["100", "Normal"], ["112", "Large"]].map(function (x) { return '<button type="button" data-v="' + x[0] + '"' + (x[0] === ts ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("") + "</div></div>" +
       (wakeOK ? '<div class="sn-h">📝 Exam</div><div class="sn-srow"><div><b>Keep screen on during exams</b><small>The screen will not turn off automatically during a test</small></div><label class="sn-sw"><input type="checkbox" id="sn-wake"' + (wake ? " checked" : "") + "><i></i></label></div>" : "") +
       '<div class="sn-h">📱 App & Data</div>' +
       row("📈", "#d9f7f3", "Check for updates", "Get the latest version", "update") +
@@ -246,22 +246,22 @@
   var NAV_FIXED = [["home", "home", "Home"], ["tests", "doc", "Tests"]];
   var NAV_POOL = [
     ["batch", "batch", "Batch", "Live, recordings, notes"],
-    ["analysis", "chart", "Analysis", "Result aur performance"],
-    ["result", "receipt", "My Result", "Correct / Wrong detail"],
-    ["progress", "trend", "Progress", "Apni growth track karo"],
-    ["mistakes", "x", "Mistakes", "Galtiyon se seekho"],
-    ["practice", "target", "Practice", "Skills improve karo"],
+    ["analysis", "chart", "Analysis", "Results and performance"],
+    ["result", "receipt", "My Result", "Correct / wrong details"],
+    ["progress", "trend", "Progress", "Track your growth"],
+    ["mistakes", "x", "Mistakes", "Learn from mistakes"],
+    ["practice", "target", "Practice", "Improve your skills"],
     ["solids", "cube", "Solids Lab", "3D learning zone"],
     ["settings", "gear", "Settings", "App preferences"],
-    ["help", "headset", "Help", "Support se baat karo"],
-    ["more", "grid", "More", "Baaki sab options"]
+    ["help", "headset", "Help", "Talk to support"],
+    ["more", "grid", "More", "All other options"]
   ];
   var NAV_SEC = { result: "my-result-detail-card", progress: "my-progress-card", mistakes: "my-mistakes-card", practice: "practice-mode-card", solids: "student-solids-lab-card", settings: "student-settings-card" };
   function navItem(k) { for (var i = 0; i < NAV_POOL.length; i++) if (NAV_POOL[i][0] === k) return NAV_POOL[i]; return null; }
   function navLoad() { var a = lsj(NAVK, []), out = []; if (!Array.isArray(a)) a = []; a.forEach(function (k) { if (navItem(k) && out.indexOf(k) < 0 && out.length < NAV_MAX) out.push(k); }); return out; }
   function navSave(a) { try { localStorage.setItem(NAVK, JSON.stringify(a)); } catch (e) {} }
   function navGo(k) {
-    if (k === "batch") { var c = document.querySelector("#student-dashboard-home [data-bm]"); if (c) c.click(); else toast("Batch load ho raha hai, thodi der baad try karein"); return; }
+    if (k === "batch") { var c = document.querySelector("#student-dashboard-home [data-bm]"); if (c) c.click(); else toast("Batch is still loading — please try again shortly"); return; }
     sOrigin = ""; hidePage();
     if (k === "home") { mark(k); try { backToStudentDashboard(); } catch (e) {} window.scrollTo(0, 0); }
     else if (k === "tests") { mark(k); go("student-form-fields-anchor"); }
@@ -278,7 +278,7 @@
     function render(newKey) {
       var h = NAV_FIXED.map(function (i) { return btn(i, false); }).join("");
       custom.forEach(function (k) { h += btn(navItem(k), true, k === newKey); });
-      if (custom.length < NAV_MAX) h += '<button type="button" class="sn-add" aria-label="Feature jodo"><span class="sn-plus">' + svg("plus", 16) + "</span>Add</button>";
+      if (custom.length < NAV_MAX) h += '<button type="button" class="sn-add" aria-label="Add feature"><span class="sn-plus">' + svg("plus", 16) + "</span>Add</button>";
       nav.innerHTML = h;
       if (!custom.length) nav.classList.remove("sn-edit");
       syncNav(); fixNav();
@@ -297,8 +297,8 @@
         });
       }
       var left = NAV_POOL.filter(function (i) { return custom.indexOf(i[0]) < 0; });
-      sh.innerHTML = "<h4>Feature jodo</h4><p style=\"margin:0 4px 10px;font-size:.74rem;color:#64748b\">Abhi " + (NAV_MAX - custom.length) + " jagah khali hai</p>" +
-        (left.length ? left.map(function (i) { return '<button type="button" data-pick="' + i[0] + '">' + svg(i[1], 26, "#2563eb") + "<div>" + i[2] + "<small>" + i[3] + "</small></div></button>"; }).join("") : '<p style="text-align:center;color:#64748b">Koi feature baaki nahi</p>');
+      sh.innerHTML = "<h4>Add a feature</h4>" +
+        (left.length ? left.map(function (i) { return '<button type="button" data-pick="' + i[0] + '">' + svg(i[1], 26, "#2563eb") + "<div>" + i[2] + "<small>" + i[3] + "</small></div></button>"; }).join("") : '<p style="text-align:center;color:#64748b">No more features available</p>');
       bg.style.display = "block"; sh.style.display = "block";
     }
     nav.addEventListener("pointerdown", function (e) {
@@ -359,7 +359,7 @@
     // naya test publish hone par list me jodo (push-notifications.js ke hook se)
     if (window.VishnuPush && !window.VishnuPush.__sn) {
       var orig = window.VishnuPush.notifyTestPublished; window.VishnuPush.__sn = 1;
-      window.VishnuPush.notifyTestPublished = function (t) { try { nAdd("Naya Test Publish Hua!", (t || "Ek naya test") + " ab available hai"); } catch (e) {} return orig && orig.apply(this, arguments); };
+      window.VishnuPush.notifyTestPublished = function (t) { try { nAdd("New test published!", (t || "A new test") + " is now available"); } catch (e) {} return orig && orig.apply(this, arguments); };
     }
     top.querySelector('[data-a="u"]').onclick = function (ev) {
       ev.preventDefault();
@@ -439,8 +439,9 @@
   }
   function aSync() {
     var n = $("an-nav"); if (!n) return;
-    var k = aActive();
-    n.querySelectorAll("button").forEach(function (b) { var on = b.dataset.k === k; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
+    var k = aActive(), f = aFine();
+    if (f && n.querySelector('[data-k="' + f + '"]')) k = f;
+    n.querySelectorAll("button[data-k]").forEach(function (b) { var on = b.dataset.k === k; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
   }
   var BATCH_SVG = '<span class="sn-i"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>';
   var BGS = ["#e8e7ff", "#fce7f3", "#ede9fe", "#d9f7f3", "#fff0cc", "#ffedd5", "#dbeafe", "#dcfce7", "#ffe4e4", "#e5e7eb"];
@@ -492,14 +493,104 @@
     else aShow(k);
     aSync(); setTimeout(aSync, 0); setTimeout(aSync, 150);
   }
+  /* =====================================================================================
+     CUSTOMIZABLE ADMIN NAV — Home + Batch hamesha fixed. Baaki max 3 jagah admin khud chunta hai:
+     "Add" se feature jode, jode hue feature ko dabake rakho (long-press) to "Remove" aata hai.
+     Choice is device me yaad rehti hai (localStorage). Default: Tests · Students · More.
+     ===================================================================================== */
+  var ANAVK = "an_nav_custom", ANAV_MAX = 3, ANAV_DEFAULT = ["tests", "students", "more"];
+  var ANAV_POOL = [
+    ["tests", "doc", "Tests", "Create and manage tests"],
+    ["students", "chart", "Students", "Records, rankings and grading"],
+    ["omr", "target", "OMR", "Registration and admit cards"],
+    ["generator", "receipt", "Paper", "Paper Generator"],
+    ["bank", "pie", "Questions", "Question Bank"],
+    ["bulk-upload", "plus", "Upload", "Bulk question upload"],
+    ["reports", "trend", "Reports", "Question reports"],
+    ["leaderboard", "trophy", "Top", "Top performers"],
+    ["records", "user", "Records", "Students directory and results"],
+    ["grade", "bulb", "Grading", "Grade subjective answers"],
+    ["solidslab", "cube", "Solids", "Solids Lab"],
+    ["trash", "trash", "Bin", "Recycle Bin"],
+    ["settings", "gear", "Settings", "Profile, institute and password"],
+    ["more", "grid", "More", "Everything else"]
+  ];
+  var A_FINE = { "bank-box": "bank", "bulk-upload-box": "bulk-upload", "generator-box": "generator", "leaderboard-box": "leaderboard", "records-box": "records", "grade-box": "grade", "omr-box": "omr", "trash-box": "trash", "settings-box": "settings", "solidslab-box": "solidslab" };
+  function anItem(k) { for (var i = 0; i < ANAV_POOL.length; i++) if (ANAV_POOL[i][0] === k) return ANAV_POOL[i]; return null; }
+  function anLoad() {
+    var raw = null; try { raw = localStorage.getItem(ANAVK); } catch (e) {}
+    var a = raw === null ? ANAV_DEFAULT.slice() : lsj(ANAVK, []), out = [];
+    if (!Array.isArray(a)) a = ANAV_DEFAULT.slice();
+    a.forEach(function (k) { if (anItem(k) && out.indexOf(k) < 0 && out.length < ANAV_MAX) out.push(k); });
+    return out;
+  }
+  function anSave(a) { try { localStorage.setItem(ANAVK, JSON.stringify(a)); } catch (e) {} }
+  function aFine() { if (pageOpen() && curPage.indexOf("a-") === 0) return ""; for (var id in A_FINE) if (shown($(id))) return A_FINE[id]; return ""; }
+  function aGoDirect(k) {
+    aOrigin = ""; hidePage();
+    if (k === "reports") { var rc = document.querySelector('#admin-dashboard-home .cd-card[data-ak="reports"]'); if (rc) rc.click(); else toast("Question Reports are not available yet."); }
+    else { try { window.goAdmin(k); } catch (e) { console.warn(e); } window.scrollTo(0, 0); }
+    aSync(); setTimeout(aSync, 0); setTimeout(aSync, 150);
+  }
+  function aNavGo(k) {
+    if (k === "home" || k === "batch" || k === "tests" || k === "students" || k === "more") aGo(k); else aGoDirect(k);
+  }
   function buildAdminNav() {
     var ap = $("admin-panel"); if (!ap || $("an-nav")) return;
     classifyAdmin();
     var nav = document.createElement("div"); nav.id = "an-nav";
-    nav.innerHTML = [["home", svg("home"), "Home"], ["batch", BATCH_SVG, "Batch"], ["tests", svg("doc"), "Tests"], ["students", svg("chart"), "Students"], ["more", svg("grid"), "More"]]
-      .map(function (i) { return '<button type="button" data-k="' + i[0] + '">' + i[1] + i[2] + "</button>"; }).join("");
+    var custom = anLoad(), timer = null, fired = false, sx = 0, sy = 0;
+    function btn(k, icon, label, c, isNew) {
+      return '<button type="button" data-k="' + k + '"' + (c ? ' class="cu' + (isNew ? " sn-pop" : "") + '"' : "") + ">" + icon + label +
+        (c ? '<span class="sn-rm" data-rm="' + k + '">' + svg("trash", 14) + 'Remove</span><span class="sn-x" data-rm="' + k + '">' + svg("x", 11) + "</span>" : "") + "</button>";
+    }
+    function render(newKey) {
+      var h = btn("home", svg("home"), "Home", false) + btn("batch", BATCH_SVG, "Batch", false);
+      custom.forEach(function (k) { var i = anItem(k); h += btn(k, svg(i[1]), i[2], true, k === newKey); });
+      if (custom.length < ANAV_MAX) h += '<button type="button" class="sn-add" aria-label="Add feature"><span class="sn-plus">' + svg("plus", 16) + "</span>Add</button>";
+      nav.innerHTML = h;
+      if (!custom.length) nav.classList.remove("sn-edit");
+      aSync();
+    }
+    function edit(on) { nav.classList.toggle("sn-edit", !!on); }
+    function closeSheet() { var bg = $("an-sheet-bg"), sh = $("an-sheet"); bg && (bg.style.display = "none"); sh && (sh.style.display = "none"); }
+    function openSheet() {
+      var bg = $("an-sheet-bg"), sh = $("an-sheet");
+      if (!bg) { bg = document.createElement("div"); bg.id = "an-sheet-bg"; document.body.appendChild(bg); bg.onclick = closeSheet; }
+      if (!sh) {
+        sh = document.createElement("div"); sh.id = "an-sheet"; document.body.appendChild(sh);
+        sh.addEventListener("click", function (e) {
+          var o = e.target.closest("[data-pick]"); if (!o || custom.length >= ANAV_MAX) return;
+          var k = o.dataset.pick; if (custom.indexOf(k) < 0) custom.push(k);
+          anSave(custom); closeSheet(); render(k); aNavGo(k);
+        });
+      }
+      var left = ANAV_POOL.filter(function (i) { return custom.indexOf(i[0]) < 0; });
+      sh.innerHTML = "<h4>Add a feature</h4>" +
+        (left.length ? left.map(function (i) { return '<button type="button" data-pick="' + i[0] + '">' + svg(i[1], 26, "#2563eb") + "<div>" + i[2] + "<small>" + i[3] + "</small></div></button>"; }).join("") : '<p style="text-align:center;color:#64748b">No more features available</p>');
+      bg.style.display = "block"; sh.style.display = "block";
+    }
+    nav.addEventListener("pointerdown", function (e) {
+      fired = false; var b = e.target.closest && e.target.closest("button.cu");
+      if (!b || nav.classList.contains("sn-edit")) return;
+      sx = e.clientX; sy = e.clientY; clearTimeout(timer);
+      timer = setTimeout(function () { fired = true; edit(true); try { navigator.vibrate && navigator.vibrate(20); } catch (_) {} }, 500);
+    });
+    nav.addEventListener("pointermove", function (e) { if (timer && (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12)) { clearTimeout(timer); timer = null; } });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { nav.addEventListener(ev, function () { clearTimeout(timer); timer = null; }); });
+    nav.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    nav.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (fired) { fired = false; return; }
+      var rm = e.target.closest("[data-rm]");
+      if (rm) { var rk = rm.dataset.rm; custom = custom.filter(function (c) { return c !== rk; }); anSave(custom); render(); return; }
+      if (nav.classList.contains("sn-edit")) { edit(false); return; }
+      if (e.target.closest(".sn-add")) { openSheet(); return; }
+      var b = e.target.closest("button[data-k]"); if (b) aNavGo(b.dataset.k);
+    });
+    document.addEventListener("pointerdown", function (e) { if (nav.classList.contains("sn-edit") && !(e.target.closest && e.target.closest("#an-nav"))) edit(false); }, true);
     ap.appendChild(nav);
-    nav.querySelectorAll("button").forEach(function (b) { b.onclick = function (ev) { ev.preventDefault(); aGo(b.dataset.k); }; });
+    render();
     var mo = new MutationObserver(function () { aSync(); }), seen = {};
     function attach() { Object.keys(A_SEC).concat(["admin-dashboard-home", "sn-page", "bm-admin"]).forEach(function (id) { var el = $(id); if (el && seen[id] !== el) { seen[id] = el; mo.observe(el, { attributes: true, attributeFilter: ["class", "style"] }); } }); }
     attach(); mo.observe(document.body, { childList: true });
