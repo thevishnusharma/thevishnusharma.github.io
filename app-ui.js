@@ -337,7 +337,7 @@
       var mo = new MutationObserver(function () { syncNav(); }), seen = {};
       function attach() { Object.keys(SEC_TAB).concat(["student-dashboard-home", "sn-page", "bm-student"]).forEach(function (id) { var el = $(id); if (el && seen[id] !== el) { seen[id] = el; mo.observe(el, { attributes: true, attributeFilter: ["class", "style"] }); } }); }
       attach(); mo.observe(document.body, { childList: true });
-      setInterval(function () { if (!document.hidden) { attach(); syncNav(); } }, 1500);
+      (window.VSCore ? window.VSCore.every : function (f, ms) { return setInterval(function () { if (!document.hidden) f(); }, ms); })(function () { attach(); syncNav(); }, 1500);
       document.addEventListener("visibilitychange", function () { !document.hidden && syncNav(); });
       window.addEventListener("pageshow", syncNav);
     })();
@@ -392,7 +392,7 @@
 
     // rank card enhance (podium async render)
     var wrap = $("cd-podium-wrap"); wrap && new MutationObserver(function () { enhanceRank(); }).observe(wrap, { childList: true, subtree: true });
-    setInterval(function () { if (!document.hidden) enhanceRank(); }, 8000); enhanceRank();
+    (window.VSCore ? window.VSCore.every : function (f, ms) { return setInterval(function () { if (!document.hidden) f(); }, ms); })(enhanceRank, 8000); enhanceRank();
   });
   /* =====================================================================================
      v263 ADMIN BOTTOM NAV — student jaisa: Home · Batch · Tests · Analysis · More
@@ -504,7 +504,7 @@
     function attach() { Object.keys(A_SEC).concat(["admin-dashboard-home", "sn-page", "bm-admin"]).forEach(function (id) { var el = $(id); if (el && seen[id] !== el) { seen[id] = el; mo.observe(el, { attributes: true, attributeFilter: ["class", "style"] }); } }); }
     attach(); mo.observe(document.body, { childList: true });
     try { new MutationObserver(function () { classifyAdmin(); }).observe($("admin-dashboard-home"), { childList: true, subtree: true }); } catch (e) {}
-    setInterval(function () { if (!document.hidden && !ap.classList.contains("hidden")) { attach(); aSync(); } }, 2000);
+    (window.VSCore ? window.VSCore.every : function (f, ms) { return setInterval(function () { if (!document.hidden) f(); }, ms); })(function () { if (!ap.classList.contains("hidden")) { attach(); aSync(); } }, 2000);
     document.addEventListener("visibilitychange", function () { !document.hidden && aSync(); });
     aSync();
   }

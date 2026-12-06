@@ -10,6 +10,7 @@
 <script src="safe-html.js"></script>
 <script src="vs-toast.js?v=1"></script>
 <script src="perf-lite.js"></script>
+<script src="core.js?v=1"></script>
 <script src="inline/index-inline-01.js"></script>
 <!-- v144: Android APK (Capacitor WebView) detect — website par kuch nahi badalta, sirf app me install button/popup chhupte hain
      aur Back button app ke andar peeche jata hai. -->
@@ -19,6 +20,8 @@
 <link rel="stylesheet" href="inline/index-inline-01.css">
 
   <meta charset="UTF-8" />
+  <meta name="color-scheme" content="light" />
+  <style id="vs-critical">html{background:#e3e8f1;color-scheme:light}body{margin:0;background:#e3e8f1}#app-splash-screen{position:fixed;inset:0;z-index:99999;background:#e3e8f1;display:flex;align-items:center;justify-content:center;transition:opacity .22s ease}</style>
 
   <!-- ══════════════════════════════════════════════════════════════
        AUTO HARD-REFRESH
@@ -35,7 +38,7 @@
        ══════════════════════════════════════════════════════════════ -->
   <script src="inline/index-inline-03.js"></script>
 
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#e3e8f1" />
   <!-- PERF FIX: splash-screen.jpg hi is page ka LCP (Largest Contentful
        Paint) element hai, lekin <body> mein kaafi neeche (~165 lines)
@@ -45,7 +48,6 @@
   <link rel="preload" as="image" href="splash-screen.jpg" fetchpriority="high">
   <link rel="stylesheet" href="inline/index-inline-02.css">
   <link rel="stylesheet" href="ai-calls.css?v=1">
-  <script src="inline/index-inline-04.js"></script>
   <title>The Vishnu Sharma — Smart Tests • Better Preparation • Better Results</title>
   <meta name="description" content="Smart Tests • Better Preparation • Better Results by The Vishnu Sharma. Bilingual (Hindi/English) MCQ tests with result sheet, solution review and chapter-wise analysis." />
 
@@ -120,12 +122,7 @@
        wait nahi karta (already-loaded system font se turant dikhta
        hai, font/theme aane par seamlessly switch ho jaata hai). -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Cinzel:wght@700&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="styles.css?v=11" media="print" onload="this.media='all';window.__stylesReady=1" onerror="this.media='all';window.__stylesReady=1">
-<script src="css-fallback.js?v=1"></script>
-  <noscript>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Cinzel:wght@700&display=swap">
-    <link rel="stylesheet" href="styles.css?v=10">
-  </noscript>
+  <link rel="stylesheet" href="styles.css?v=11">
   <!-- PERF FIX: yeh 3 CSS files sirf Admin/Owner-side panels
        (Creative Dashboard cards, Exam Manager, ID Card generator) ke
        liye hain — jo student ke normal login/test-taking screen par
@@ -135,19 +132,14 @@
        pehle). Print-media trick se non-render-blocking bana diya —
        jab tak admin us panel par jaaye, tab tak yeh already load ho
        chuki hoti hain. -->
-  <link rel="stylesheet" href="creative-dashboard.css?v=2" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="exam-manager.css?v=7" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="id-card.css?v=2" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="app-ui.css?v=11" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="creative-dashboard.css?v=2">
+  <link rel="stylesheet" href="exam-manager.css?v=7">
+  <link rel="stylesheet" href="id-card.css?v=2">
+  <link rel="stylesheet" href="app-ui.css?v=11">
 <link rel="stylesheet" href="batch-system.css?v=1">
 <link rel="stylesheet" href="attendance-system.css?v=2">
 <link rel="stylesheet" href="attendance-v2.css?v=2">
 <link rel="stylesheet" href="exam-flow-v2.css?v=4">
-  <noscript>
-    <link rel="stylesheet" href="creative-dashboard.css?v=2">
-    <link rel="stylesheet" href="exam-manager.css?v=7">
-    <link rel="stylesheet" href="id-card.css?v=2">
-  </noscript>
   
   <!-- PERF FIX v2: 8 heavy CDN libraries (chart/OCR/excel/pdf/word-
        export/confetti/katex, ~1MB+ combined) pehle yahan "defer" ke
@@ -164,7 +156,6 @@
        zero asar. -->
   <!-- KaTeX CSS: print-media trick se non-render-blocking bana diya. -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"></noscript>
   <link rel="stylesheet" href="smooth-ui.css?v=3">
   <link rel="stylesheet" href="neumorphism.css?v=1">
   <link rel="stylesheet" href="push-menu.css?v=12">
@@ -177,7 +168,7 @@
      hai, phir kuch second baad khud fade-out ho ke home screen dikha
      deti hai. Isse hata na jaaye — sirf image (splash-screen.jpg) ya
      duration change karni ho to neeche ka JS timing (2200ms) badlein. -->
-<div id="app-splash-screen" style="position:fixed;inset:0;z-index:99999;background:#060513;display:flex;align-items:center;justify-content:center;transition:opacity .4s ease;">
+<div id="app-splash-screen">
   <div id="sp-default" class="sp-box">
     <img class="sp-logo" src="vishnu-logo.png" alt="" fetchpriority="high" />
     <div class="sp-name">THE VISHNU SHARMA</div>
@@ -2341,6 +2332,7 @@ B"></textarea>
 <script defer src="subject-resolver.js"></script>
 <script defer src="bank-idb.js?v=1"></script>
 <script defer src="pdf-import.js"></script>
+<script defer src="inline/index-inline-07.js"></script>
 <script defer src="script.js"></script>
 <script defer src="presence-ping.js"></script>
 <script defer src="admin-notify.js?v=2"></script>
@@ -2422,7 +2414,6 @@ B"></textarea>
      call kiya gaya hai. -->
 <script src="inline/index-inline-06.js"></script>
 
-<script src="inline/index-inline-07.js"></script>
 <script src="inline/index-inline-08.js"></script>
 <script src="inline/index-inline-09.js"></script>
 <script src="inline/index-inline-10.js"></script>

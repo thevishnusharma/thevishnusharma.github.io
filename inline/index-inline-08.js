@@ -44,48 +44,28 @@
     }
   }
 
+  // Service Worker: sirf register + update-check. Naya version lagne (reload) ka kaam SIRF auto-update.js karta hai
+  // (app background jaate hi, exam/solution/camera ke beech kabhi nahi) — pehle yahan aur auto-update.js dono alag reload logic chalate the.
   if ('serviceWorker' in navigator) {
-    let swRegistration = null;
-    let pendingAppUpdate = false;
-
     navigator.serviceWorker.register('/sw.js')
       .then(function (reg) {
-        swRegistration = reg;
-        console.log('Service worker registered:', reg.scope);
         reg.update().catch(function () {});
+        // baaki (owner/generator/exam-manager/OMR) files ka offline cache: page shaant hone ke baad, ek-ek karke (pehli visit ko nahi rokta)
+        window.addEventListener('load', function () {
+          setTimeout(function () {
+            (window.requestIdleCallback || function (f) { setTimeout(f, 0); })(function () {
+              navigator.serviceWorker.ready.then(function (r) { if (r.active && navigator.onLine) r.active.postMessage({ type: 'warm' }); }).catch(function () {});
+            });
+          }, 8000);
+        });
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') reg.update().catch(function () {});
+        });
+        setInterval(function () {
+          if (document.visibilityState === 'visible') reg.update().catch(function () {});
+        }, 5 * 60 * 1000);
       })
       .catch(function (err) { console.warn('Service worker registration failed:', err); });
-
-    // Naya SW control le chuka hai — reload turant NAHI, bas flag set.
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
-      pendingAppUpdate = true;
-    });
-    // v168: SW ne background me koi file nayi pakdi (JS/CSS/HTML) -> reload flag. Reload sirf app background me jaate waqt hota hai
-    // (upar visibilitychange), exam/solution ke beech kabhi nahi — isliye student ko kuch dikhta nahi aur agli baar naya version milta hai.
-    navigator.serviceWorker.addEventListener('message', function (ev) {
-      if (ev && ev.data && ev.data.type === 'vs-asset-updated') pendingAppUpdate = true;
-    });
-
-    // App foreground mein wapas aaye to fresh update-check karo, aur
-    // agar background jaate waqt update pending tha to (safe waqt
-    // par) silently reload kar do.
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'hidden') {
-        if (pendingAppUpdate && !isExamOrSolutionActive()) {
-          pendingAppUpdate = false;
-          location.reload();
-        }
-      } else if (document.visibilityState === 'visible' && swRegistration) {
-        swRegistration.update().catch(function () {});
-      }
-    });
-
-    // App khula rehte hue bhi periodically check karte raho.
-    setInterval(function () {
-      if (document.visibilityState === 'visible' && swRegistration) {
-        swRegistration.update().catch(function () {});
-      }
-    }, 60 * 1000);
   }
 
   // ══════════════════════════════════════════════════════════════
@@ -111,57 +91,8 @@
     }
   }, true);
 
-  // ══════════════════════════════════════════════════════════════
-  // PULL-TO-REFRESH DISABLE — poori app mein (sirf exam mein nahi)
-  // ------------------------------------------------------------------
-  // Mobile browsers/installed-PWA mein upar se neeche swipe karne par
-  // page apne aap reload ho jaata hai (browser ka built-in gesture) —
-  // isse student kahin bhi (home screen, student form, admin, exam,
-  // sab jagah) achanak reload dekh sakta tha. CSS ka
-  // overscroll-behavior-y kaafi browsers mein isse rok deta hai, lekin
-  // kuch installed/TWA environments mein akela kaafi nahi hota — isliye
-  // yahan JS se bhi (globally, har screen par) rok rahe hain.
-  // ══════════════════════════════════════════════════════════════
-  (function () {
-    var touchStartY = 0;
-    var startTarget = null;
-
-    function nearestScrollable(el) {
-      while (el && el !== document.body && el !== document.documentElement) {
-        var cs = window.getComputedStyle(el);
-        if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight) {
-          return el;
-        }
-        el = el.parentElement;
-      }
-      return null;
-    }
-
-    document.addEventListener('touchstart', function (e) {
-      if (e.touches && e.touches.length === 1) {
-        touchStartY = e.touches[0].clientY;
-        startTarget = e.target;
-      }
-    }, { passive: true });
-
-    document.addEventListener('touchmove', function (e) {
-      var y = e.touches && e.touches[0] ? e.touches[0].clientY : touchStartY;
-      var pullingDown = y > touchStartY;
-      if (!pullingDown) return;
-
-      // Agar touch kisi andar wale scrollable box (modal/list) ke
-      // andar shuru hua tha aur wo box abhi top par nahi hai, to use
-      // apna normal internal-scroll karne dete hain — sirf jab wo box
-      // khud bhi top par ho (ya koi scrollable box hai hi nahi) tabhi
-      // pull-to-refresh gesture rokte hain.
-      var scrollable = nearestScrollable(startTarget);
-      if (scrollable && scrollable.scrollTop > 0) return;
-
-      if (window.scrollY <= 0) {
-        e.preventDefault();
-      }
-    }, { passive: false });
-  })();
+  // PULL-TO-REFRESH: ab sirf CSS (html,body{overscroll-behavior-y:none} — inline-02.css). Pehle document par non-passive
+  // touchmove listener tha jo har swipe par getComputedStyle chalata tha = scroll lag. CSS se browser compositor par hi rok deta hai.
 
   window.addEventListener('beforeunload', function (e) {
     if (!isExamOrSolutionActive()) return;

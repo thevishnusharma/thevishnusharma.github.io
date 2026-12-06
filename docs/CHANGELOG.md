@@ -1,5 +1,7 @@
 # Changelog
 
+- v417: freeze/black-screen root fix (renderStudentTestCards infinite loop), light instant splash, blocking CSS, shared scheduler (core.js), single updater, lazy SW precache. Dekhein NOTES_v417_ROOT_FIX.md
+
 ## 2026-11-16 — v313: Start flow, 3-button test card, Analysis attempts, Parts
 
 - Test card par Re-attempt / Solution / Analysis; start se pehle Instructions-Symbols-Language flow; Analysis me Attempt dropdown; exam me section tabs + swipe; admin me multiple Parts (subject ke saath). Details: `NOTES_v313.md`.

@@ -827,14 +827,13 @@ function vTests(m) {
     var ag = $("#admin-grid-students") || $("#admin-dashboard-home .cd-grid");
     if (ag && !ag.querySelector("[data-bm]")) { var d = document.createElement("button"); d.type = "button"; d.className = "cd-card cd-purple"; d.dataset.bm = "1"; d.innerHTML = '<div class="cd-card-top"><div class="cd-icon-circle">🎓</div><span class="cd-badge">New</span></div><div class="cd-card-title">Batch Management</div><div class="cd-card-sub">Batches, live classes, recordings, notes</div><div class="cd-card-bottom"><span class="cd-arrow-btn">→</span></div>'; d.onclick = openAdmin; ag.appendChild(d); }
   }
-  setInterval(function () { if (!document.hidden) hook(); }, 2500);
   /* Layout-jump fix: Batch tab + My Batches card ko 2.5s interval ka wait kiye bina, nav/dashboard bante hi laga do
      (pehle dashboard dikhne ke ~2s baad tab/card judte the aur screen kood jati thi). */
   (function () {
     var q = false;
     function run() { q = false; try { hook(); } catch (e) {} }
     function sched() { if (q) return; q = true; (window.requestAnimationFrame || setTimeout)(run); }
-    try { new MutationObserver(sched).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+    if (window.VSCore) window.VSCore.onDom(sched); else { try { new MutationObserver(sched).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {} }
     sched();
   })();
   /* v199: app khulne ke baad (idle me) batches pehle se load — taaki Batch dabate hi sab ready mile.
@@ -857,7 +856,7 @@ function vTests(m) {
     } catch (e) { PF.busy = false; }
   }
   function schedPrefetch() { if (PF.sched || !window.requestAnimationFrame) return; PF.sched = true; setTimeout(function () { PF.sched = false; var f = function () { prefetch(); }; window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : f(); }, 3500); }
-  setInterval(function () { try { if (!document.hidden && $("#sn-nav") && sess()) schedPrefetch(); } catch (e) {} }, 15000);
+  (window.VSCore ? window.VSCore.every : function (f, ms) { return setInterval(function () { if (!document.hidden) f(); }, ms); })(function () { try { if ($("#sn-nav") && sess()) schedPrefetch(); } catch (e) {} }, 15000);
   window.VSBatch = { openAdmin: openAdmin, openStudent: openStudent, ext: EXT, ctx: ctx, prefetch: prefetch, load: function () { return loadMine(); }, state: S };
 })();
 

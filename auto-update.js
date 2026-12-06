@@ -58,19 +58,13 @@
 
   function tryApply(why) {
     if (!st.pending || !st.ready) return false;
+    if (document.visibilityState !== "hidden") return false;           // user screen dekh raha ho to kabhi reload nahi (blank flash nahi)
     if (busy()) return false;
     var b = st.latest || 1;
     if (!guardOk(b)) { st.pending = false; return false; }
     st.pending = false; reload(b); return true;
   }
-  function scheduleApply() {
-    if (applyTimer) return;
-    applyTimer = setInterval(function () {                               // halka: sirf pending ho tab, 2 sec me ek check
-      if (!st.pending) { clearInterval(applyTimer); applyTimer = null; return; }
-      if (tryApply("poll")) { clearInterval(applyTimer); applyTimer = null; }
-    }, 2000);
-    tryApply("now");
-  }
+  function scheduleApply() { tryApply("now"); }                          // timer nahi: apply sirf visibilitychange(hidden) par hota hai
 
   function markReady() { st.ready = true; if (readyTimer) { clearTimeout(readyTimer); readyTimer = null; } scheduleApply(); }
 

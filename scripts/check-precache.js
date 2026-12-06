@@ -13,7 +13,7 @@ const missing = list.filter(u => stripQuery(u) !== '/' && !fs.existsSync(path.jo
 if (missing.length) { console.error('Precache files missing in ' + base + ':\n  ' + missing.join('\n  ')); process.exit(1); }
 const extractedAssets = [
   '/modules/app.mjs', '/modules/bank-chunks.mjs', '/modules/legacy-bridge.mjs', '/modules/legacy-modules.mjs',
-  ...Array.from({ length: 10 }, (_, i) => `/inline/index-inline-${String(i + 1).padStart(2, '0')}.js`),
+  ...[1, 2, 3, 5, 6, 7, 8, 9, 10].map(n => `/inline/index-inline-${String(n).padStart(2, '0')}.js`),   // 04 (zoom-lock JS) hata di gayi
   ...Array.from({ length: 4 }, (_, i) => `/inline/index-inline-${String(i + 1).padStart(2, '0')}.css`)
 ];
 const requiredOffline = ['/privacy.html', '/terms.html', '/delete-account.html', '/grievance.html', ...extractedAssets, '/question-bank/manifest.json'];

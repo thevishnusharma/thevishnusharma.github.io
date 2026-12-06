@@ -101,7 +101,7 @@
     try { new MutationObserver(sched).observe(document.body, { childList: true }); } catch (e) {}
     window.addEventListener("resize", sched); window.addEventListener("orientationchange", sched);
     document.addEventListener("click", function () { setTimeout(sched, 60); setTimeout(sched, 400); }, true);
-    setInterval(function () { if (!document.hidden) sched(); }, 1200);   /* sasta safety-net */
+    (window.VSCore ? window.VSCore.every : function (f, ms) { return setInterval(function () { if (!document.hidden) f(); }, ms); })(sched, 2500);   /* sasta safety-net */
     sched();
   }
   document.body ? boot() : document.addEventListener("DOMContentLoaded", boot);

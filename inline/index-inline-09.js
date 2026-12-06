@@ -191,7 +191,15 @@
       let lastShown = 0;
       try { lastShown = Number(localStorage.getItem(INSTALL_POPUP_LAST_SHOWN_KEY) || 0); } catch (e) {}
       if (Date.now() - lastShown > INSTALL_POPUP_COOLDOWN_MS) {
-        showAppInstallModal();
+        // Pehle page khulte hi poori screen par popup aa jata tha. Ab 25s baad, aur sirf tab jab user login nahi hai / exam nahi chal raha.
+        setTimeout(function () {
+          try {
+            if (localStorage.getItem('vishnu_student_session') || localStorage.getItem('vishnu_admin_logged_in')) return;
+            var ex = document.getElementById('exam-screen'); if (ex && ex.offsetParent !== null) return;
+            if (document.visibilityState !== 'visible') return;
+          } catch (e) {}
+          showAppInstallModal();
+        }, 25000);
       }
     }
   })();

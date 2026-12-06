@@ -19,42 +19,24 @@
   } catch (e) {}
 })();
 
-  (function () {
-    var SPLASH_DURATION_MS = 1200; // animation (logo + naam likhna + tagline) poori dikhe; uske baad home ready hote hi hatta hai // PERF FIX v126: pehle 2200ms tha —
-    // jabardasti har visit par 2.2s+ wait karwata tha chahe content
-    // turant ready ho. LCP/Speed Index dono is fixed delay ki wajah se
-    // seedha 2.2s+ se start hote the. Ab sirf ek chhota "brand flash"
-    // (400ms) — content jitni jaldi ready ho utni jaldi dikhta hai.
-    // PERF FIX v127: pehle "DOMContentLoaded" ka wait karta tha — jo
-    // is script se BAAD wale saare `<script defer>` (4 Firebase SDK
-    // files + script.js 232 KB + 10+ aur files) poori tarah
-    // download+execute hone ke baad hi fire hota hai. Splash us poori
-    // chain ke khatam hone tak screen ko block kiye rakhta tha (LCP
-    // 9+ second tak chala jaata tha), jabki splash hatane ke liye in
-    // mein se kisi bhi file ki zaroorat nahi hai — yeh apna khud ka
-    // fixed-timer hai. Ab seedha turant (is inline script ke chalte
-    // hi) apna 400ms ka timer shuru karta hai.
-    (function () {
-      // v143: splash tab hi hatao jab styles.css load ho chuki ho (max 8s). Pehle sirf 400ms ka
-      // timer tha — slow load (app ya slow net) me splash hatne ke baad kuch second bina design ka
-      // plain text dikhta tha.
-      var t0 = Date.now();
-      function hideSplash() {
-        var el = document.getElementById("app-splash-screen");
-        if (!el) return;
-        el.style.opacity = "0";
-        setTimeout(function () { el.remove(); }, 450);
-      }
-      function tick() {
-        var waited = Date.now() - t0;
-        // Login-flash fix: pehle se login (student/admin) hai to dashboard dikhne tak splash rakho (max 3.5s),
-        // warna splash hatte hi 1 second login screen dikhti thi phir dashboard aata tha.
-        var hasSess = false;
-        try { hasSess = !!(localStorage.getItem("vishnu_student_session") || localStorage.getItem("vishnu_admin_logged_in")); } catch (e) {}
-        var dashReady = !hasSess || waited >= 3500 || ["student-dashboard-home", "admin-dashboard-home"].some(function (i) { var d = document.getElementById(i); return d && d.offsetParent !== null; });
-        if (waited >= SPLASH_DURATION_MS && (window.__stylesReady || waited >= 8000) && dashReady) hideSplash();
-        else setTimeout(tick, 50);
-      }
-      setTimeout(tick, SPLASH_DURATION_MS);
-    })();
-  })();
+/* Splash: pehle 1.2s ka zabardasti wait + dark screen tha. Ab CSS render-blocking hai (unstyled flash nahi), isliye splash tab hatta hai
+   jab page parse ho gaya ho (login screen) ya logged-in user ka dashboard ready ho — max 1.8s (tab skeleton/shimmer sambhal leta hai). */
+(function () {
+  var t0 = Date.now(), MAX = 1800, gone = false;
+  function hide() {
+    if (gone) return; gone = true;
+    var el = document.getElementById("app-splash-screen"); if (!el) return;
+    el.style.opacity = "0"; el.style.pointerEvents = "none";
+    setTimeout(function () { try { el.remove(); } catch (e) {} }, 260);
+  }
+  function vis(id) { var d = document.getElementById(id); return !!(d && d.offsetParent !== null); }
+  function ready() {
+    var sess = false;
+    try { sess = !!(localStorage.getItem("vishnu_student_session") || localStorage.getItem("vishnu_admin_logged_in")); } catch (e) {}
+    if (!sess) return document.readyState !== "loading";
+    return vis("student-dashboard-home") || vis("admin-dashboard-home");
+  }
+  function tick() { if (Date.now() - t0 >= MAX || ready()) hide(); else setTimeout(tick, 40); }
+  setTimeout(tick, 0);
+  window.addEventListener("pageshow", hide);
+})();

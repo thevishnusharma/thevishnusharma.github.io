@@ -57,7 +57,7 @@
       b.onclick = function (e) { e.preventDefault(); open(x[0]); }; g.appendChild(b);
     });
   }
-  try { new MutationObserver(function () { addCards(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+  if (window.VSCore) window.VSCore.onDom(addCards); else { try { new MutationObserver(function () { addCards(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {} }
   addCards();
 
   /* ---------- overlay ---------- */

@@ -255,11 +255,11 @@
       }
     });
   }
-  setInterval(function () { if (!document.hidden) fixEmpty(); }, 1000);
+  (window.VSCore ? window.VSCore.every : function (f, ms) { return setInterval(function () { if (!document.hidden) f(); }, ms); })(fixEmpty, 1500);
 
   window.VSUI = { sheet: sheet, openSearch: openSearch, closeSearch: closeSearch, openMenu: function () { build(); openMenu(); }, closeMenu: closeMenu, state: stateEl };
 
   function tick() { if (document.hidden || !nav()) return; build(); homeBar(); sync(); }
-  function start() { tick(); setInterval(tick, 1200); setTimeout(maybeTip, 2500); setInterval(maybeTip, 6000); window.addEventListener("resize", sync); window.addEventListener("orientationchange", function () { setTimeout(sync, 250); }); }
+  function start() { tick(); (window.VSCore ? window.VSCore.every : function (f, ms) { return setInterval(function () { if (!document.hidden) f(); }, ms); })(tick, 1500); setTimeout(maybeTip, 2500); (window.VSCore ? window.VSCore.every : function (f, ms) { return setInterval(function () { if (!document.hidden) f(); }, ms); })(maybeTip, 6000); window.addEventListener("resize", sync); window.addEventListener("orientationchange", function () { setTimeout(sync, 250); }); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

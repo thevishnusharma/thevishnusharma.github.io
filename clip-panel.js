@@ -170,7 +170,7 @@
     var b = document.getElementById("bank-clipdrafts-btn"); if (!b) return;
     var n = clipDrafts().length; b.textContent = "📥 Clip Drafts" + (n ? " (" + n + ")" : "");
   }
-  setTimeout(badge, 1500); setInterval(badge, 3000);
+  setTimeout(badge, 1500); (window.VSCore ? window.VSCore.every : function (f, ms) { return setInterval(function () { if (!document.hidden) f(); }, ms); })(badge, 3000);
 
   function uniq(a) { var o = {}, r = []; a.forEach(function (x) { x = String(x || "").trim(); if (x && !o[x.toLowerCase()]) { o[x.toLowerCase()] = 1; r.push(x); } }); return r.sort(); }
   function norm(x) { return String(x || "").toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g, ""); }

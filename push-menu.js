@@ -482,7 +482,7 @@
     var l = document.querySelectorAll(".pm-tgt, #home-screen");
     for (var i = 0; i < l.length; i++) { var st = l[i].style; if (st.transform || st.clipPath || st.willChange) { st.transform = ""; st.clipPath = ""; st.willChange = ""; st.transition = ""; } }
   }
-  setInterval(function () { if (!document.hidden) { try { watchdog(); } catch (e) {} } }, 1200);
+  (window.VSCore ? window.VSCore.every : function (f, ms) { return setInterval(function () { if (!document.hidden) f(); }, ms); })(function () { try { watchdog(); } catch (e) {} }, 2000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { try { watchdog(); } catch (e) {} } });
   window.addEventListener("pageshow", function () { try { watchdog(); } catch (e) {} });
   /* Menu pehle se bana lo (idle me) taaki pehli swipe par DOM banane ka jhatka na lage */
