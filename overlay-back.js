@@ -66,6 +66,7 @@
 
   /* v411: overlay band hote hi koi section (leaderboard, practice...) khule to us section ki history entry
      overlay wali entry ki jagah le leti hai (replace) — warna ek bachi hui purani entry Back ko "atka" deti thi. */
+  window.__ovOpen = function () { return !!top(); };
   window.__ovAdopt = function () {
     if (pushed && !top() && history.state && history.state.ov) { pushed = false; return true; }
     return false;

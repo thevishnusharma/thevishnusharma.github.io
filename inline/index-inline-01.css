@@ -1,1 +1,6 @@
 html.is-app #install-app-btn,html.is-app #app-install-modal{display:none!important}
+/* v412: sirf APP me — "← Back to Dashboard" buttons hide; phone ka Back / bottom nav hi navigation hai. Website par ye buttons pehle jaise. */
+html.is-app #student-back-btn,html.is-app #admin-back-btn{display:none!important}
+/* v413: sirf APP me — upar ke header ke saare ← back buttons hide (phone Back inhe handle karta hai). Website par visible. */
+html.is-app #sn-page .ph [data-a="back"],html.is-app .sac-back,html.is-app #examgr-rd-back-btn{display:none!important}
+html.is-app #sn-page .ph>b{padding-left:4px}
