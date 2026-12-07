@@ -3,7 +3,7 @@
    Question bank wahi (questionBank / VSQuestionBankChunks), start logic purane startPractice jaisa — bas (subject, chapter) jodiyon se filter. */
 (function () {
   "use strict";
-  var S = { sel: {}, open: {}, want: 10, q: "", data: null, state: "idle" };
+  var S = { sel: {}, open: {}, want: 10, q: "", data: null, state: "idle", ci: null, busy: false };
   var ARR = '<svg class="pm-ar" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
   function $(i) { return document.getElementById(i); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -26,12 +26,26 @@
     if (C && window.__bankChunkMode && window.__bankChunkScope !== "all" && C.loadAll) return C.loadAll();
     return Promise.resolve();
   }
+  function labelFor(subject, chapter) { try { return subj({ subject: subject, chapter: chapter }); } catch (e) { return subject; } }
+  function waitChunks(ms) {
+    return new Promise(function (res) { var t = 0, iv = setInterval(function () { t += 100; if (window.VSQuestionBankChunks || t >= ms) { clearInterval(iv); res(); } }, 100); });
+  }
+  /* v422 ROOT FIX: pehle Practice kholte hi poora class-bank (~7.5 MB, 7695 sawal) download+parse hota tha sirf chapter list dikhane ke liye.
+     Ab chapter list index se turant (KB), sawal sirf Start par aur sirf chune hue subjects ke. Fail par Retry button (khali screen nahi). */
   function refresh() {
     if (S.state === "loading") return;
     S.state = "loading"; draw();
-    var done = function (ok) { S.data = build(); S.state = ok ? "ready" : "error"; prune(); draw(); };
-    var go = function () { ensure().then(function () { done(true); }, function () { done(Object.keys(build()).length > 0); }); };
-    if (window.__bankChunkMode || window.VSQuestionBankChunks) { var t = 0, iv = setInterval(function () { t++; if (window.VSQuestionBankChunks || t > 20) { clearInterval(iv); go(); } }, 150); } else go();
+    var done = function (ok) { S.data = S.data || build(); S.state = ok ? "ready" : "error"; prune(); draw(); };
+    var legacy = function () { ensure().then(function () { S.ci = null; S.data = null; done(true); }, function () { S.ci = null; S.data = null; done(Object.keys(build()).length > 0); }); };
+    var go = function () {
+      var C = window.VSQuestionBankChunks;
+      if (C && C.chapterIndex && sess()) {
+        C.chapterIndex(labelFor).then(function (ci) {
+          if (ci && ci.usable) { S.ci = ci; S.data = ci.data; done(true); } else legacy();
+        }, function () { legacy(); });
+      } else legacy();
+    };
+    if (window.__bankChunkMode || window.VSQuestionBankChunks) waitChunks(3000).then(go); else go();
   }
   function prune() { Object.keys(S.sel).forEach(function (s) { if (!S.data || !S.data[s]) { delete S.sel[s]; return; } S.sel[s].forEach(function (c) { if (!S.data[s][c]) S.sel[s].delete(c); }); }); }
   function cmp(a, b) { return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" }); }
@@ -45,7 +59,7 @@
     var keep = document.activeElement && document.activeElement.id === "pm-q";
     var left;
     if (S.state === "loading" || S.state === "idle") left = '<div class="pm-none">Loading question bank...</div>';
-    else if (!S.data || !Object.keys(S.data).length) left = '<div class="pm-none">No question bank is available right now.</div>';
+    else if (!S.data || !Object.keys(S.data).length) left = '<div class="pm-none">Question bank abhi nahi mila.<br><button type="button" class="pm-go" id="pm-retry" style="margin-top:10px">Dobara load karein</button></div>';
     else {
       var f = S.q.trim().toLowerCase(), h = "";
       Object.keys(S.data).sort(cmp).forEach(function (s) {
@@ -61,7 +75,7 @@
     if (!T.tc) right = '<div class="pm-em">No chapter selected.</div>';
     else right = T.ks.map(function (s) { return '<div class="pm-sg"><b>' + esc(s) + "<small>" + S.sel[s].size + " chapter</small></b>" + Array.from(S.sel[s]).sort(cmp).map(function (c) { return '<div class="pm-t"><span>' + esc(c) + '</span><button type="button" class="pm-x" aria-label="Hatayein" data-r="' + esc(s) + "|" + esc(c) + '">×</button></div>'; }).join("") + "</div>"; }).join("") +
       '<div class="pm-qs"><label>Prashnon ki sankhya</label><div class="pm-pre">' + [10, 20, 30, 50].map(function (n) { return '<button type="button" class="' + (S.want === n ? "on" : "") + '" data-n="' + n + '">' + n + "</button>"; }).join("") + '</div><div class="pm-cu">Or enter a number:<input id="pm-cn" type="number" min="1" max="' + T.av + '" value="' + S.want + '"></div>' +
-      '<div class="pm-r"><span>Selected chapters</span><b>' + T.tc + '</b></div><div class="pm-r"><span>Available questions</span><b>' + T.av + '</b></div><div class="pm-r"><span>In this practice</span><b>' + T.eff + '</b></div><button type="button" class="pm-go" id="pm-go">Start practice</button><button type="button" class="pm-clr" id="pm-clr">Clear all</button></div>';
+      '<div class="pm-r"><span>Selected chapters</span><b>' + T.tc + '</b></div><div class="pm-r"><span>Available questions</span><b>' + T.av + '</b></div><div class="pm-r"><span>In this practice</span><b>' + T.eff + '</b></div><button type="button" class="pm-go" id="pm-go"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '⏳ Sawal load ho rahe hain...' : 'Start practice') + '</button><button type="button" class="pm-clr" id="pm-clr">Clear all</button></div>';
     root.innerHTML = '<div class="pm-grid"><div class="pm-panel"><div class="pm-h">Subjects aur chapters<span>' + (T.tc ? T.tc + " chapters selected" : "Nothing selected") + '</span></div><div class="pm-srch"><input id="pm-q" placeholder="Chapter khojein" value="' + esc(S.q) + '"></div>' + left + '</div><div class="pm-panel pm-sum"><div class="pm-h">Your practice test</div>' + right + "</div></div>";
     if (keep) { var i = $("pm-q"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   }
@@ -69,15 +83,27 @@
     var e = sess(); if (!e) { alert("Please log in to start practice."); return; }
     var T = totals(); if (!T.tc) return;
     if (!S.want || S.want <= 0) { alert("Question count must be greater than 0."); return; }
-    var pool = bank().filter(function (r) { return (typeof isValidQ !== "function" || isValidQ(r)) && S.sel[subj(r)] && S.sel[subj(r)].has(r.chapter); }).map(cloneQ);
-    pool = shuffleArray(pool);
-    if (!pool.length) { alert("No questions available for this filter."); return; }
-    var items = pool.slice(0, Math.min(S.want, pool.length)), first = T.ks[0] ? Array.from(S.sel[T.ks[0]])[0] : "";
-    var label = T.tc === 1 ? first : T.ks.length === 1 ? T.tc + " Chapters" : T.ks.length + " Subjects, " + T.tc + " Chapters";
-    current.student = { name: ($("student-name") && $("student-name").value.trim()) || e.name || "Student", mobile: ($("student-mobile") && $("student-mobile").value.trim()) || e.mobile || "", email: "" };
-    current.testId = "practice-" + Date.now();
-    current.test = { title: "Practice: " + label, minutes: 999, marksPerQuestion: 1, negativeEnabled: false, negativeMarks: 0, custom: true, isPractice: true, questions: items };
-    beginExam();
+    if (S.busy) return;
+    var launch = function () {
+      var pool = bank().filter(function (r) { return (typeof isValidQ !== "function" || isValidQ(r)) && S.sel[subj(r)] && S.sel[subj(r)].has(r.chapter); }).map(cloneQ);
+      pool = shuffleArray(pool);
+      if (!pool.length) { alert("No questions available for this filter."); return; }
+      var items = pool.slice(0, Math.min(S.want, pool.length)), first = T.ks[0] ? Array.from(S.sel[T.ks[0]])[0] : "";
+      var label = T.tc === 1 ? first : T.ks.length === 1 ? T.tc + " Chapters" : T.ks.length + " Subjects, " + T.tc + " Chapters";
+      current.student = { name: ($("student-name") && $("student-name").value.trim()) || e.name || "Student", mobile: ($("student-mobile") && $("student-mobile").value.trim()) || e.mobile || "", email: "" };
+      current.testId = "practice-" + Date.now();
+      current.test = { title: "Practice: " + label, minutes: 999, marksPerQuestion: 1, negativeEnabled: false, negativeMarks: 0, custom: true, isPractice: true, questions: items };
+      beginExam();
+    };
+    var C = window.VSQuestionBankChunks;
+    if (!S.ci || !C || !C.loadChosen) { launch(); return; }
+    var pairs = []; T.ks.forEach(function (s) { S.sel[s].forEach(function (c) { pairs.push([s, c]); }); });
+    S.busy = true; draw();
+    C.loadChosen(pairs, S.ci).then(function () { S.busy = false; launch(); draw(); }, function (err) {
+      S.busy = false; draw();
+      console.warn("[practice] chunk load fail:", err && err.message || err);
+      alert("Sawal load nahi hue. Internet check karke Start dobara dabayein.");
+    });
   }
   document.addEventListener("click", function (ev) {
     var root = $("pm-root"); if (!root || !root.contains(ev.target)) return;
@@ -88,6 +114,7 @@
     else if ((t = g("[data-r]"))) { var p = t.getAttribute("data-r"), k = p.indexOf("|"); if (S.sel[p.slice(0, k)]) S.sel[p.slice(0, k)].delete(p.slice(k + 1)); }
     else if ((t = g("[data-n]"))) S.want = +t.getAttribute("data-n");
     else if (g("#pm-clr")) S.sel = {};
+    else if (g("#pm-retry")) { S.state = "idle"; refresh(); return; }
     else if (g("#pm-go")) { start(); return; }
     else return;
     draw();

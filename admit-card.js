@@ -164,7 +164,10 @@
     var c = readCache(m), db = typeof root.getDB === "function" ? root.getDB() : null;
     if (!db) return Promise.resolve(c.cards);
     if (!force && Date.now() - c.at < 20 * 3600 * 1000) return Promise.resolve(c.cards);
-    return db.collection("studentAdmitCards").where("mobile", "==", m).get().then(function (q) {
+    /* v422: Firestore reachable na ho to .get() 10s+ atakta tha; ab 5s me cache par laut aate hain */
+    var slow = new Promise(function (res) { setTimeout(function () { res(null); }, 5000); });
+    return Promise.race([db.collection("studentAdmitCards").where("mobile", "==", m).get(), slow]).then(function (q) {
+      if (!q) return c.cards;
       var cards = q.docs.map(function (d) { var x = d.data(); x.id = d.id; delete x.issuedAt; return x; });
       cards.sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); });
       writeCache(m, cards); return cards;

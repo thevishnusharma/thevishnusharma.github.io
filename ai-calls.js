@@ -393,7 +393,7 @@
   async function refreshSettingsUI() {
     var box = $("ssp-ai-call-toggle"); if (!box) return;
     var enabled = !localStorage.getItem(OPT_OUT);
-    try { var j = await api("/ai-call/settings", null, "GET"); enabled = j.enabled !== false; if (enabled) localStorage.removeItem(OPT_OUT); else localStorage.setItem(OPT_OUT, "1"); localStorage.setItem(PREF_AT, String(Date.now())); } catch (e) {}
+    if (Date.now() - _prefFailAt > 5 * 60 * 1000) { try { var j = await api("/ai-call/settings", null, "GET"); enabled = j.enabled !== false; if (enabled) localStorage.removeItem(OPT_OUT); else localStorage.setItem(OPT_OUT, "1"); localStorage.setItem(PREF_AT, String(Date.now())); } catch (e) { _prefFailAt = Date.now(); } }
     box.checked = enabled;
   }
   async function saveSetting(enabled) {
@@ -402,10 +402,12 @@
     if (enabled) localStorage.removeItem(OPT_OUT); else localStorage.setItem(OPT_OUT, "1");
     try { window.VSPush && window.VSPush.sync && window.VSPush.sync(); } catch (e) {}
   }
+  var _prefFailAt = 0;
   async function syncPreference() {
     if (!session()) return;
     var last = Number(localStorage.getItem(PREF_AT) || 0); if (Date.now() - last < 5 * 60 * 1000) return;
-    try { var j = await api("/ai-call/settings", null, "GET"); if (j.enabled === false) localStorage.setItem(OPT_OUT, "1"); else localStorage.removeItem(OPT_OUT); localStorage.setItem(PREF_AT, String(Date.now())); } catch (e) {}
+    if (Date.now() - _prefFailAt < 15 * 60 * 1000) return;   /* v422: fail hone par 15 min tak dobara nahi (pehle har baar server par: 571 baar 403) */
+    try { var j = await api("/ai-call/settings", null, "GET"); if (j.enabled === false) localStorage.setItem(OPT_OUT, "1"); else localStorage.removeItem(OPT_OUT); localStorage.setItem(PREF_AT, String(Date.now())); } catch (e) { _prefFailAt = Date.now(); }
   }
   function init() {
     var tries = 0; var findAdmin = function () { card(); if (!$("ai-call-card") && ++tries < 30) setTimeout(findAdmin, 800); }; findAdmin();

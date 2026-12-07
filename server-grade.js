@@ -16,7 +16,6 @@
   function takes(p) {
     return !!(p && cfg().serverGrading !== false && worker() && !p.isPractice && p.testMode === "Saved" && p.testId && Array.isArray(p.details) && !isAdminUser());
   }
-  async function token() { var a = auth(), u = a && a.currentUser; if (!u) throw new Error("login"); return await u.getIdToken(); }
   async function appCheck() { try { if (window.firebase && firebase.appCheck) { var r = await firebase.appCheck().getToken(false); return r && r.token || ""; } } catch (e) {} return ""; }
   function applyResult(item, r) {
     try {
@@ -80,11 +79,20 @@
       } catch (e) { part.forEach(function (x) { x.rej(e); }); }
     }
   }
+  async function token(force) { var a = auth(), u = a && a.currentUser; if (!u) throw new Error("login"); return await u.getIdToken(!!force); }
   async function post(path, body) {
-    var h = { Authorization: "Bearer " + await token(), "Content-Type": "application/json" }, ac = await appCheck();
-    if (ac) h["X-Firebase-AppCheck"] = ac;
-    var res = await fetch(worker() + path, { method: "POST", headers: h, body: JSON.stringify(body || {}), cache: "no-store" });
-    var data = {}; try { data = await res.json(); } catch (e) {}
+    /* v422: 401/403 par ek baar naya token le kar retry; 429/5xx/network par chhota backoff (pehle ek hi koshish => 20 users ek saath par sab fail) */
+    var res = null, data = {}, force = false;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      var h = { Authorization: "Bearer " + await token(force), "Content-Type": "application/json" }, ac = await appCheck();
+      if (ac) h["X-Firebase-AppCheck"] = ac;
+      try { res = await fetch(worker() + path, { method: "POST", headers: h, body: JSON.stringify(body || {}), cache: "no-store" }); }
+      catch (e) { if (attempt === 2) throw e; await new Promise(function (r) { setTimeout(r, 600 * (attempt + 1) + Math.random() * 400); }); continue; }
+      data = {}; try { data = await res.json(); } catch (e) {}
+      if ((res.status === 401 || res.status === 403) && !force) { force = true; continue; }
+      if ((res.status === 429 || res.status >= 500) && attempt < 2) { await new Promise(function (r) { setTimeout(r, 700 * (attempt + 1) + Math.random() * 500); }); continue; }
+      break;
+    }
     return { ok: res.ok && data.ok !== false, status: res.status, data: data };
   }
   function warm() { if (hideKeys()) { post("/exam/warm").catch(function () {}); } }

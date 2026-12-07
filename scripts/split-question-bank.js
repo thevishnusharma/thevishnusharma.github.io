@@ -24,7 +24,9 @@ for (let i = 0; i < list.length; i++) {
   const name = String(i + 1).padStart(2, '0') + '-' + slug(subject) + '.json', url = '/question-bank/chunks/' + slug(classId) + '/' + name;
   const out = Buffer.from(JSON.stringify(questions)); fs.writeFileSync(path.join(dir, name), out);
   manifest.chunkBytes += out.byteLength;
-  manifest.groups.push({ classId, subject, count: questions.length, url });
+  const ch = new Map(); const ok = (q) => { const t = q.text || q.textEN || q.textHI, o = q.options || q.optionsEN || q.optionsHI; return q.qType === 'subjective' ? !!t : !!(t && Array.isArray(o) && o.length >= 4 && o.slice(0, 4).every(Boolean) && Number.isFinite(Number(q.answer))); };
+  for (const q of questions) { const c = String(q.chapter || '').trim(); if (c && ok(q)) ch.set(c, (ch.get(c) || 0) + 1); }
+  manifest.groups.push({ classId, subject, count: questions.length, url, chapters: Array.from(ch.entries()) });
 }
 fs.mkdirSync(path.join(ROOT, 'question-bank'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'question-bank', 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');

@@ -9,85 +9,477 @@
       "classId": "class_10",
       "subject": "biology",
       "count": 89,
-      "url": "/question-bank/chunks/class-10/01-biology.json"
+      "url": "/question-bank/chunks/class-10/01-biology.json",
+      "chapters": [
+        [
+          "जैव प्रक्रम",
+          89
+        ]
+      ]
     },
     {
       "classId": "class_10",
       "subject": "Biology",
       "count": 3,
-      "url": "/question-bank/chunks/class-10/02-biology.json"
+      "url": "/question-bank/chunks/class-10/02-biology.json",
+      "chapters": [
+        [
+          "जैव प्रक्रम",
+          3
+        ]
+      ]
     },
     {
       "classId": "class_10",
       "subject": "Chemistry",
       "count": 621,
-      "url": "/question-bank/chunks/class-10/03-chemistry.json"
+      "url": "/question-bank/chunks/class-10/03-chemistry.json",
+      "chapters": [
+        [
+          "अम्ल, क्षारक, लवण",
+          171
+        ],
+        [
+          "कार्बन और उसके यौगिक",
+          166
+        ],
+        [
+          "धातु एवं अधातु",
+          150
+        ],
+        [
+          "रासायनिक अभिक्रियाएँ एवं समीकरण",
+          132
+        ]
+      ]
     },
     {
       "classId": "class_10",
       "subject": "Economics",
       "count": 456,
-      "url": "/question-bank/chunks/class-10/04-economics.json"
+      "url": "/question-bank/chunks/class-10/04-economics.json",
+      "chapters": [
+        [
+          "अर्थव्यवस्था एवं इसके विकास का इतिहास",
+          168
+        ],
+        [
+          "मुद्रा बचत एवं साख",
+          87
+        ],
+        [
+          "राज्य एवं राष्ट्र की आय",
+          107
+        ],
+        [
+          "हमारी वित्तीय संस्थाएं",
+          94
+        ]
+      ]
     },
     {
       "classId": "class_10",
       "subject": "Geography",
       "count": 281,
-      "url": "/question-bank/chunks/class-10/05-geography.json"
+      "url": "/question-bank/chunks/class-10/05-geography.json",
+      "chapters": [
+        [
+          "कृषि",
+          25
+        ],
+        [
+          "कृषि एवं वन संसाधन",
+          50
+        ],
+        [
+          "निर्माण उद्योग",
+          21
+        ],
+        [
+          "परिवहन और संचार",
+          30
+        ],
+        [
+          "प्राकृतिक आपदा : एक परिचय",
+          72
+        ],
+        [
+          "मानचित्र अध्‍ययन",
+          20
+        ],
+        [
+          "संसाधन एवं उपयोग",
+          63
+        ]
+      ]
     },
     {
       "classId": "class_10",
       "subject": "Hindi",
       "count": 961,
-      "url": "/question-bank/chunks/class-10/06-hindi.json"
+      "url": "/question-bank/chunks/class-10/06-hindi.json",
+      "chapters": [
+        [
+          "आविन्यों",
+          66
+        ],
+        [
+          "जित-जित मैं निरखत हूँ",
+          83
+        ],
+        [
+          "नाखून क्यों बढ़ते हैं",
+          82
+        ],
+        [
+          "नागरी लिपि",
+          81
+        ],
+        [
+          "नौबतखाने में इबादत",
+          72
+        ],
+        [
+          "परंपरा का मूल्यांकन",
+          82
+        ],
+        [
+          "बहादुर",
+          92
+        ],
+        [
+          "भारत से हम क्‍या सीखें",
+          87
+        ],
+        [
+          "मछली",
+          71
+        ],
+        [
+          "विष के दाँत",
+          96
+        ],
+        [
+          "शिक्षा और संस्कृति",
+          52
+        ],
+        [
+          "श्रम विभाजन और जाति प्रथा",
+          93
+        ]
+      ]
     },
     {
       "classId": "class_10",
       "subject": "Hindi ( padkhand)",
       "count": 797,
-      "url": "/question-bank/chunks/class-10/07-hindi-padkhand.json"
+      "url": "/question-bank/chunks/class-10/07-hindi-padkhand.json",
+      "chapters": [
+        [
+          "अक्षर ज्ञान",
+          57
+        ],
+        [
+          "अति सूधो सनेह को मारग है, मो अंसुवानिहिं लै बरसौ",
+          71
+        ],
+        [
+          "एक वृक्ष की हत्या",
+          69
+        ],
+        [
+          "जनतंत्र का जन्म",
+          70
+        ],
+        [
+          "प्रेम अयनि श्री राधिका, करील के कुंजन ऊपर वारौं",
+          73
+        ],
+        [
+          "भारतमाता",
+          75
+        ],
+        [
+          "मेरे बिना तुम प्रभु",
+          35
+        ],
+        [
+          "राम नाम बिनु बिरथे जगि जनमा जो नर दुख में दुख नहीं माने",
+          81
+        ],
+        [
+          "लौटकर आऊँगा फिर",
+          52
+        ],
+        [
+          "स्वदेशी",
+          77
+        ],
+        [
+          "हमारी नींद",
+          64
+        ],
+        [
+          "हिरोशिमा",
+          73
+        ]
+      ]
     },
     {
       "classId": "class_10",
       "subject": "Hindi वर्णिका",
       "count": 344,
-      "url": "/question-bank/chunks/class-10/08-hindi.json"
+      "url": "/question-bank/chunks/class-10/08-hindi.json",
+      "chapters": [
+        [
+          "ढ़हते विश्वास",
+          73
+        ],
+        [
+          "दही वाली मंगम्मा",
+          74
+        ],
+        [
+          "धरती कब तक घूमेगी",
+          68
+        ],
+        [
+          "नगर",
+          68
+        ],
+        [
+          "माँ",
+          61
+        ]
+      ]
     },
     {
       "classId": "class_10",
       "subject": "History",
       "count": 632,
-      "url": "/question-bank/chunks/class-10/09-history.json"
+      "url": "/question-bank/chunks/class-10/09-history.json",
+      "chapters": [
+        [
+          "Samajwad aur Samyavad",
+          28
+        ],
+        [
+          "अर्थ-व्यवस्था और आजीविका",
+          47
+        ],
+        [
+          "प्रेस–संस्कृति एवं राष्ट्रवाद",
+          25
+        ],
+        [
+          "भारत में राष्ट्रवाद",
+          171
+        ],
+        [
+          "यूरोप में राष्ट्रवाद",
+          45
+        ],
+        [
+          "यूरोप में राष्ट्रेवाद",
+          57
+        ],
+        [
+          "व्यापार और भूमंडलीकरण",
+          50
+        ],
+        [
+          "शहरीकरण एवं शहरी जीवन",
+          29
+        ],
+        [
+          "समाजवाद और साम्यवाद",
+          97
+        ],
+        [
+          "हिन्द-चीन में राष्ट्रवादी आंदोलन",
+          83
+        ]
+      ]
     },
     {
       "classId": "class_10",
       "subject": "Mathematics",
       "count": 1141,
-      "url": "/question-bank/chunks/class-10/10-mathematics.json"
+      "url": "/question-bank/chunks/class-10/10-mathematics.json",
+      "chapters": [
+        [
+          "A.P",
+          142
+        ],
+        [
+          "Circle",
+          56
+        ],
+        [
+          "दो चरों वाले रैखिक समीकरण युग्म",
+          116
+        ],
+        [
+          "द्विघात समीकरण",
+          129
+        ],
+        [
+          "निर्देशांक ज्यामिति",
+          197
+        ],
+        [
+          "बहुपद",
+          293
+        ],
+        [
+          "वास्‍तविक संख्या",
+          200
+        ]
+      ]
     },
     {
       "classId": "class_10",
       "subject": "Physics",
       "count": 704,
-      "url": "/question-bank/chunks/class-10/11-physics.json"
+      "url": "/question-bank/chunks/class-10/11-physics.json",
+      "chapters": [
+        [
+          "ऊर्जा के स्रोत",
+          96
+        ],
+        [
+          "प्रकाश का परावर्तन तथा अपवर्तन",
+          194
+        ],
+        [
+          "मानव नेत्र तथा रंगबिरंगा संसार",
+          147
+        ],
+        [
+          "विद्युत",
+          134
+        ],
+        [
+          "विद्युत धारा के चुंबकीय प्रभाव",
+          99
+        ]
+      ]
     },
     {
       "classId": "class_10",
       "subject": "Sanskrit",
       "count": 1164,
-      "url": "/question-bank/chunks/class-10/12-sanskrit.json"
+      "url": "/question-bank/chunks/class-10/12-sanskrit.json",
+      "chapters": [
+        [
+          "अलसकथा",
+          93
+        ],
+        [
+          "कर्णस्य दानवीरता",
+          74
+        ],
+        [
+          "कर्मवीर कथा",
+          62
+        ],
+        [
+          "नीतिश्लोकाः",
+          79
+        ],
+        [
+          "पाटलिपुत्रवैभवम्",
+          112
+        ],
+        [
+          "भारतमहिमा",
+          75
+        ],
+        [
+          "भारतीयसंस्काराः",
+          65
+        ],
+        [
+          "मङ्गलम्",
+          96
+        ],
+        [
+          "मन्दाकिनीवर्णनम्",
+          89
+        ],
+        [
+          "विश्‍वशांतिः",
+          78
+        ],
+        [
+          "व्याघ्रपथिककथा",
+          76
+        ],
+        [
+          "शास्त्रकाराः",
+          81
+        ],
+        [
+          "संस्कृत साहित्य लेखिका:",
+          89
+        ],
+        [
+          "स्वामी दयानन्दः",
+          94
+        ]
+      ]
     },
     {
       "classId": "class_10",
       "subject": "Science",
       "count": 245,
-      "url": "/question-bank/chunks/class-10/13-science.json"
+      "url": "/question-bank/chunks/class-10/13-science.json",
+      "chapters": [
+        [
+          "BIO",
+          19
+        ],
+        [
+          "BIO CHAPTER 1",
+          37
+        ],
+        [
+          "CHEMISTRY",
+          103
+        ],
+        [
+          "MOTION 9TH",
+          86
+        ]
+      ]
     },
     {
       "classId": "class_10",
       "subject": "हिंदी व्याकरण",
       "count": 257,
-      "url": "/question-bank/chunks/class-10/14-subject.json"
+      "url": "/question-bank/chunks/class-10/14-subject.json",
+      "chapters": [
+        [
+          "लिंग",
+          59
+        ],
+        [
+          "वचन",
+          37
+        ],
+        [
+          "वर्ण",
+          41
+        ],
+        [
+          "शब्द",
+          46
+        ],
+        [
+          "संज्ञा",
+          74
+        ]
+      ]
     }
   ]
 }

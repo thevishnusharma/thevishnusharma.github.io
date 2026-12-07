@@ -10,7 +10,23 @@ import { getLegacyAuth, getLegacyStudentSession, setLegacyQuestionBank } from '.
   function studentClass() {
     var s = getLegacyStudentSession(); return String(s && s.classId || "");
   }
-  function readJson(url) { return fetch(url, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+  /* v422: har fetch par timeout + retry (pehle koi timeout nahi tha: slow/choked net par "Loading question bank..." hamesha ke liye atka rehta tha) */
+  function readJsonOnce(url, ms) {
+    var ctl = typeof AbortController === "function" ? new AbortController() : null, timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, ms) : 0;
+    return fetch(url, ctl ? { cache: "no-cache", signal: ctl.signal } : { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (v) { clearTimeout(timer); return v; }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function readJson(url, opt) {
+    opt = opt || {}; var tries = opt.tries || 3, ms = opt.ms || 15000, n = 0;
+    return new Promise(function (res, rej) {
+      (function go() {
+        readJsonOnce(url, ms).then(res, function (e) {
+          if (++n >= tries || /HTTP 4(0[0-9]|1[0-9]|2[0-8])/.test(String(e && e.message))) return rej(e);   // 4xx (429 chhodkar) par retry bekaar
+          setTimeout(go, 500 * n * n + Math.random() * 300);
+        });
+      })();
+    });
+  }
   function resetOldFullBank() {
     if (resetDone) return; resetDone = true;
     try { setLegacyQuestionBank([]); } catch (e) { window.questionBank = []; }
@@ -21,7 +37,7 @@ import { getLegacyAuth, getLegacyStudentSession, setLegacyQuestionBank } from '.
     if (indexPromise) return indexPromise;
     indexPromise = readJson(MANIFEST_URL).then(function (staticIndex) {
       var url = workerUrl(); if (!url) return staticIndex;
-      return readJson(url + "/bank/meta").then(function (meta) {
+      return readJson(url + "/bank/meta", { tries: 1, ms: 4000 }).then(function (meta) {
         if (!Array.isArray(meta.groups) || !meta.groups.length) return staticIndex;
         var local = new Map((staticIndex.groups || []).map(function (g) { return [g.classId + "\n" + g.subject, g]; }));
         return { schemaVersion: 1, count: meta.count || staticIndex.count, updatedAt: meta.updatedAt || 0, groups: meta.groups.map(function (g) { return Object.assign({}, local.get(g.classId + "\n" + g.subject) || {}, g); }) };
@@ -38,7 +54,7 @@ import { getLegacyAuth, getLegacyStudentSession, setLegacyQuestionBank } from '.
     var p = Promise.resolve(window.__bankIdb && window.__bankIdb.get ? window.__bankIdb.get(id) : null).then(function (cached) {
       if (Array.isArray(cached)) return cached;
       var url = workerUrl(), remote = url && g.key ? url + "/bank/chunk?classId=" + encodeURIComponent(g.classId) + "&subject=" + encodeURIComponent(g.subject) : "";
-      var request = remote ? readJson(remote).catch(function () { if (!g.url) throw new Error("Question bank chunk offline hai"); return readJson(g.url); }) : (g.url ? readJson(g.url) : Promise.reject(new Error("Question bank chunk URL nahi mila")));
+      var request = remote ? readJson(remote, { tries: 1, ms: 12000 }).catch(function () { if (!g.url) throw new Error("Question bank chunk offline hai"); return readJson(g.url, { tries: 3, ms: 20000 }); }) : (g.url ? readJson(g.url, { tries: 3, ms: 20000 }) : Promise.reject(new Error("Question bank chunk URL nahi mila")));
       return request.then(function (arr) {
         if (!Array.isArray(arr)) throw new Error("Question bank chunk galat format mein hai");
         try { window.__bankIdb && window.__bankIdb.put && window.__bankIdb.put(arr, id); } catch (e) {}
@@ -75,7 +91,29 @@ import { getLegacyAuth, getLegacyStudentSession, setLegacyQuestionBank } from '.
     if (!groups.length) throw new Error("Is class ke liye question bank nahi mila: " + classId);
     return loadGroups(groups, index, "all");
   }
-  window.VSQuestionBankChunks = { loadSubject: loadSubject, loadAll: loadAll, getIndex: getIndex };
+  /* v422 ROOT FIX (Practice): chapter list ke liye 7.5 MB ka poora class-bank download karna zaroori nahi.
+     Manifest/Worker meta me har group ka chapter index hota hai => list turant (kuch KB), sawal ke chunk sirf Start dabane par, sirf chune hue subjects ke. */
+  async function chapterIndex(labelFn) {
+    var index = await getIndex(), classId = studentClass(), data = {}, where = {}, usable = true;
+    var groups = index.groups.filter(function (g) { return !classId || g.classId === classId; });
+    if (!groups.length && !classId) groups = index.groups;
+    groups.forEach(function (g) {
+      if (!Array.isArray(g.chapters)) { usable = false; return; }
+      g.chapters.forEach(function (row) {
+        var c = row[0], n = Number(row[1]) || 0, label = labelFn ? labelFn(g.subject, c) : g.subject; if (!c || !label || n <= 0) return;
+        (data[label] = data[label] || {})[c] = (data[label][c] || 0) + n;
+        var k = label + "\n" + c; (where[k] = where[k] || []).push(g);
+      });
+    });
+    return { data: data, where: where, usable: usable && Object.keys(data).length > 0, index: index };
+  }
+  async function loadChosen(pairs, ci) {
+    var seen = new Set(), groups = [];
+    pairs.forEach(function (p) { (ci.where[p[0] + "\n" + p[1]] || []).forEach(function (g) { var id = g.classId + "\n" + g.subject; if (!seen.has(id)) { seen.add(id); groups.push(g); } }); });
+    if (!groups.length) throw new Error("Chune hue chapters ka bank nahi mila");
+    return loadGroups(groups, ci.index, "chosen");
+  }
+  window.VSQuestionBankChunks = { loadSubject: loadSubject, loadAll: loadAll, getIndex: getIndex, chapterIndex: chapterIndex, loadChosen: loadChosen };
   // Weak-topic actions historically sampled the entire questionBank. Load the
   // student's complete class bank before delegating so chunk mode preserves it.
   if (window.VishnuExtras && typeof window.VishnuExtras.startWeakChapterPractice === "function") {
@@ -123,4 +161,4 @@ import { getLegacyAuth, getLegacyStudentSession, setLegacyQuestionBank } from '.
     });
   }, true);
 
-export { loadSubject, loadAll, getIndex };
+export { loadSubject, loadAll, getIndex, chapterIndex, loadChosen };

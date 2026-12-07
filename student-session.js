@@ -30,9 +30,21 @@
         var v = fb(); if (!v) return Promise.resolve(false);
         return Promise.resolve(v.authReady).catch(function () {}).then(function () {
           var u = v.auth && v.auth.currentUser; if (!u) return false;
-          return v.db.collection("studentSessions").doc(u.uid).get().then(function (d) { ok = !!(d.exists && String(d.data().mobile) === String(mobile)); return ok; }).catch(function () { return false; });
+          /* v422: Worker-verified login (custom token) me role+mobile Google-signed token ke andar hota hai — Firestore Rules (sessMobile) bhi yahi maante hain.
+             Pehle sirf studentSessions doc dekha jaata tha, jo is login me banta nahi => My Batches / doubts "logout karke login karein" par atak jaate the. */
+          var viaClaim = typeof u.getIdTokenResult === "function" ? u.getIdTokenResult().then(function (r) {
+            var c = (r && r.claims) || {}, a = String(c.mobile || ""), b = String(mobile || "");
+            return c.role === "student" && a && (a === b || a.slice(-10) === b.slice(-10)) ? true : null;
+          }).catch(function () { return null; }) : Promise.resolve(null);
+          return viaClaim.then(function (hit) { if (hit) { ok = true; return true; } return checkDoc(u, mobile); });
         });
       } catch (e) { return Promise.resolve(false); }
     }
   };
+  function checkDoc(u, mobile) {
+    var v = fb(); if (!v) return Promise.resolve(false);
+    return v.db.collection("studentSessions").doc(u.uid).get().then(function (d) {
+      ok = !!(d.exists && String(d.data().mobile) === String(mobile)); return ok;
+    }).catch(function () { return false; });
+  }
 })();

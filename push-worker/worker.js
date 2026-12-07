@@ -216,7 +216,15 @@ async function handleBank(request, env, pathname) {
     const updatedAt = Date.now(), oldMeta = JSON.parse((await env.BANK_KV.get('bank_meta')) || '{}'), groups = [];
     for (const [key, questions] of grouped) {
       const [classId, subject] = JSON.parse(key), chunkKey = 'bank_chunk:' + updatedAt + ':' + encodeURIComponent(classId) + ':' + encodeURIComponent(subject);
-      await env.BANK_KV.put(chunkKey, JSON.stringify(questions)); groups.push({ classId, subject, count: questions.length, key: chunkKey });
+      await env.BANK_KV.put(chunkKey, JSON.stringify(questions));
+      /* v422: chapter index (sirf valid sawal) — Practice screen chapter list isse banti hai, poora bank download nahi hota */
+      const chap = new Map();
+      for (const q of questions) {
+        const t = q.text || q.textEN || q.textHI, o = q.options || q.optionsEN || q.optionsHI, c = String(q.chapter || '').trim();
+        const ok = q.qType === 'subjective' ? !!t : !!(t && Array.isArray(o) && o.length >= 4 && o.slice(0, 4).every(Boolean) && Number.isFinite(Number(q.answer)));
+        if (ok && c) chap.set(c, (chap.get(c) || 0) + 1);
+      }
+      groups.push({ classId, subject, count: questions.length, key: chunkKey, chapters: Array.from(chap.entries()).slice(0, 500) });
     }
     await env.BANK_KV.put('bank', buf);
     await env.BANK_KV.put('bank_meta', JSON.stringify({ exists: true, updatedAt, count: Number(request.headers.get('X-Bank-Count')) || bank.length, bytes: buf.byteLength, by: email, groups }));
@@ -566,8 +574,12 @@ async function aiCallStudent(request, env) {
   if (!env.SERVICE_ACCOUNT_JSON) throw new HttpErr(500, 'SERVICE_ACCOUNT_JSON secret set nahi hai');
   const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), pid = env.PROJECT_ID || sa.project_id;
   const user = await verifyIdToken((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), pid);
-  const uid = String(user.sub || ''), session = uid && await fsGetFields(env, 'studentSessions/' + encodeURIComponent(uid));
-  const mobile = fsStr(session, 'mobile');
+  const uid = String(user.sub || '');
+  /* v422 ROOT FIX: Worker-verified login (custom token) me role+mobile token ke andar hota hai (forge nahi ho sakta, Google-signed).
+     Pehle yahan hamesha studentSessions/{uid} doc maanga jaata tha, jo custom-token login me banta hi nahi (client likh nahi pata) =>
+     /exam/questions, /exam/warm, /ai-call/* sab par 403 => test me 0 sawal. Ab token claim pehle, session doc sirf purane anonymous login ke liye. */
+  let mobile = user.role === 'student' && user.mobile ? String(user.mobile) : '';
+  if (!mobile && uid) { const session = await fsGetFields(env, 'studentSessions/' + encodeURIComponent(uid)); mobile = fsStr(session, 'mobile'); }
   if (!mobile) throw new HttpErr(403, 'Student session verify nahi hui. Dobara login karein.');
   const student = await fsGetFields(env, 'students/' + encodeURIComponent(mobile));
   const instituteId = fsStr(student, 'instituteId');
