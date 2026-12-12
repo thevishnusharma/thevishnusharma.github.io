@@ -57,7 +57,7 @@
   /* The Vishnu Sharma/<inst> folder dhoondo, na mile to banao */
   function folder(name, parent) {
     var key = (parent || "root") + "/" + name; if (folders[key]) return Promise.resolve(folders[key]);
-    var q = "name='" + name.replace(/'/g, "\\'") + "' and mimeType='application/vnd.google-apps.folder' and trashed=false and '" + (parent || "root") + "' in parents";
+    var q = "name='" + name.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "' and mimeType='application/vnd.google-apps.folder' and trashed=false and '" + (parent || "root") + "' in parents";
     return api("GET", "https://www.googleapis.com/drive/v3/files?fields=files(id)&q=" + enc(q)).then(function (j) {
       if (j.files && j.files.length) return j.files[0].id;
       return api("POST", "https://www.googleapis.com/drive/v3/files?fields=id", { name: name, mimeType: "application/vnd.google-apps.folder", parents: parent ? [parent] : undefined }).then(function (f) { return f.id; });

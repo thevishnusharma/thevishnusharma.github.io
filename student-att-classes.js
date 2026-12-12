@@ -143,12 +143,12 @@
     if (live) {
       var d0 = dur(live.i), pr = d0 ? Math.max(0, Math.min(100, Math.round(100 * (now - live.t) / d0))) : 0, link = live.i.liveUrl || (live.i.ytId ? "https://www.youtube.com/watch?v=" + live.i.ytId : "");
       hero = '<div class="sac-now"><span class="sac-pill">LIVE ABHI</span><h2>' + esc(live.i.title || live.i.subject || "Class") + "</h2><p>" + esc([live.i.teacher, live.i.subject].filter(Boolean).join(" · ")) + " · " + tm(live.t) + (d0 ? " – " + tm(live.t + d0) : "") + "</p>" + (d0 ? '<div class="sac-bar"><i style="width:' + pr + '%"></i></div>' : "") + '<button class="sac-btn" id="sac-join">Class join karein</button></div>';
-      hero = hero.replace("", ""); ST.link = link;
+      ST.link = (window.vsSafeUrl ? window.vsSafeUrl(link) : link);
     }
     var tl = day.length ? '<div class="sac-tl">' + day.map(function (x) { var st = state(x), i = x.i; return '<div class="sac-ev ' + (st === "now" ? "now" : st === "done" ? "done" : "") + '"><div class="sac-row"><span class="t">' + tm(x.t) + (dur(i) ? " – " + tm(x.t + dur(i)) : "") + '</span><span class="sac-tag ' + (st === "now" ? "N" : st === "done" ? "P" : "U") + '">' + (st === "now" ? "Chal rahi hai" : st === "done" ? "Done" : "Aane wali") + "</span></div><h3>" + esc(i.title || i.subject || "Class") + '</h3><div class="m">' + esc([i.subject, i.chapter, i.teacher].filter(Boolean).join(" · ")) + "</div></div>"; }).join("") + "</div>" : '<div class="sac-card"><div class="sac-empty">Is din koi class schedule nahi hai.</div></div>';
     var wk = week.map(function (d) { var k2 = ymd(d), subs = {}; items.forEach(function (x) { if (ymd(new Date(x.t)) === k2) subs[x.i.subject || x.i.title || "Class"] = 1; }); var l = Object.keys(subs); return '<div class="h">' + DN[d.getDay()] + "</div><div>" + (l.length ? esc(l.join(", ")) : "—") + "</div>"; }).join("");
     o.innerHTML = shell("cls", "Classes", ST.day === ymd(today) ? "Aaj ki timetable" : "Timetable", '<div class="sac-days">' + strip + "</div>" + hero + '<div class="sac-lbl" style="margin:4px 0 12px">Saare classes</div>' + tl + '<div class="sac-card" style="margin-top:20px"><span class="sac-lbl">Is hafte ki timetable</span><div class="sac-wk">' + wk + "</div></div>"); wire();
     o.querySelectorAll("[data-d]").forEach(function (x) { x.onclick = function () { ST.day = x.dataset.d; drawCls(); }; });
-    var j = document.getElementById("sac-join"); if (j) j.onclick = function () { if (ST.link) window.open(ST.link, "_blank", "noopener"); else { close(); V.openStudent(); } };
+    var j = document.getElementById("sac-join"); if (j) j.onclick = function () { if (ST.link && (!window.vsSafeUrl || window.vsSafeUrl(ST.link))) window.open(ST.link, "_blank", "noopener"); else { close(); V.openStudent(); } };
   }
 })();

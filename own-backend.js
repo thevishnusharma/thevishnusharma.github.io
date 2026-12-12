@@ -107,8 +107,11 @@
   var META = { fromCache: false, hasPendingWrites: false };
   function randomId() {
     var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', s = '';
-    var a = (W.crypto && W.crypto.getRandomValues) ? W.crypto.getRandomValues(new Uint8Array(20)) : null;
-    for (var i = 0; i < 20; i++) s += chars[(a ? a[i] : Math.floor(Math.random() * 256)) % chars.length];
+    var lim = 256 - (256 % chars.length);
+    while (s.length < 20) {
+      var a = (W.crypto && W.crypto.getRandomValues) ? W.crypto.getRandomValues(new Uint8Array(32)) : null;
+      for (var i = 0; i < 32 && s.length < 20; i++) { var b = a ? a[i] : Math.floor(Math.random() * 256); if (b < lim) s += chars[b % chars.length]; }
+    }
     return s;
   }
   function mkDocSnap(coll, id, raw) { // raw = decoded data object, ya null (exists:false)

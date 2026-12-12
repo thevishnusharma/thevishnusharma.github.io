@@ -125,3 +125,18 @@
     } catch (e) {}
   });
 })();
+
+
+/* ---- v4: vsSafeUrl(u) — sirf http(s), mailto/tel, blob, data:image/* aur relative URL guzarne deta hai. javascript:/vbscript:/data:text -> "" ---- */
+(function () {
+  "use strict";
+  window.vsSafeUrl = function (u) {
+    try {
+      var s = String(u == null ? "" : u).trim();
+      if (!s) return "";
+      if (/^data:image\/(png|jpe?g|gif|webp|svg\+xml|x-icon|avif)[;,]/i.test(s)) return s;
+      var x = new URL(s, location.href);
+      return /^(https?:|mailto:|tel:|blob:)$/.test(x.protocol) ? s : "";
+    } catch (e) { return ""; }
+  };
+})();

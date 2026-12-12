@@ -126,7 +126,7 @@
       var counts = {}; pairs.forEach(function (p) { counts[p[0]] = p[1]; }); renderColls(counts);
       $('btnCopy').disabled = state.role !== 'owner';
       log('Check ho gaya. role=' + state.role, state.role === 'owner' ? 'ok' : 'warn');
-    }).catch(function (e) { $('checkOut').innerHTML = '<span class="bad">' + friendly(e) + '</span>'; log('Check fail: ' + friendly(e), 'bad'); });
+    }).catch(function (e) { var bad = document.createElement('span'); bad.className = 'bad'; bad.textContent = String(friendly(e)); $('checkOut').textContent = ''; $('checkOut').appendChild(bad); log('Check fail: ' + friendly(e), 'bad'); });
   }
   function runCopy() {
     if (state.running) return; state.running = true; $('btnCopy').disabled = true;

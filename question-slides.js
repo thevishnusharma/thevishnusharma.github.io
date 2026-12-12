@@ -179,7 +179,7 @@
 
     var top = mk("div", "qsl-top");
     var lg = o.logo === undefined ? logoUrl : o.logo;
-    if (lg) { var li = mk("img", "qsl-logo"); li.src = lg; li.alt = ""; top.appendChild(li); } else { top.appendChild(mk("span", "")); }
+    if (lg) { var li = mk("img", "qsl-logo"); li.src = (window.vsSafeUrl ? window.vsSafeUrl(lg) : lg); li.alt = ""; top.appendChild(li); } else { top.appendChild(mk("span", "")); }
     var chipTxt = isBlank ? ("✍️ प्रश्न " + no + " · हल" + (o.parts > 1 ? " " + o.part + "/" + o.parts : "")) : ((isAns ? "✅ उत्तर · " : "प्रश्न ") + no + " / " + total);
     var no_ = mk("span", "qsl-no", chipTxt);
     no_.style.background = th.card; no_.style.border = "2px solid " + th.line; no_.style.color = (isAns || isBlank) ? th.accent : th.text;

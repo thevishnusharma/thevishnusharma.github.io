@@ -196,7 +196,7 @@ function updateMathPreview() {
     // Manual Mode: show exactly what will be rendered from the admin's own LaTeX, no auto-detect
     if (hint) hint.style.display = "none";
     box.style.display = "block";
-    body.innerHTML = src;
+    body.textContent = src;
     renderMathIn(body);
     return;
   }
@@ -205,7 +205,7 @@ function updateMathPreview() {
   var formatted = autoFormatMathText(src);
   if (formatted === src) { box.style.display = "none"; return; }
   box.style.display = "block";
-  body.innerHTML = formatted;
+  body.textContent = formatted;
   renderMathIn(body);
 }
 window.updateMathPreview = updateMathPreview;
@@ -1474,7 +1474,7 @@ function renderManageChapters(){
   var subject=msel.value;
   if(!subject){section.innerHTML='<p style="color:#9ca3af;font-size:.84rem;text-align:center;padding:12px 0;">Select a subject above to see its chapters</p>';return;}
   var chapters=getAllChapters(subject),customChaps=getCustomChapters(subject);
-  var html='<div style="font-weight:700;color:#1e293b;font-size:.9rem;margin-bottom:10px;display:flex;align-items:center;gap:6px;">📖 &ldquo;'+subject+'&rdquo; Chapters <span style="background:#dcfce7;color:#166534;font-size:.75rem;padding:2px 8px;border-radius:20px;">'+chapters.length+'</span></div>';
+  var html='<div style="font-weight:700;color:#1e293b;font-size:.9rem;margin-bottom:10px;display:flex;align-items:center;gap:6px;">📖 &ldquo;'+String(subject).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];})+'&rdquo; Chapters <span style="background:#dcfce7;color:#166534;font-size:.75rem;padding:2px 8px;border-radius:20px;">'+chapters.length+'</span></div>';
   if(!chapters.length){section.innerHTML=html+'<p style="color:#9ca3af;font-size:.84rem;">No chapters found.</p>';return;}
   html+='<div style="display:flex;flex-direction:column;gap:5px;">';
   chapters.forEach(function(ch){

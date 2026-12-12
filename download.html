@@ -555,7 +555,7 @@ footer{border-top:0;color:var(--mut);box-shadow:inset 0 8px 14px -10px var(--sd)
     if(busy)return;busy=true;btn.textContent="Preparing\u2026";
     var name=(String(it.name||"").replace(/[\\\/:*?"<>|]+/g,"").replace(/\s+/g," ").trim()||(it.apk.split("/").pop()||"app").replace(/\.apk$/i,"").split("?")[0])+".apk";
     fastUrl(it.apk).then(function(u){
-      if(u.indexOf(WORKER)===0&&(!isAndroid()||isRealChrome())&&window.Blob&&window.URL&&URL.createObjectURL){
+      if((u===WORKER||u.indexOf(WORKER+"/")===0)&&(!isAndroid()||isRealChrome())&&window.Blob&&window.URL&&URL.createObjectURL){
         blobDownload(u,name,btn,function(){openApkInChrome(it.apk)});
       }else{btn.textContent="Download APK";busy=false;openApkInChrome(u)}
     });
