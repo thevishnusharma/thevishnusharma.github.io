@@ -1,8 +1,8 @@
 
   (function () {
     var LIBS = {
-      chart:    ["https://cdn.jsdelivr.net/npm/chart.js"],
-      tesseract:["https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"],
+      chart:    ["https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"],
+      tesseract:["https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"],
       xlsx:     ["https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"],
       html2pdf: ["https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"],
       jspdf:    ["https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"],
@@ -32,7 +32,7 @@
         "https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js",
         "https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js",
         "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
-        "https://unpkg.com/@babel/standalone@7/babel.min.js",
+        "https://unpkg.com/@babel/standalone@7.24.7/babel.min.js",
         "solids-lab-boot.js?v=1"
       ]
     };

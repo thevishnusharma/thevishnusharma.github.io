@@ -86,3 +86,108 @@ html{-webkit-tap-highlight-color:transparent}
 a,button,[role="button"],input,select,label,.cd-card,.sn-row,.sn-tile{touch-action:manipulation}
 #ssp-page .ssp-body>*{animation:snOvlIn .22s cubic-bezier(.2,.8,.2,1) both}
 #ssp-page .ssp-body>*:nth-child(2){animation-delay:.03s}#ssp-page .ssp-body>*:nth-child(3){animation-delay:.06s}#ssp-page .ssp-body>*:nth-child(4){animation-delay:.09s}
+
+
+/* =====================================================================
+   v4 — EXTRA SMOOTHNESS (scroll / tap / page-switch)
+   ===================================================================== */
+
+/* 13) Neumorphism shadows halka: bade blur-radius ka shadow har scroll-frame par repaint hota hai.
+       Look same (light+dark pair), bas radius chhota => GPU/CPU kaafi kam. */
+html:root{
+  --nm-out:5px 5px 10px var(--nm-d),-5px -5px 10px var(--nm-l);
+  --nm-out-sm:3px 3px 6px var(--nm-d),-3px -3px 6px var(--nm-l);
+  --nm-in:inset 4px 4px 8px var(--nm-d),inset -4px -4px 8px var(--nm-l);
+  --nm-in-sm:inset 2px 2px 5px var(--nm-d),inset -2px -2px 5px var(--nm-l);
+}
+
+/* 14) Card entry animation chhota + sirf GPU props (pehle .6s, 30px — har re-render par dobara chalta tha) */
+.card{animation-duration:.2s!important;animation-timing-function:cubic-bezier(.2,.8,.2,1)!important}
+@keyframes slideUpFade{0%{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+
+/* 15) Scroll chal raha ho to: hover/tap-hit-test band, infinite animations pause, tap-feedback transition band.
+       (JS `vs-scrolling` class lagata hai, 140ms scroll ruke to hata deta hai) */
+html.vs-scrolling body{pointer-events:none}
+html.vs-scrolling *,html.vs-scrolling *::before,html.vs-scrolling *::after{animation-play-state:paused!important}
+
+/* 16) Fixed floating layers apni GPU layer par — scroll par repaint nahi */
+#sn-nav,#an-nav,.oa-tab,.site-header,#sn-sheet-bg,.qnav-fab{transform:translateZ(0);backface-visibility:hidden}
+
+/* 17) Bhaari / off-screen sections ko browser skip kare (first paint + scroll dono tez) */
+.cd-wrap,.cd-hero,.analysis-table-wrap,.bm-tablewrap,.att-list,.av2-list,.sol-list,.q-nav-grid{
+  content-visibility:auto;contain-intrinsic-size:auto 240px}
+
+/* 18) Images: decode main thread block na kare */
+img{image-rendering:auto}
+img[decoding="async"]{content-visibility:auto}
+
+/* 19) Overscroll bounce/glow aur pull-to-refresh jhatka band (app jaisa feel) */
+html,body{overscroll-behavior-y:none}
+body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* 20) Input/button par tap par zoom/selection flicker band */
+button,.btn-primary,.btn-secondary,.cd-card,.sn-tile,.sn-row,.test-card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
+
+/* 21) Low-end phone (lg-lite): shadows aur gradient aur bhi halke */
+html.lg-lite{
+  --nm-out:3px 3px 6px var(--nm-d),-3px -3px 6px var(--nm-l);
+  --nm-out-sm:2px 2px 4px var(--nm-d),-2px -2px 4px var(--nm-l);
+  --nm-in:inset 3px 3px 5px var(--nm-d),inset -3px -3px 5px var(--nm-l);
+  --nm-in-sm:inset 2px 2px 3px var(--nm-d),inset -2px -2px 3px var(--nm-l)}
+html.lg-lite .card{animation:none!important}
+html.lg-lite #ssp-page .ssp-body>*{animation:none!important}
+
+
+/* =====================================================================
+   v5 — SLIDE EVERYTHING: har screen / page / sheet slide ke saath khulta hai
+   Sirf transform+opacity (GPU). fill-mode `backwards` => animation ke baad element apni asli style par, koi transform nahi atakta.
+   Display:none -> visible hote hi animation khud dobara chalti hai (JS ki zarurat nahi).
+   ===================================================================== */
+@keyframes vsSlideR{from{opacity:0;transform:translate3d(28px,0,0)}to{opacity:1;transform:none}}
+@keyframes vsSlideUp{from{opacity:0;transform:translate3d(0,26px,0)}to{opacity:1;transform:none}}
+@keyframes vsFade{from{opacity:0}to{opacity:1}}
+
+/* Main screens: login, student home, admin panel, exam, result, solution */
+#student-auth-screen,#admin-login-form,#home-screen,#exam-screen,
+#result-screen,#solution-screen,#practice-result-screen{
+  animation:vsSlideR .24s cubic-bezier(.22,.8,.24,1) backwards}
+
+/* Overlay pages (Batch, More/Analysis, Settings, Admin Batch): pehle fade-up tha, ab right se slide */
+#bm-student:not(.bm-hidden),#sn-page[style*="block"],#ssp-page[style*="block"],#asp-page[style*="block"],#bm-admin{
+  animation:vsSlideR .26s cubic-bezier(.22,.8,.24,1) backwards}
+#ssp-page .ssp-body>*{animation:vsSlideUp .24s cubic-bezier(.22,.8,.24,1) backwards}
+
+/* Bottom sheets / panels neeche se slide-up; dim backdrop fade */
+.test-analysis-sheet,.bm-sheet{animation:vsSlideUp .26s cubic-bezier(.22,.8,.24,1) backwards}
+.test-analysis-overlay,#sn-sheet-bg,.qnav-backdrop,.bm-modal{animation:vsFade .2s ease-out backwards}
+
+/* Lists/cards ek ke baad ek halke se slide (pehle 6 hi — zyada par stagger lag deta hai) */
+#test-cards-list>*,#students-directory-list>*,#bank-list>*,.bm-item{animation:vsSlideUp .22s cubic-bezier(.22,.8,.24,1) backwards}
+#test-cards-list>:nth-child(2),#students-directory-list>:nth-child(2),#bank-list>:nth-child(2),.bm-item:nth-child(2){animation-delay:.03s}
+#test-cards-list>:nth-child(3),#students-directory-list>:nth-child(3),#bank-list>:nth-child(3),.bm-item:nth-child(3){animation-delay:.06s}
+#test-cards-list>:nth-child(4),#students-directory-list>:nth-child(4),#bank-list>:nth-child(4),.bm-item:nth-child(4){animation-delay:.09s}
+#test-cards-list>:nth-child(n+5),#students-directory-list>:nth-child(n+5),#bank-list>:nth-child(n+5),.bm-item:nth-child(n+5){animation-delay:.12s}
+
+/* Tab content (Home/Tests/Batch...) badalte waqt halka slide */
+.tab-content,.tab-pane,.admin-tab-content,.bm-panel,.bm-content{animation:vsFade .18s ease-out backwards}
+
+/* Low-end phone / reduce-motion: slide band, seedha dikhao */
+html.lg-lite #student-auth-screen,html.lg-lite #admin-login-form,html.lg-lite #home-screen,html.lg-lite #exam-screen,html.lg-lite #result-screen,html.lg-lite #solution-screen,
+html.lg-lite #test-cards-list>*,html.lg-lite #students-directory-list>*,html.lg-lite #bank-list>*,html.lg-lite .bm-item{animation:none!important}
+
+
+/* =====================================================================
+   v6 — TAP FEEL: dabate hi turant halka "press" (scale), chhodte hi wapas. Sirf transform => GPU.
+   ===================================================================== */
+.cd-card,.sn-tile,.sn-row,.test-card,.bm-item,.btn-primary,.btn-secondary,.btn-ghost,.btn-pager,.mode-btn,.chapter-choice,#sn-nav button,#an-nav button{
+  transition:transform .14s cubic-bezier(.2,.8,.2,1),box-shadow .14s,background-color .14s,opacity .14s!important}
+@media (hover:none){
+  .cd-card:active,.sn-tile:active,.sn-row:active,.test-card:active,.bm-item:active,.btn-primary:active,.btn-secondary:active,
+  .btn-ghost:active,.btn-pager:active,.mode-btn:active,.chapter-choice:active,#sn-nav button:active,#an-nav button:active{
+    transform:scale(.97)!important;transition-duration:.06s!important}
+}
+/* Skeleton shimmer helper (loading placeholder) — class `vs-skel` kisi bhi block par lagao */
+.vs-skel{background:linear-gradient(90deg,#e4e8f2 25%,#f3f5fb 50%,#e4e8f2 75%);background-size:200% 100%;animation:vsSk 1.1s linear infinite;border-radius:14px;min-height:16px}
+@keyframes vsSk{to{background-position:-200% 0}}
+html.lg-lite .cd-card:active,html.lg-lite .sn-tile:active,html.lg-lite .btn-primary:active{transform:none!important}

@@ -106,3 +106,64 @@
   }
   document.body ? boot() : document.addEventListener("DOMContentLoaded", boot);
 })();
+
+
+/* ---- v4: SCROLL-IDLE + IMAGE DECODE ------------------------------------------------------------
+   a) Scroll ke dauran <html>.vs-scrolling (smooth-ui.css #15): hit-testing aur infinite animations pause -> scroll 60fps.
+      Passive + capture listener (scroll bubble nahi karta, isliye capture) — har inner scroll container ke liye ek hi listener.
+   b) Naye <img> par decoding=async + (agar viewport ke neeche) loading=lazy -> main thread decode se nahi atakta. */
+(function () {
+  "use strict";
+  var de = document.documentElement, on = false, t = 0;
+  function off() { t = 0; on = false; de.classList.remove("vs-scrolling"); }
+  function onScroll() {
+    if (!on) { on = true; de.classList.add("vs-scrolling"); }
+    clearTimeout(t); t = setTimeout(off, 140);
+  }
+  document.addEventListener("scroll", onScroll, { passive: true, capture: true });
+  /* touch ho to tap par scrolling-lock turant hat jaaye (pointer-events:none tap kha na jaye) */
+  document.addEventListener("touchstart", function () { if (on) { clearTimeout(t); off(); } }, { passive: true, capture: true });
+  document.addEventListener("pointerdown", function () { if (on) { clearTimeout(t); off(); } }, { passive: true, capture: true });
+
+  function imgs() {
+    var l = document.images;
+    for (var i = 0; i < l.length; i++) {
+      var im = l[i];
+      if (im.__vsImg) continue; im.__vsImg = 1;
+      try {
+        if (!im.hasAttribute("decoding")) im.decoding = "async";
+        if (!im.hasAttribute("loading") && !im.closest("#app-splash-screen,.sp-box,header,#sn-nav,#an-nav")) {
+          var r = im.getBoundingClientRect();
+          if (r.top > window.innerHeight * 1.2) im.loading = "lazy";
+        }
+      } catch (e) {}
+    }
+  }
+  function boot() { if (window.VSCore) window.VSCore.onDom(imgs); else { imgs(); setInterval(imgs, 4000); } }
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot) : boot();
+})();
+
+
+/* ---- v6: HAPTIC TICK — nav / tile / button tap par 8ms halka vibrate (Android WebView; iOS par chupchaap skip). Reduce-motion me band. ---- */
+(function () {
+  "use strict";
+  if (!navigator.vibrate) return;
+  try { if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
+  var last = 0;
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest && e.target.closest("#sn-nav button,#an-nav button,.sn-tile,.cd-card,.btn-primary,.mode-btn");
+    if (!t) return;
+    var n = Date.now(); if (n - last < 120) return; last = n;
+    try { navigator.vibrate(8); } catch (x) {}
+  }, { passive: true, capture: true });
+})();
+
+
+/* ---- v7: PERF HUD loader — sirf ?perf=1 par (yaad rakhta hai), normal users ko kuch load nahi hota ---- */
+(function () {
+  try {
+    var q = /[?&]perf=([01])/.exec(location.search);
+    if (q) localStorage.setItem("vs_perf", q[1]);
+    if (localStorage.getItem("vs_perf") === "1") { var s = document.createElement("script"); s.src = "perf-hud.js?v=1"; document.head.appendChild(s); }
+  } catch (e) {}
+})();
