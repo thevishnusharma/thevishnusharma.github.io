@@ -4,7 +4,7 @@ Ye legal advice nahi hai. Poori DPDP Rules ki zimmedariyan 13 May 2027 se lagu h
 
 | # | Point | Sthiti | Kya baaki / aapko karna hai |
 |---|---|---|---|
-| 1 | Privacy policy (kaunsa data, kyon, kitne din, kisse) | Likhi (privacy.html v2) | Kitne din rakhna hai (backups/inactive accounts) tay karein; abhi koi auto-delete schedule nahi |
+| 1 | Privacy policy (kaunsa data, kyon, kitne din, kisse) | Likhi (privacy.html v2) | Inactive account 180 din baad auto-delete (v426, Worker retentionSweep). Provider backups ki avadhi abhi likhni baaki |
 | 2 | Consent (pehle se tick nahi, waapas lena aasaan) | Tick khali hai, version+time record hota hai; waapas lene ka rasta (delete / grievance page) joda | Location/notification alag in-app consent nahi (phone permission par chalta hai) |
 | 3 | Grievance officer, tay samay mein jawab | grievance.html + privacy/terms mein contact joda | `app-config.js` > `legal` mein naam, email, din (24 ghante / 15 din) confirm karein — wahi likhein jo nibha sakein |
 | 4 | Cookies / tracking | Code mein analytics/ads/tracking nahi mila; policy mein likha | Google Fonts / cdnjs (IP jaata hai) policy mein bata diya; chahein to fonts khud host karein. Kabhi analytics jodein to Accept/Reject banner zaroori |

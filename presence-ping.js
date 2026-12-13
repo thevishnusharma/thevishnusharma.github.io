@@ -21,9 +21,24 @@
     } catch (e) {}
     return null;
   }
+  /* v426 DATA RETENTION: student 6 mahine app use na kare to uska data auto-delete hota hai. App khulne par din me ek baar Worker ko batate hain
+     ki student "use" kar raha hai (lastActiveAt). Fail ho to chup-chaap, kal dobara koshish. */
+  function touch(w) {
+    if (!w || w.role !== "student") return;
+    try {
+      var day = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem("vs_touch_day") === day) return;
+      var u = firebase.auth().currentUser, base = String((window.VS_CONFIG || {}).workerUrl || "").replace(/\/+$/, "");
+      if (!u || u.isAnonymous || !base) return;
+      u.getIdToken().then(function (t) {
+        return fetch(base + "/student/touch", { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: "{}", cache: "no-store" });
+      }).then(function (r) { if (r && r.ok) { try { localStorage.setItem("vs_touch_day", day); } catch (e) {} } }).catch(function () {});
+    } catch (e) {}
+  }
   function ping() {
     if (document.visibilityState === "hidden") return;
     var w = who(); if (!w) return;
+    touch(w);
     try {
       var db = firebase.firestore(), data = { role: w.role, lastSeen: firebase.firestore.FieldValue.serverTimestamp() };
       if (w.inst) data.instituteId = String(w.inst);

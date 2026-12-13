@@ -584,6 +584,7 @@ async function aiCallStudent(request, env) {
   const student = await fsGetFields(env, 'students/' + encodeURIComponent(mobile));
   const instituteId = fsStr(student, 'instituteId');
   if (!student || !instituteId) throw new HttpErr(403, 'Student institute verify nahi hua');
+  await touchStudent(env, mobile, student);   // v426: test/AI call/exam use = use
   return { uid, mobile, instituteId, student: aiCallUnwrap(student) };
 }
 async function aiCallCheckAudience(env, student, call) {
@@ -1502,6 +1503,7 @@ async function authOtpVerify(request, env, body) {
 async function studentLoginResponse(env, mobile, st, sec) {
   const instituteId = sFld(st, 'instituteId'), classId = sFld(st, 'classId');
   const hasPin = !!(sec && (sFld(sec, 'pin') || sFld(sec, 'pinHash'))) || (st.hasPin && st.hasPin.booleanValue === true) || !!sFld(st, 'pinHash');
+  await touchStudent(env, mobile, st);   // v426: login = use => 6 mahine ki inactivity ghadi reset
   return { ok: true, token: await mintCustomToken(env, 's_' + mobile, { role: 'student', mobile, instituteId }), student: { name: sFld(st, 'name'), mobile, phone: mobile.slice(-10), instituteId: instituteId || null, classId: classId || null, hasPin } };
 }
 // ---- admin (Firebase email login ke BAAD) ----
@@ -1924,6 +1926,7 @@ async function handleStudentAuth(request, env, pathname) {
       : pathname === '/student/admin-reset' ? await authAdminReset(request, env, body)
       : pathname === '/student/delete-account' ? await authDeleteAccount(request, env, body)
       : pathname === '/student/institutes' ? await authInstitutes(request, env)
+      : pathname === '/student/touch' ? (await aiCallStudent(request, env), { ok: true })   // v426: app din me ek baar batata hai ki student use kar raha hai
       : pathname === '/student/otp-send' ? await authOtpSend(request, env, body)
       : pathname === '/student/otp-verify' ? await authOtpVerify(request, env, body)
       : pathname === '/admin/otp-config' ? await handleAdminOtp(request, env, body, 'config')
@@ -3007,13 +3010,61 @@ async function pepperGuard(env) {
   await env.BANK_KV.put('pepper_alert_day', day, { expirationTtl: 3 * 86400 });
 }
 
+// v426: DATA RETENTION — student 6 mahine (180 din) tak app use na kare to uska account + saara data apne aap delete.
+//  "Use" = login / register / test-exam-AI call (Worker me touchStudent) + app khulne par din me ek baar /student/touch.
+//  students/{key}.lastActiveAt (12 ghante se purana ho tabhi likhta hai => extra Firestore write bahut kam).
+//  Safety: (1) rollout ke baad pehle 180 din KUCH delete nahi hota (grace; tab tak sab active students ka lastActiveAt ban jaata hai).
+//          (2) delete se pehle studentRecords me taaza test dekhte hain; mila to account bachta hai.
+//          (3) ek run me max 5 delete, ghante me ek baar; kill-switch: Worker var RETENTION_DISABLED="1"; din badalne ko RETENTION_DAYS (kam se kam 90).
+const RETENTION_DEFAULT_DAYS = 180, RETENTION_MAX_PER_RUN = 5, RETENTION_PAGE = 200, RETENTION_EVERY_MS = 3600 * 1000;
+const fsTs = (f, k) => { const v = f && f[k] && (f[k].timestampValue || f[k].stringValue); const t = Date.parse(String(v || '')); return Number.isFinite(t) ? t : 0; };
+async function touchStudent(env, mobile, fields) {
+  try {
+    if (!mobile || Date.now() - fsTs(fields, 'lastActiveAt') < 12 * 3600 * 1000) return;
+    await fsSetFields(env, 'students/' + mobile, { lastActiveAt: new Date() }, []);
+  } catch (e) { /* activity stamp fail hone se login/test kabhi nahi rukna chahiye */ }
+}
+async function retentionSweep(env, nowMs) {
+  if (!env.BANK_KV || !env.SERVICE_ACCOUNT_JSON || String(env.RETENTION_DISABLED || '') === '1') return { skipped: true };
+  const now = nowMs || Date.now(), days = Math.max(90, Number(env.RETENTION_DAYS) || RETENTION_DEFAULT_DAYS), cutoff = now - days * 86400000;
+  let st; try { st = JSON.parse((await env.BANK_KV.get('retention_state')) || '{}'); } catch (e) { st = {}; }
+  const save = () => env.BANK_KV.put('retention_state', JSON.stringify(st));
+  if (!st.start) { st.start = now; await save(); return { grace: true }; }
+  if (st.start > cutoff) return { grace: true };                    // rollout ke 180 din pure hone tak koi delete nahi
+  if (st.last && now - st.last < RETENTION_EVERY_MS) return { throttled: true };
+  st.last = now;
+  const pageStart = st.cursor || '';
+  const r = await aiCallRest(env, 'students?pageSize=' + RETENTION_PAGE + '&mask.fieldPaths=lastActiveAt&mask.fieldPaths=createdAt&mask.fieldPaths=instituteId' + (pageStart ? '&pageToken=' + encodeURIComponent(pageStart) : ''));
+  if (!r.ok) { st.cursor = ''; await save(); return { error: r.status }; }
+  const data = await r.json(), docs = data.documents || [];
+  let deleted = 0, rescued = 0, stoppedEarly = false;
+  for (const d of docs) {
+    const key = decodeURIComponent(String(fsDocPath(d) || '').split('/').pop() || ''), f = d.fields || {};
+    if (!key) continue;
+    if (Math.max(fsTs(f, 'lastActiveAt'), fsTs(f, 'createdAt'), st.start) >= cutoff) continue;     // abhi active
+    if (deleted >= RETENTION_MAX_PER_RUN) { stoppedEarly = true; break; }
+    try {
+      const recs = await fsQueryMobile(env, 'studentRecords', key);
+      if (recs.some((x) => Math.max(fsTs(x.fields, 'savedAt'), fsTs(x.fields, 'submittedIso')) >= cutoff)) { await fsSetFields(env, 'students/' + key, { lastActiveAt: new Date() }, []); rescued++; continue; }
+      await deleteStudentData(env, key, sFld(f, 'instituteId'));
+      deleted++;
+    } catch (e) { console.log('retention delete fail', e && e.message); }
+  }
+  st.cursor = stoppedEarly ? pageStart : (data.nextPageToken || '');        // adhoora page agli baar dobara; poora ho gaya to agla page (ya shuru se)
+  st.deleted = (st.deleted || 0) + deleted; st.lastRun = { at: new Date(now).toISOString(), scanned: docs.length, deleted, rescued };
+  await save();
+  if (deleted) console.log(JSON.stringify({ retention: st.lastRun }));
+  return { scanned: docs.length, deleted, rescued };
+}
+
 const worker = {
+  retentionSweep,   // test ke liye
   async scheduled(event, env, ctx) {
     ctx.waitUntil((async () => {   // v236: ek ke baad ek, taaki Firestore reads ka label (kaun sa cron) sahi aaye
       const job = async (label, fn) => { RD.label = 'cron:' + label; try { await fn(env); } catch (e) { console.log(label + ' fail', e && e.message); } };
       const attOnly = !!(event && event.cron === '*/5 * * * *');   // v401: alag 5-minute cron lagao to sirf attendance chalegi
       await job('attendance', (e) => attAutoTick(e, attOnly));
-      if (!attOnly) { await job('pepper-guard', pepperGuard); await job('reminders', sendReminders); await job('ai-calls', aiCallDue); await job('recount', nightlyRecount); await job('digest', dailyExpiryDigest); }
+      if (!attOnly) { await job('pepper-guard', pepperGuard); await job('reminders', sendReminders); await job('ai-calls', aiCallDue); await job('recount', nightlyRecount); await job('digest', dailyExpiryDigest); await job('retention', retentionSweep); }
       try { if (env.READS_DB) { await rdEnsure(env); const old = Math.floor(Date.now() / 60000) - 14 * 1440; await env.READS_DB.prepare('DELETE FROM reads_min WHERE bucket < ?').bind(old).run(); await env.READS_DB.prepare('DELETE FROM reads_user WHERE b5 < ?').bind(old).run(); } } catch (e) {}
       await rdFlush(env);
     })());
