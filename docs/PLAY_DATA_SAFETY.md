@@ -8,7 +8,7 @@ Reviewed against app source on 2026-10-15.
 - Account/profile: student name, mobile, institute/class, roll number, guardian name/mobile, profile photo, registration timestamp and consent version/time.
 - Education: test answers, score/result, submitted time, progress, mistake summaries, scan reports and answer-sheet images.
 - Institute features: batch membership, attendance, assignment/request data, tests, institute profile and admin-managed student fields.
-- Authentication: password/PIN verifiers and student session binding. The code supports legacy SHA-256 and Worker PBKDF2 modes; the default `serverAuth` is currently `false`.
+- Authentication: password/PIN verifiers and student session binding. The code supports legacy SHA-256 and Worker PBKDF2 modes; `serverAuth` is `true` in `app-config.js` (login/register/PIN go through the Worker; legacy SHA-256 only remains for old accounts until `DELETE_LEGACY_HASH` is enabled).
 - Device/diagnostics: offline cache/progress, app settings, app/browser version, user agent, network state, screen name and sanitized error summaries. See `error-reporter.js`.
 - Notifications and optional integrations: Firebase Cloud Messaging; Cloudflare Worker/KV/R2 features when configured; Google Drive upload when the OAuth client is configured.
 

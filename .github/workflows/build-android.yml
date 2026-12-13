@@ -129,6 +129,8 @@ jobs:
           for i in 1 2 3; do
             ./gradlew $TASK --no-daemon && exit 0
             echo "::warning::Gradle build try $i fail hua — 60s baad dobara"
+            # 2 try mirror se fail ho to aakhri try seedha Maven Central se (mirror kabhi down ho to bhi build rukna nahi chahiye)
+            [ "$i" = "2" ] && rm -f ~/.gradle/init.d/mirror.gradle
             sleep 60
           done
           exit 1
