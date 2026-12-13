@@ -175,9 +175,9 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   await t("Jhooth bolkar v:false (ya doosre ka mobile) REJECT", async () => { await assertFails(d(stuA, `${PA}/batches/b1/attendance/c1_9999`).set({ mobile: "9999", name: "n", itemId: "c1", joinedAt: fv(), v: false })); await assertFails(d(stuA, `${PA}/batches/b1/attendance/c1_7777`).set({ mobile: "7777", name: "n", itemId: "c1", joinedAt: fv(), v: true })); });
   await t("Student attendance list NAHI padh sakta; admin padh sakta hai", async () => { await assertFails(col(stuA, `${PA}/batches/b1/attendance`).get()); await assertSucceeds(col(adminA, `${PA}/batches/b1/attendance`).get()); });
 
-  console.log("\nLegacy (Strict OFF, Institute B) — purana behaviour toota nahi");
-  await t("B ka student B ka published item padh sakta hai (strict OFF)", () => assertSucceeds(d(stuB, `${PB}/batches/b1/items/n1`).get()));
-  await t("Strict OFF me doubts band (private data)", () => assertFails(d(stuB, `${PB}/batches/b1/doubts/x`).set({ ...doubt("8888"), instituteId: B })));
+  console.log("\nv427 — Strict hamesha ON (batchSettings.strict: false ka koi asar nahi)");
+  await t("v427: strict:false likha ho tab bhi unenrolled student item NAHI padh sakta (hamesha ON)", () => assertFails(d(stuB, `${PB}/batches/b1/items/n1`).get()));
+  await t("Strict hamesha ON: doubts band (private data)", () => assertFails(d(stuB, `${PB}/batches/b1/doubts/x`).set({ ...doubt("8888"), instituteId: B })));
 
   console.log("\nPhase 3 — studentRecords privacy (lockdown switch)");
   await env.withSecurityRulesDisabled(async (c) => {
