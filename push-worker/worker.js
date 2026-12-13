@@ -2964,8 +2964,9 @@ async function handleExamSubmit(request, env) {
 const BODY_CAPS = [['/student/', 4 << 20], ['/admin/otp-', 1 << 20], ['/alerts', 256 << 10], ['/alert', 256 << 10], ['/broadcast', 64 << 10], ['/owner/', 2 << 20], ['/exam/', 4 << 20], ['/readlog', 1 << 20]];
 const NO_STORE_PATHS = ['/student/', '/admin/otp-', '/alert', '/broadcast', '/owner/', '/readlog', '/exam/submit'];
 function allowedOrigins(env) {
-  const raw = String((env && env.ALLOWED_ORIGINS) || '').trim();
-  if (!raw) return null;
+  // v425: ALLOWED_ORIGINS khali ho tab bhi '*' nahi: sirf apni website + app (AUTH_ORIGINS) + EXTRA_ORIGINS. Purana behaviour: ALLOWED_ORIGINS="*"
+  const raw = String((env && env.ALLOWED_ORIGINS) || '').trim()
+    || AUTH_ORIGINS.concat(String((env && env.EXTRA_ORIGINS) || '').split(',')).join(',');
   const list = raw.split(',').map((x) => x.trim().replace(/\/+$/, '')).filter(Boolean);
   return list.length && list.indexOf('*') < 0 ? list : null;
 }
@@ -2982,7 +2983,7 @@ function hardenResponse(request, env, res, pathname) {
     const allow = allowedOrigins(env);
     if (allow) {
       const origin = (request.headers.get('Origin') || '').replace(/\/+$/, '');
-      if (origin && allow.indexOf(origin) >= 0) { h.set('Access-Control-Allow-Origin', origin); h.append('Vary', 'Origin'); }
+      if (origin && (allow.indexOf(origin) >= 0 || (!String((env && env.ALLOWED_ORIGINS) || '').trim() && AUTH_DEV.test(origin)))) { h.set('Access-Control-Allow-Origin', origin); h.append('Vary', 'Origin'); }
       else if (origin) { h.delete('Access-Control-Allow-Origin'); h.append('Vary', 'Origin'); }
     }
     if (!h.has('X-Content-Type-Options')) h.set('X-Content-Type-Options', 'nosniff');
@@ -2992,13 +2993,27 @@ function hardenResponse(request, env, res, pathname) {
   } catch (e) { return res; }
 }
 
+// v425: PW_PEPPER galti se badal/hat jaye to students login nahi kar payenge. Ye guard turant owner ko alert deta hai.
+// KV me sirf 8 akshar ka fingerprint rehta hai, pepper kabhi nahi.
+async function pepperGuard(env) {
+  if (!env.BANK_KV) return;
+  const saved = await env.BANK_KV.get('pepper_fp');
+  const fp = env.PW_PEPPER ? (await pepperIn(env, 'vs-pepper-fingerprint')).slice(0, 8) : '';
+  if (!saved) { if (fp) await env.BANK_KV.put('pepper_fp', fp); return; }
+  if (saved === fp) return;
+  const day = new Date().toISOString().slice(0, 10);
+  if ((await env.BANK_KV.get('pepper_alert_day')) === day) return;
+  await secAlert(env, 'PW_PEPPER badal gaya ya hat gaya hai: students ka login fail hoga. Purana PW_PEPPER wapas daalein.', 'pepper-guard');
+  await env.BANK_KV.put('pepper_alert_day', day, { expirationTtl: 3 * 86400 });
+}
+
 const worker = {
   async scheduled(event, env, ctx) {
     ctx.waitUntil((async () => {   // v236: ek ke baad ek, taaki Firestore reads ka label (kaun sa cron) sahi aaye
       const job = async (label, fn) => { RD.label = 'cron:' + label; try { await fn(env); } catch (e) { console.log(label + ' fail', e && e.message); } };
       const attOnly = !!(event && event.cron === '*/5 * * * *');   // v401: alag 5-minute cron lagao to sirf attendance chalegi
       await job('attendance', (e) => attAutoTick(e, attOnly));
-      if (!attOnly) { await job('reminders', sendReminders); await job('ai-calls', aiCallDue); await job('recount', nightlyRecount); await job('digest', dailyExpiryDigest); }
+      if (!attOnly) { await job('pepper-guard', pepperGuard); await job('reminders', sendReminders); await job('ai-calls', aiCallDue); await job('recount', nightlyRecount); await job('digest', dailyExpiryDigest); }
       try { if (env.READS_DB) { await rdEnsure(env); const old = Math.floor(Date.now() / 60000) - 14 * 1440; await env.READS_DB.prepare('DELETE FROM reads_min WHERE bucket < ?').bind(old).run(); await env.READS_DB.prepare('DELETE FROM reads_user WHERE b5 < ?').bind(old).run(); } } catch (e) {}
       await rdFlush(env);
     })());
