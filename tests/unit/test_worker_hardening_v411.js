@@ -8,9 +8,13 @@ const fs = require('fs'), os = require('os'), path = require('path'), assert = r
   const req = (p, o = {}) => new Request('https://w.example' + p, o);
   const log = console.log; console.log = () => {};
   try {
-    // 1) ALLOWED_ORIGINS set nahi => purana '*' jaisa hi
+    // 1) v425: ALLOWED_ORIGINS set nahi => '*' nahi; sirf apni website + app (AUTH_ORIGINS) allowed
     let r = await worker.fetch(req('/', { headers: { Origin: 'https://evil.example' } }), {}, ctx);
-    assert.strictEqual(r.headers.get('Access-Control-Allow-Origin'), '*', 'default me CORS * rehna chahiye (koi behavior change nahi)');
+    assert.strictEqual(r.headers.get('Access-Control-Allow-Origin'), null, 'default me galat origin ko CORS header nahi (v425)');
+    let r0 = await worker.fetch(req('/', { headers: { Origin: 'https://thevishnusharma.github.io' } }), {}, ctx);
+    assert.strictEqual(r0.headers.get('Access-Control-Allow-Origin'), 'https://thevishnusharma.github.io', 'default me apni website allowed');
+    r0 = await worker.fetch(req('/', { headers: { Origin: 'capacitor://localhost' } }), {}, ctx);
+    assert.strictEqual(r0.headers.get('Access-Control-Allow-Origin'), 'capacitor://localhost', 'default me app allowed');
     assert.strictEqual(r.headers.get('X-Content-Type-Options'), 'nosniff');
     assert.strictEqual(r.headers.get('Referrer-Policy'), 'no-referrer');
 
