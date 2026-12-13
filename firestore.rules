@@ -353,7 +353,7 @@ service cloud.firestore {
     // Ab: student login par studentSessions/{authUid} bante hain — create tabhi allow jab client ka bheja proof (sha256 password)
     //     studentSecrets/{mobile}.hash se rules me match ho (wahi tareeka jo login proof ka hai). Is session se rules jaan lete hain
     //     ki ye auth-uid kis mobile ka hai. Phir batch content tabhi readable jab members/{mobile} doc ho.
-    // Ye institute ke batchSettings/security.strict == true hone par hi lagu hota hai (default OFF => purana behaviour, koi login nahi tootta).
+    // v427: ye ab har institute par hamesha lagu hai (instStrict() = true).
     // ══════════════════════════════════════════════════════════════
     function sessMobile() {
       // Phase 4: Worker-verified login (custom token) me mobile token ke andar hota hai (forge nahi ho sakta).
@@ -369,9 +369,9 @@ service cloud.firestore {
       return !exists(/databases/$(database)/documents/config/privacy) ||
         get(/databases/$(database)/documents/config/privacy).data.get('secretsLockdown', true) != false;
     }
+    // v427: Strict Security hamesha ON (permanent) — ab koi institute isse OFF nahi kar sakta.
     function instStrict(instituteId) {
-      return exists(/databases/$(database)/documents/institutes/$(instituteId)/batchSettings/security) &&
-        get(/databases/$(database)/documents/institutes/$(instituteId)/batchSettings/security).data.get('strict', false) == true;
+      return true;
     }
     // v404: sessMobile() ek hi baar (let) — pehle har jagah 2-3 baar bulaya jaata tha, jisse har baar 2 extra exists()/get() lagte the
     //       aur Firestore ki 10 document-access limit paar ho jaati thi (unenrolled student ka batch header deny ho raha tha).
@@ -956,7 +956,7 @@ service cloud.firestore {
       // sahi update bhi mana ho jaate the. Ab bhaari jaanch SIRF EK baar chalti hai.
       // Har field ki shart pehle jaisi hi hai; sabse pehle sasti field-set jaanch
       // hoti hai, taaki student/doosre updates isAdmin() tak pahunche hi nahi.
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logoDataUrl', 'youtubeChannelUrl', 'driveConnected', 'driveEmail', 'requiresJoinCode', 'storageUsedBytes', 'storageFiles']) &&
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logoDataUrl', 'youtubeChannelUrl', 'driveConnected', 'driveEmail', 'driveRequestEmail', 'requiresJoinCode', 'storageUsedBytes', 'storageFiles']) &&
         isAdmin() && instituteId == adminInstituteId() && (
           // (a) v111: ID Card ka corner-logo — sirf `logoDataUrl`
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logoDataUrl']) ||
@@ -968,6 +968,11 @@ service cloud.firestore {
               (request.resource.data.youtubeChannelUrl.size() <= 200 &&
                request.resource.data.youtubeChannelUrl.matches('^https://(www[.]|m[.])?youtube[.]com/.*')))) ||
 
+          // (a1a) v427: admin apna Drive wala Gmail likhta hai (sirf `driveRequestEmail`); Owner apne panel me wahi email approve karta hai (driveVerifiedEmail)
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['driveRequestEmail']) &&
+            request.resource.data.driveRequestEmail is string &&
+            request.resource.data.driveRequestEmail.size() <= 100 &&
+            request.resource.data.driveRequestEmail.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')) ||
           // (a1b) v219: Drive STATUS — sirf driveConnected + driveEmail (token kabhi nahi)
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['driveConnected', 'driveEmail']) &&
             request.resource.data.driveConnected is bool &&

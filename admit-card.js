@@ -6,7 +6,7 @@
 (function (root) {
   "use strict";
   var W = 1240, H = 877; /* A5 landscape @150dpi — A4 portrait par 2 card aate hain */
-  var NAVY = "#1e1b4b", GOLD = "#fbbf24", INK = "#111827", GRAY = "#6b7280", LINE = "#c7d2fe", SOFT = "#eef2ff";
+  var NAVY = "#1e1b4b", GOLD = "#fbbf24", INK = "#111827", GRAY = "#6b7280", LINE = "#b6c4d8", SOFT = "#e8edf4";
 
   function admitId(examId, roll) { return String(examId || "").slice(0, 5).toUpperCase() + "-" + String(roll || ""); }
   /* "Powered by The Vishnu Sharma" tag (Owner Panel hidePoweredBy ya VS_CONFIG.brandMark=false par nahi) */

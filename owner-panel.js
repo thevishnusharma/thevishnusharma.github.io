@@ -132,7 +132,7 @@ function ownerBrandingEdit(id){
   m.innerHTML=`<div style="background:#fff;color:#111;border-radius:14px;max-width:420px;width:100%;max-height:92vh;overflow:auto;padding:16px;">
     <h3 style="margin:0 0 10px;">🎨 Branding, Plan &amp; Limits — ${ownerEsc(a.name||id)}</h3>
     <label style="font-size:.8rem;font-weight:600;">App ka rang</label>
-    <input id="obr-color" type="color" value="${/^#[0-9a-f]{6}$/i.test(a.brandColor||"")?a.brandColor:"#4f46e5"}" style="width:100%;height:42px;margin:4px 0 10px;">
+    <input id="obr-color" type="color" value="${/^#[0-9a-f]{6}$/i.test(a.brandColor||"")?a.brandColor:"#243b5a"}" style="width:100%;height:42px;margin:4px 0 10px;">
     <label style="font-size:.8rem;font-weight:600;">Tagline (header ke neeche)</label>
     <input id="obr-tag" type="text" maxlength="60" value="${ownerEscAttr(a.tagline||"")}" placeholder="jaise: Success Starts Here" style="width:100%;padding:8px;margin:4px 0 10px;box-sizing:border-box;">
     <label style="font-size:.8rem;font-weight:600;">Logo (square, chhota)</label>
@@ -148,7 +148,7 @@ function ownerBrandingEdit(id){
     <input id="obr-exp" type="date" value="${a.planExpiresAt>0?new Date(a.planExpiresAt+19800000).toISOString().slice(0,10):""}" style="width:100%;padding:8px;margin:4px 0 6px;box-sizing:border-box;">
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"><button type="button" class="owner-mini-btn" data-add="30">+30 din</button><button type="button" class="owner-mini-btn" data-add="90">+90 din</button><button type="button" class="owner-mini-btn" data-add="365">+1 saal</button><button type="button" class="owner-mini-btn" data-add="0">Expiry hatao</button></div>
     <div class="muted-text" style="font-size:.72rem;margin-bottom:12px;">Abhi use: ${Math.round((a.storageUsedBytes||0)/1048576)} MB (${a.storageFiles||0} files). Ye limit sirf app ke through hue uploads par lagti hai.</div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;"><button type="button" id="obr-x" class="owner-mini-btn">Cancel</button><button type="button" id="obr-msg" class="owner-mini-btn">📋 Renew message</button><button type="button" id="obr-reset" class="owner-mini-btn">Usage reset</button><button type="button" id="obr-ok" class="owner-mini-btn" style="background:#4f46e5;color:#fff;">Save</button></div></div>`;
+    <div style="display:flex;gap:8px;justify-content:flex-end;"><button type="button" id="obr-x" class="owner-mini-btn">Cancel</button><button type="button" id="obr-msg" class="owner-mini-btn">📋 Renew message</button><button type="button" id="obr-reset" class="owner-mini-btn">Usage reset</button><button type="button" id="obr-ok" class="owner-mini-btn" style="background:#243b5a;color:#fff;">Save</button></div></div>`;
   document.body.appendChild(m);
   let logo=null;
   const preset=()=>{const pl=((window.VS_CONFIG||{}).plans||{})[m.querySelector("#obr-plan").value];if(pl&&pl.studentLimit!=null){m.querySelector("#obr-slim").value=pl.studentLimit;m.querySelector("#obr-lim").value=pl.storageLimitMB||0}};
@@ -190,7 +190,7 @@ function ownerDashHtml(){
   const L=Object.values(_ownerInstitutesCache).filter(a=>!a.isDemo);let act=0,off=0,soon=0,exp=0,stu=0,bytes=0,full=0;
   L.forEach(a=>{a.active===false?off++:act++;const e=ownerExpState(a);if(e.k==="soon")soon++;if(e.k==="expired")exp++;stu+=+a.studentCount||0;bytes+=+a.storageUsedBytes||0;if(+a.studentLimit>0&&(+a.studentCount||0)>=+a.studentLimit)full++});
   const card=(n,l,c)=>`<div style="flex:1 1 92px;min-width:92px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:8px;text-align:center;"><div style="font-size:1.15rem;font-weight:800;color:${c||"#111"};">${n}</div><div style="font-size:.68rem;color:#666;">${l}</div></div>`;
-  const chip=(k,l)=>`<button type="button" class="owner-mini-btn" data-f="${k}" style="${_ownerDashFilter===k?"background:#4f46e5;color:#fff;":""}">${l}</button>`;
+  const chip=(k,l)=>`<button type="button" class="owner-mini-btn" data-f="${k}" style="${_ownerDashFilter===k?"background:#243b5a;color:#fff;":""}">${l}</button>`;
   return `<div style="margin:8px 0 14px;"><div style="display:flex;flex-wrap:wrap;gap:6px;">`+
     card(L.length,"Total institutes")+card(act,"Active","#16a34a")+card(off,"Inactive",off?"#dc2626":"#111")+card(soon,"7 din me expire",soon?"#d97706":"#111")+card(exp,"Expired",exp?"#dc2626":"#111")+card(stu,"Total students")+card(full,"Limit poori",full?"#dc2626":"#111")+card((bytes/1073741824).toFixed(2)+" GB","Drive use")+
     `</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center;">${chip("all","Sab")}${chip("soon","⏳ Jaldi expire")}${chip("expired","❌ Expired")}${chip("off","⛔ Inactive")}${chip("full","👥 Limit poori")}`+
@@ -250,7 +250,7 @@ function ownerApkInfo(id){
     <div id="oap-st" style="font-size:.84rem;line-height:1.5;background:#f4f4ff;border-radius:10px;padding:10px;margin-bottom:8px;">APK status check ho raha hai…</div>
     <textarea id="oap-notes" rows="2" maxlength="300" placeholder="Kya naya hai (app ke update dialog me dikhega) — khaali = default" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;font:inherit;font-size:.8rem;box-sizing:border-box;margin-bottom:6px;"></textarea>
     <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:.82rem;font-weight:700;"><input type="checkbox" id="oap-force" style="width:auto;"> Zaroori update (Later button nahi aayega)</label>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;"><button type="button" id="oap-go" class="owner-mini-btn" style="background:#4f46e5;color:#fff;">🚀 APK banao / update karo</button><button type="button" id="oap-rf" class="owner-mini-btn">🔄 Status</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;"><button type="button" id="oap-go" class="owner-mini-btn" style="background:#243b5a;color:#fff;">🚀 APK banao / update karo</button><button type="button" id="oap-rf" class="owner-mini-btn">🔄 Status</button></div>
     ${row("Is institute ka web/app link (bina APK ke bhi chalega)",link)}
     ${row("Institute ID",id)}
     ${row("APK ka package naam",pkg)}

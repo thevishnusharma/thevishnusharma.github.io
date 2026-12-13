@@ -235,12 +235,15 @@
   } };
   /* v404: har class ka tarika — Offline (classroom, room) ya Online (link). Offline institutes ke liye fixed weekly timing + 7-din ek saath. */
   function modeTxt(s) {
-    if (s.mode === "online") return " · 💻 Online" + (s.link && /^https:\/\//.test(s.link) ? ' · <a href="' + e(s.link) + '" target="_blank" rel="noopener">Link</a>' : "");
-    return " · 🏫 " + (s.room ? e(s.room) : "Offline");
+    var lk = s.link && /^https:\/\//.test(s.link) ? ' · <a href="' + e(s.link) + '" target="_blank" rel="noopener">Link</a>' : "";
+    if (s.mode === "online") return " · Online" + lk;
+    if (s.mode === "both") return " · " + (s.room ? e(s.room) : "Offline") + " + Online" + lk;
+    return " · " + (s.room ? e(s.room) : "Offline");
   }
   function allTT(c) {
     return Promise.all((c.A.batches || []).map(function (b) { return loadTT(c, b.id).then(function (s) { return { b: b.id, s: s }; }).catch(function () { return { b: b.id, s: [] }; }); }));
   }
+  EXT.sched = { load: loadTT, save: saveTT, slotForm: function (c, b, cur, slots, done) { return slotForm(c, b, cur, slots, done); }, t12: t12, modeTxt: modeTxt, DAYS: DAYS };
   function overlap(a, z) { return a.day === z.day && String(a.start) < String(z.end) && String(z.start) < String(a.end); }
   function findClash(c, all, b, news, editIds) {   /* ek hi teacher / ek hi room do jagah ek samay par na ho */
     for (var i = 0; i < news.length; i++) { var n = news[i];
@@ -258,16 +261,16 @@
     var dayOpts = [1, 2, 3, 4, 5, 6, 7].map(function (d) { return [d, DAYS[d]]; });
     if (!cur) dayOpts = dayOpts.concat([["all7", "🗓️ Roz — poore 7 din (Somvar–Ravivar)"], ["mon_sat", "🗓️ Somvar–Shanivar (6 din)"]]);
     c.form(cur ? "Class badlo" : "Class jodein", [
-      { k: "mode", l: "Class ka tarika", t: "select", o: [["offline", "Offline (Classroom)"], ["online", "Online"]] },
+      { k: "mode", l: "Class ka tarika", t: "select", o: [["offline", "Offline (Classroom)"], ["both", "Offline + Online (YouTube link)"], ["online", "Sirf Online"]] },
       { k: "day", l: "Din", t: "select", o: dayOpts, h: cur ? "" : "'Roz' chunne par ek hi timing poore hafte ke liye lag jaati hai." },
       { k: "start", l: "Shuru", t: "time", r: 1 }, { k: "end", l: "Khatam", t: "time", r: 1 },
       subj.length ? { k: "subject", l: "Subject", t: "select", o: subj } : { k: "subject", l: "Subject", r: 1 }, { k: "teacher", l: "Teacher (optional)" },
-      { k: "room", l: "Room / Jagah (offline ke liye)", p: "Room 2 / Hall A" }, { k: "link", l: "Online link (online ke liye, optional)", p: "https://..." }
+      { k: "room", l: "Room / Jagah (offline ke liye)", p: "Room 2 / Hall A" }, { k: "link", l: "YouTube / Online link (online ya Offline + Online ke liye)", p: "https://..." }
     ], cur ? Object.assign({ mode: "offline" }, cur) : { day: (new Date().getDay() || 7), mode: "offline" }, function (v) {
       if (v.end <= v.start) { c.toast("Khatam ka samay shuru se baad ka ho"); return false; }
       if (v.link && !/^https:\/\//.test(v.link)) { c.toast("Link https:// se shuru hona chahiye"); return false; }
       var days = cur ? [+v.day] : v.day === "all7" ? [1, 2, 3, 4, 5, 6, 7] : v.day === "mon_sat" ? [1, 2, 3, 4, 5, 6] : [+v.day], stamp = Date.now().toString(36);
-      var news = days.map(function (d, ix) { return { id: cur ? cur.id : "s" + stamp + (days.length > 1 ? d : ""), day: d, start: v.start, end: v.end, subject: v.subject, teacher: v.teacher, mode: v.mode === "online" ? "online" : "offline", room: v.mode === "online" ? "" : (v.room || ""), link: v.mode === "online" ? (v.link || "") : "" }; });
+      var news = days.map(function (d, ix) { return { id: cur ? cur.id : "s" + stamp + (days.length > 1 ? d : ""), day: d, start: v.start, end: v.end, subject: v.subject, teacher: v.teacher, mode: v.mode === "online" || v.mode === "both" ? v.mode : "offline", room: v.mode === "online" ? "" : (v.room || ""), link: v.mode === "offline" ? "" : (v.link || "") }; });
       return allTT(c).then(function (all) {
         var msg = findClash(c, all, b, news, cur ? [cur.id] : []);
         if (msg && !c.sure(msg + "\n\nPhir bhi save karein?")) return false;
@@ -292,7 +295,7 @@
   }
   function ttHtml(c, b, sl) {
     return '<div class="im-doc"><div class="hd"><h3>' + e(inst()) + "</h3><div>Timetable · " + e(bname(c, b)) + "</div></div><table><tr><th>Din</th><th>Samay</th><th>Subject</th><th>Teacher</th><th>Jagah / Mode</th></tr>" +
-      sl.map(function (s) { return "<tr><td>" + DAYS[s.day] + "</td><td>" + t12(s.start) + " – " + t12(s.end) + "</td><td>" + e(s.subject) + "</td><td>" + e(s.teacher || "") + "</td><td>" + (s.mode === "online" ? "Online" : e(s.room || "Offline")) + "</td></tr>"; }).join("") + "</table></div>";
+      sl.map(function (s) { return "<tr><td>" + DAYS[s.day] + "</td><td>" + t12(s.start) + " – " + t12(s.end) + "</td><td>" + e(s.subject) + "</td><td>" + e(s.teacher || "") + "</td><td>" + (s.mode === "online" ? "Online" : s.mode === "both" ? e((s.room || "Offline") + " + Online") : e(s.room || "Offline")) + "</td></tr>"; }).join("") + "</table></div>";
   }
 
   /* =============================================================

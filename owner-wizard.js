@@ -18,7 +18,7 @@
     try { if (typeof VISHNU_CLASS_OPTIONS !== "undefined" && VISHNU_CLASS_OPTIONS.length) return VISHNU_CLASS_OPTIONS; } catch (e) {}
     return [{ id: "class_9", label: "Class 9" }, { id: "class_10", label: "Class 10" }, { id: "class_11", label: "Class 11" }, { id: "class_12", label: "Class 12" }];
   }
-  function fresh() { var p = presets("Free"); return { name: "", owner: "", classes: ["class_10"], color: "#4f46e5", tagline: "", logo: "", plan: "Free", slim: p.slim, lim: p.lim, yt: "" }; }
+  function fresh() { var p = presets("Free"); return { name: "", owner: "", classes: ["class_10"], color: "#243b5a", tagline: "", logo: "", plan: "Free", slim: p.slim, lim: p.lim, yt: "" }; }
   function validColor(c) { return /^#[0-9a-f]{6}$/i.test(c || ""); }
 
   /* har step ki jaanch: galti ho to text, theek ho to "" */
@@ -37,7 +37,7 @@
   /* data jo institute doc me jaayega (test me bhi yahi use hota hai) */
   function buildDoc() {
     var d = { name: S.name.trim(), ownerName: S.owner.trim(), active: true, allowedClasses: S.classes.slice(),
-      brandColor: validColor(S.color) ? S.color : "#4f46e5", plan: S.plan, studentLimit: Math.max(0, Math.floor(+S.slim || 0)), storageLimitMB: Math.max(0, Math.floor(+S.lim || 0)) };
+      brandColor: validColor(S.color) ? S.color : "#243b5a", plan: S.plan, studentLimit: Math.max(0, Math.floor(+S.slim || 0)), storageLimitMB: Math.max(0, Math.floor(+S.lim || 0)) };
     if (S.tagline.trim()) d.tagline = S.tagline.trim();
     if (S.logo) d.logoDataUrl = S.logo;
     if (S.yt) d.youtubeChannelUrl = S.yt;
@@ -45,7 +45,7 @@
   }
 
   function head() {
-    var dots = STEPS.map(function (n, i) { return '<span style="flex:1;height:5px;border-radius:3px;background:' + (i <= step ? "#4f46e5" : "#e2e8f0") + '"></span>'; }).join("");
+    var dots = STEPS.map(function (n, i) { return '<span style="flex:1;height:5px;border-radius:3px;background:' + (i <= step ? "#243b5a" : "#e2e8f0") + '"></span>'; }).join("");
     return '<div style="display:flex;gap:4px;margin:2px 0 8px">' + dots + '</div><div style="font-size:.74rem;color:#64748b">Step ' + (step + 1) + " / " + STEPS.length + " — " + STEPS[step] + "</div>";
   }
   var L = 'font-size:.8rem;font-weight:600;display:block;margin-top:10px', I = "width:100%;padding:9px;margin:4px 0;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px";
@@ -55,7 +55,7 @@
       var link = (cfg().webUrl || "https://thevishnusharma.github.io/").replace(/\/?$/, "/") + "?inst=" + encodeURIComponent(created);
       return '<h3 style="margin:6px 0">✅ Institute ban gaya</h3><div style="font-size:.84rem;line-height:1.55">Ab ye karein:<br>1. Institute card me <b>Admin Add</b> se uske admin ka email jodein.<br>2. Admin pehli baar login karke <b>Institute Settings → Mera Storage</b> me apna Drive jode.<br>3. Neeche ka link ya APK students/admin ko dein.</div>' +
         '<div style="margin:10px 0"><div style="font-size:.74rem;color:#666">App link</div><div style="display:flex;gap:6px"><input readonly value="' + esc(link) + '" style="flex:1;padding:7px;font-size:.78rem;min-width:0"><button type="button" class="owner-mini-btn" data-w="copy" data-v="' + esc(link) + '">Copy</button></div></div>' +
-        '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="owner-mini-btn" data-w="apk">📱 APK / App Link</button><button type="button" class="owner-mini-btn" data-w="close" style="background:#4f46e5;color:#fff">Done</button></div>';
+        '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="owner-mini-btn" data-w="apk">📱 APK / App Link</button><button type="button" class="owner-mini-btn" data-w="close" style="background:#243b5a;color:#fff">Done</button></div>';
     }
     var h = head();
     if (step === 0) {
@@ -86,7 +86,7 @@
     }
     h += '<div id="ow-err" style="color:#dc2626;font-size:.8rem;min-height:18px;margin-top:6px"></div>' +
       '<div style="display:flex;gap:8px;justify-content:space-between"><button type="button" class="owner-mini-btn" data-w="' + (step ? "back" : "close") + '">' + (step ? "← Peeche" : "Cancel") + '</button>' +
-      '<button type="button" class="owner-mini-btn" data-w="next" style="background:#4f46e5;color:#fff"' + (busy ? " disabled" : "") + ">" + (step === STEPS.length - 1 ? (busy ? "Ban raha hai…" : "Institute banao") : "Aage →") + "</button></div>";
+      '<button type="button" class="owner-mini-btn" data-w="next" style="background:#243b5a;color:#fff"' + (busy ? " disabled" : "") + ">" + (step === STEPS.length - 1 ? (busy ? "Ban raha hai…" : "Institute banao") : "Aage →") + "</button></div>";
     return h;
   }
 

@@ -1,7 +1,7 @@
 /* v313 — Exam Flow v2: test card, start flow (instructions), analysis, section tabs, swipe animation.
    Sab selectors .xf- se shuru hote hain taaki purane styles se na takrayein. */
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Noto+Sans+Devanagari:wght@500;700&display=swap");
-:root{--xf-ink:#0f172a;--xf-mut:#64748b;--xf-line:#e6e9f2;--xf-blue:#3b2fd0;--xf-soft:#efedff;--xf-deep:#17115c;--xf-sf:#ff9f1c;--xf-ok:#16a34a;--xf-okb:#e3f6ea;--xf-bad:#e5484d;--xf-badb:#fdecec;--xf-mk:#7c3aed;--xf-d:"Bricolage Grotesque","Noto Sans Devanagari",Inter,system-ui,sans-serif}
+:root{--xf-ink:#0f172a;--xf-mut:#64748b;--xf-line:#e6e9f2;--xf-blue:#3b2fd0;--xf-soft:#efedff;--xf-deep:#17115c;--xf-sf:#ff9f1c;--xf-ok:#16a34a;--xf-okb:#e3f6ea;--xf-bad:#e5484d;--xf-badb:#fdecec;--xf-mk:#0e7c70;--xf-d:"Bricolage Grotesque","Noto Sans Devanagari",Inter,system-ui,sans-serif}
 
 /* ---------- Test card (student: Start Your Test) — compact, nothing clipped ---------- */
 #student-form-fields-anchor{padding:12px 8px 8px!important}
@@ -65,8 +65,8 @@
 .xf-cb{width:22px;height:22px;border:2px solid #94a3b8;border-radius:7px;flex:none;display:grid;place-items:center;margin-top:1px}.xf-cb.on{background:var(--xf-blue);border-color:var(--xf-blue)}.xf-cb.on:after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.4px 2.4px 0;transform:rotate(45deg) translate(-1px,-1px)}
 
 /* ---------- Analysis ---------- */
-.xf-sel select{appearance:none;-webkit-appearance:none;border:1.5px solid #dbe3ff;background:#fff;color:#4338ca;font:700 14px Inter,sans-serif;border-radius:14px;padding:8px 30px 8px 14px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234338ca' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
-.xf-one-pill{border:1.5px solid #dbe3ff;background:#fff;color:#4338ca;font-weight:700;border-radius:14px;padding:8px 14px}
+.xf-sel select{appearance:none;-webkit-appearance:none;border:1.5px solid #dbe3ff;background:#fff;color:#1b2f4a;font:700 14px Inter,sans-serif;border-radius:14px;padding:8px 30px 8px 14px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234338ca' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+.xf-one-pill{border:1.5px solid #dbe3ff;background:#fff;color:#1b2f4a;font-weight:700;border-radius:14px;padding:8px 14px}
 .xf-ana{max-width:640px;margin:0 auto;padding:16px 18px 130px}
 .xf-hx{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--xf-deep);color:#fff;border-radius:26px;padding:22px;position:relative;overflow:hidden}
 .xf-hx:after{content:"";position:absolute;right:-70px;top:-70px;width:200px;height:200px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 16px,#ffffff10 16px 18px);pointer-events:none}
@@ -87,7 +87,7 @@
 .xf-tr i{width:100%;max-width:46px;border-radius:10px 10px 0 0;background:#c7cdf5;display:block;min-height:4px}.xf-tr .on i{background:var(--xf-blue)}.xf-tr em{font-style:normal;font-weight:700;font-size:12.5px}.xf-tr small{color:var(--xf-mut);font-size:12px}
 .xf-pod{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end;text-align:center}.xf-pod>div{display:flex;flex-direction:column;align-items:center;gap:2px}
 .xf-pod u{text-decoration:none;width:48px;height:48px;border-radius:50%;background:#e8e4fb;color:#4c1d95;display:grid;place-items:center;font-weight:800;font-size:18px}.xf-pod .p0 u{width:60px;height:60px;box-shadow:0 0 0 3px #fbbf24}
-.xf-pod b{font-size:13px;word-break:break-word}.xf-pod small{color:#4f46e5;font-weight:700}.xf-pod i{font-style:normal;font-size:11px;font-weight:700;background:var(--xf-sf);color:#3a2100;width:22px;height:22px;border-radius:50%;display:grid;place-items:center}
+.xf-pod b{font-size:13px;word-break:break-word}.xf-pod small{color:#243b5a;font-weight:700}.xf-pod i{font-style:normal;font-size:11px;font-weight:700;background:var(--xf-sf);color:#3a2100;width:22px;height:22px;border-radius:50%;display:grid;place-items:center}
 .xf-ch{display:flex;justify-content:space-around;align-items:flex-end;padding:20px 12px 14px;height:200px;background:#fff;border:1px solid #e9e5f7;border-radius:20px}
 .xf-ch>div{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}.xf-ch small{font-size:12px;color:var(--xf-mut);font-weight:600}
 .xf-ch .xf-w{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:140px;width:54px}.xf-ch em{font-style:normal;font-size:12px;font-weight:700;margin-bottom:2px}.xf-ch i{width:100%;border-radius:8px 8px 0 0;display:block;min-height:3px}

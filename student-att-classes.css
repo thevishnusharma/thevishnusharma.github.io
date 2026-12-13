@@ -51,3 +51,5 @@
 .sac-wk div{padding:8px 6px;border-radius:10px;background:#e4e8f2}.sac-wk .h{background:none;color:#6b7194;font-weight:700;padding-left:0}
 /* Home cards */
 .sac-card-ic{display:grid;place-items:center}.sac-card-ic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.sac-hol{border-left:4px solid #b9791a}.sac-hol b{color:#b9791a}.sac-holt{color:#b9791a;font-weight:700}

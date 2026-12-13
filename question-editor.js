@@ -84,14 +84,14 @@
 
     var bankChk = null;
     if (cfg.bankId) {
-      var bl = el("label", "display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.88rem;font-weight:700;color:#3730a3");
+      var bl = el("label", "display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.88rem;font-weight:700;color:#16263d");
       bankChk = el("input", "width:18px;height:18px"); bankChk.type = "checkbox"; bankChk.checked = true;
       bl.append(bankChk, el("span", "", "Question Bank me bhi badlo"));
       box.appendChild(bl);
     }
 
     var acts = el("div", "display:flex;gap:10px;margin-top:16px");
-    var save = el("button", "flex:1;padding:12px;border:0;border-radius:12px;background:#4f46e5;color:#fff;font-weight:800;font-size:.95rem;cursor:pointer", "Save");
+    var save = el("button", "flex:1;padding:12px;border:0;border-radius:12px;background:#243b5a;color:#fff;font-weight:800;font-size:.95rem;cursor:pointer", "Save");
     save.type = "button";
     var cancel = el("button", "padding:12px 18px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#334155;font-weight:700;cursor:pointer", "Cancel");
     cancel.type = "button"; cancel.onclick = close;

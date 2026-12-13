@@ -30,7 +30,7 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function flat(a) { return a.reduce(function (s, x) { return s.concat(x); }, []); }
-  function guard(v, c) { return (c.A.view === v || (c.A.attSub === v && (c.A.attHost === c.A.view || (c.A.view === "att" && c.A.attHost === "att_take")))) && document.getElementById("bm-main"); }
+  function guard(v, c) { return (c.A.view === v || (v === "att_cfg" && c.A.view === "settings2") || (c.A.attSub === v && (c.A.attHost === c.A.view || (c.A.view === "att" && c.A.attHost === "att_take")))) && document.getElementById("bm-main"); }
   var HOSTOF = {};   /* child view -> sidebar host */
   function curB(c) { return c.A.wsOn ? c.A.f.batch : ""; }
   function go(c, k) {
@@ -504,29 +504,32 @@
       function tg(k, v) { return '<button class="av2-tg' + (v ? " on" : "") + '" data-tg="' + k + '" aria-label="' + k + '"></button>'; }
       function row(t, s, k, v) { return '<div class="av2-row"><div>' + t + (s ? "<small>" + s + "</small>" : "") + "</div>" + tg(k, v) + "</div>"; }
       var sel = function (k, opts) { return '<select data-k="' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (g[k] === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>"; };
-      m.innerHTML = (g.lat === 0 && g.lng === 0 ? '<div class="av2-note warn">⚠️ <b>Pehle school ki location set karein.</b> Jab tak set nahi hogi, GPS wale attendance Pending me jayenge.</div>' : "") +
-        '<div class="av2-card"><div class="av2-h"><b>📍 1. School ki location</b>' + tg("geoEnabled", g.geoEnabled) + '</div>' +
+      function seg(k, list, cur) {
+        var has = list.some(function (o) { return o[0] === cur; }); if (!has) list = [[cur, cur + " m", "Abhi"]].concat(list);
+        return '<input type="hidden" data-k="' + k + '" value="' + cur + '"><div class="av2-sg" data-seg="' + k + '">' + list.map(function (o) { return '<button type="button" data-v="' + o[0] + '" class="' + (+o[0] === +cur ? "on" : "") + '">' + o[1] + "<small>" + o[2] + "</small></button>"; }).join("") + "</div>";
+      }
+      m.innerHTML = (g.lat === 0 && g.lng === 0 ? '<div class="av2-note warn"><b>Pehle school ki location set karein</b> — tab tak GPS wali attendance Pending me jayegi.</div>' : "") +
+        '<div class="av2-card"><div class="av2-h"><b>School ki location</b>' + tg("geoEnabled", g.geoEnabled) + '</div>' +
+        '<div class="av2-loc"><button class="av2-b sec" data-here>Meri abhi ki location lagayein</button><div class="av2-note" data-hs style="display:none"></div>' +
+        '<label class="av2-rg">Google Maps link ya coordinates paste karein<input data-paste placeholder="25.5941, 85.1376"></label></div>' +
         '<div class="av2-fg"><label>Latitude<input data-k="lat" type="number" step="any" value="' + g.lat + '"></label><label>Longitude<input data-k="lng" type="number" step="any" value="' + g.lng + '"></label></div>' +
-        '<div class="av2-loc"><button class="av2-b sec" data-here>📡 Meri abhi ki location lagayein</button><div class="av2-note" data-hs style="display:none"></div><label class="av2-rg">Ya Google Maps se paste karein<input data-paste placeholder="25.5941, 85.1376  ya Maps ka link"></label><small class="av2-hint">Google Maps me school par lamba dabayein → upar jo numbers aayein unhe copy karke yahan paste karein.</small></div>' +
-        '<div class="av2-map" data-mapbox><iframe data-map title="School ki location" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:260px;border:0;border-radius:12px;display:block;background:#e5e7eb"></iframe><a data-maplink target="_blank" rel="noopener" class="av2-hint" style="display:inline-block;margin-top:6px">🗺️ Bade Google Maps me kholein</a><small class="av2-hint" style="display:block">Map ka laal pin hi school ki saved location hai. Galat jagah ho to Maps me asli jagah par lamba dabayein aur numbers upar paste karein.</small></div>' +
-        '<label class="av2-rg">School se kitni door tak attendance mane: <b data-rv>' + g.radiusM + ' m</b><input type="range" min="30" max="500" data-k="radiusM" value="' + Math.min(500, g.radiusM) + '"></label></div>' +
-        '<div class="av2-card"><div class="av2-h"><b>⏰ 2. Late ka samay</b></div><label class="av2-rg">Class shuru hone ke itne minute baad aane wale ko Late maano<input data-k="lateMin" type="number" value="' + g.lateMin + '"></label></div>' +
-        '<div class="av2-card"><div class="av2-h"><b>🚪 Auto Attendance + Gate QR</b>' + tg("autoMode", g.autoMode) + '</div><small class="av2-note">Chalu karne par: class shuru hone se pehle attendance <b>apne aap khulegi</b>, baad me <b>apne aap band + Final Submit</b> hogi. Students gate par lage ek hi QR se attendance lagayenge — projector ya smart board ki zaroorat nahi.</small>' +
-        '<div class="av2-fg"><label>Class se kitne min PEHLE khule<input data-k="preMin" type="number" min="0" max="120" value="' + g.preMin + '"></label><label>Class shuru hone ke kitne min BAAD band (tab tak Late)<input data-k="postMin" type="number" min="1" max="180" value="' + g.postMin + '"></label></div>' +
-        '<small class="av2-hint">Class ke samay tak aane wala Present, uske baad window band hone tak Late. Window ke baad QR scan nahi hoga.<br>Jaise hi window khulti hai, batch ke students ko <b>apne aap notification</b> jaati hai; tap karte hi app me location check hokar QR scanner khulta hai. Class <b>Live class</b> ho ya <b>Timetable</b> ki fixed timing — dono se chalta hai.</small>' +
-        '<div class="av2-acts left wrap"><button class="av2-b" data-gate>🚪 Gate QR dekhein / Print karein</button></div>' +
-        '<small class="av2-note">Auto khulna/band hona aur Final Submit server par chalta hai. Cloudflare Worker me Cron Triggers me <b>*/5 * * * *</b> (har 5 min) bhi jod dein to Final Submit class band hone ke 5 min ke andar ho jata hai (abhi wale 15-min cron par bhi chalta hai, bas thoda der se).</small></div>' +
-        '<div class="av2-card"><div class="av2-h"><b>🔔 3. Parents ko message</b>' + tg("n.enabled", g.notify.enabled) + '</div>' + row("Bachha Absent ho to message", "Final submit ke baad hi jayega", "n.absent", g.notify.absent) + '<small class="av2-note">Abhi message log me jama hota hai. SMS/WhatsApp bhejne ke liye alag setup chahiye (docs dekhein).</small></div>' +
-        '<details class="av2-more"><summary>⚙️ Advanced settings (zaroorat ho tabhi kholein)</summary>' +
-        '<div class="av2-card"><div class="av2-h"><b>GPS (advanced)</b></div><label class="av2-rg">Kam se kam GPS accuracy: <b data-av>' + g.maxAccM + ' m</b><input type="range" min="10" max="150" data-k="maxAccM" value="' + Math.min(150, g.maxAccM) + '"></label>' + row("GPS dobara try karne dein", "", "retry", g.retry) +
-        '<label class="av2-rg">Student school ke bahar ho to' + sel("locPolicy", [["pending", "Pending (teacher jaanche)"], ["reject", "Seedha reject"], ["off", "GPS check band (sirf QR)"]]) + '</label></div>' +
-        '<div class="av2-card"><div class="av2-h"><b>QR (advanced)</b>' + tg("qrEnabled", g.qrEnabled) + '</div><div class="av2-fg c3"><label>QR kitne sec me badle<input data-k="qrRotateSec" type="number" value="' + g.qrRotateSec + '"></label><label>QR kitne sec chale<input data-k="qrValiditySec" type="number" value="' + g.qrValiditySec + '"></label><label>Grace (sec)<input data-k="qrGraceSec" type="number" value="' + g.qrGraceSec + '"></label></div></div>' +
-        '<div class="av2-card"><div class="av2-h"><b>Niyam (advanced)</b></div><div class="av2-fg"><label>Attendance shuru time<input data-k="startTime" type="time" value="' + e(g.startTime) + '"></label><label>Attendance aakhri time<input data-k="endTime" type="time" value="' + e(g.endTime) + '"></label></div>' +
-        row("Haath se attendance chalu", "", "manualEnabled", g.manualEnabled) + row("Teacher ko correction ki anumati", "", "teacherCorrection", g.teacherCorrection) + row("Present hone par parent ko message", "", "n.present", g.notify.present) + row("Late hone par parent ko message", "", "n.late", g.notify.late) +
+        '<div class="av2-map" data-mapbox><iframe data-map title="School ki location" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:220px;border:0;border-radius:12px;display:block;background:#e5e7eb"></iframe></div>' +
+        '<label class="av2-rg">School se kitni door tak attendance mane</label>' + seg("radiusM", [[50, "50 m", "Sakht"], [100, "100 m", "Theek"], [200, "200 m", "Khula"]], +g.radiusM) +
+        '<label class="av2-rg" style="margin-top:12px">GPS kitna sahi chahiye</label>' + seg("maxAccM", [[20, "20 m", "Bahut sahi"], [50, "50 m", "Theek"], [100, "100 m", "Kam sahi"]], +g.maxAccM) + '</div>' +
+        '<div class="av2-card"><div class="av2-h"><b>Late</b></div><label class="av2-rg">Class shuru hone ke itne minute baad Late<input data-k="lateMin" type="number" value="' + g.lateMin + '"></label></div>' +
+        '<div class="av2-card"><div class="av2-h"><b>Auto attendance + Gate QR</b>' + tg("autoMode", g.autoMode) + '</div>' +
+        '<div class="av2-fg"><label>Class se kitne min pehle khule<input data-k="preMin" type="number" min="0" max="120" value="' + g.preMin + '"></label><label>Class ke kitne min baad band<input data-k="postMin" type="number" min="1" max="180" value="' + g.postMin + '"></label></div>' +
+        '<div class="av2-acts left wrap"><button class="av2-b sec" data-gate>Gate QR dekhein</button><button class="av2-b" data-gprint>Gate QR print</button></div></div>' +
+        '<div class="av2-card"><div class="av2-h"><b>Parents ko message</b>' + tg("n.enabled", g.notify.enabled) + '</div>' + row("Bachha Absent ho to", "", "n.absent", g.notify.absent) + row("Present hone par", "", "n.present", g.notify.present) + row("Late hone par", "", "n.late", g.notify.late) + '</div>' +
+        '<details class="av2-more"><summary>Advanced</summary>' +
+        '<div class="av2-card">' + row("GPS dobara try karne dein", "", "retry", g.retry) + '<label class="av2-rg">Student school ke bahar ho to' + sel("locPolicy", [["pending", "Pending (teacher jaanche)"], ["reject", "Seedha reject"], ["off", "GPS check band (sirf QR)"]]) + '</label></div>' +
+        '<div class="av2-card"><div class="av2-h"><b>QR</b>' + tg("qrEnabled", g.qrEnabled) + '</div><div class="av2-fg c3"><label>QR kitne sec me badle<input data-k="qrRotateSec" type="number" value="' + g.qrRotateSec + '"></label><label>QR kitne sec chale<input data-k="qrValiditySec" type="number" value="' + g.qrValiditySec + '"></label><label>Grace (sec)<input data-k="qrGraceSec" type="number" value="' + g.qrGraceSec + '"></label></div></div>' +
+        '<div class="av2-card"><div class="av2-fg"><label>Attendance shuru time<input data-k="startTime" type="time" value="' + e(g.startTime) + '"></label><label>Attendance aakhri time<input data-k="endTime" type="time" value="' + e(g.endTime) + '"></label></div>' +
+        row("Haath se attendance chalu", "", "manualEnabled", g.manualEnabled) + row("Teacher ko correction ki anumati", "", "teacherCorrection", g.teacherCorrection) +
         '<label class="av2-rg">Pending wale ka kya ho' + sel("pendingPolicy", [["review", "Teacher jaanch ke baad hi final"], ["auto_absent_24h", "24 ghante baad Final par Absent"]]) + '</label></div></details>' +
-        '<div class="av2-save"><span style="flex:1" class="av2-note">Save par server har field jaanchta hai aur badlav Audit Log me jata hai.</span><button class="av2-b" data-save>💾 Save Settings</button></div>';
+        '<div class="av2-save"><button class="av2-b" data-save>Save</button></div>';
+      $$("[data-seg]", m).forEach(function (sg) { sg.onclick = function (ev) { var b = ev.target.closest("button[data-v]"); if (!b) return; $$("button", sg).forEach(function (x) { x.classList.remove("on"); }); b.classList.add("on"); $('[data-k="' + sg.dataset.seg + '"]', m).value = b.dataset.v; }; });
       $$(".av2-tg", m).forEach(function (b) { b.onclick = function () { b.classList.toggle("on"); }; });
-      $$("[data-k]", m).forEach(function (el) { if (el.type === "range") el.oninput = function () { var t = m.querySelector(el.dataset.k === "radiusM" ? "[data-rv]" : "[data-av]"); t.textContent = el.value + " m"; }; });
       function say(t, bad) { var s = $("[data-hs]", m); s.style.display = ""; s.className = "av2-note" + (bad ? " warn" : ""); s.innerHTML = t; }
       function showMap() {
         var la = +$('[data-k="lat"]', m).value, ln = +$('[data-k="lng"]', m).value, box = $("[data-mapbox]", m);
@@ -534,7 +537,6 @@
         box.style.display = "";
         var u = "https://maps.google.com/maps?q=" + la + "," + ln + "&z=18&t=k&output=embed", f = $("[data-map]", m);
         if (f.getAttribute("src") !== u) f.setAttribute("src", u);
-        $("[data-maplink]", m).href = "https://www.google.com/maps?q=" + la + "," + ln;
       }
       function setLL(la, ln) { $('[data-k="lat"]', m).value = (+la).toFixed(6); $('[data-k="lng"]', m).value = (+ln).toFixed(6); showMap(); }
       var mapT; ["lat", "lng"].forEach(function (k) { $('[data-k="' + k + '"]', m).addEventListener("input", function () { clearTimeout(mapT); mapT = setTimeout(showMap, 700); }); });
@@ -565,6 +567,7 @@
         if (r && Math.abs(+r[1]) <= 90 && Math.abs(+r[2]) <= 180) { setLL(r[1], r[2]); say("✅ Coordinates mil gaye: " + (+r[1]).toFixed(6) + ", " + (+r[2]).toFixed(6) + ". Ab <b>Save Settings</b> dabayein."); }
       };
       $("[data-gate]", m).onclick = function () { openGate(c, !g.autoMode); };
+      $("[data-gprint]", m).onclick = function () { api("gate", {}).then(function (r) { printGate(r); }).catch(function (x) { toast(c, "❌ " + (x.message || x)); }); };
       $("[data-save]", m).onclick = function () {
         var v = function (k) { return $('[data-k="' + k + '"]', m).value; }, on = function (k) { return $('[data-tg="' + k + '"]', m).classList.contains("on"); };
         var s = { geoEnabled: on("geoEnabled"), lat: +v("lat"), lng: +v("lng"), radiusM: +v("radiusM"), maxAccM: +v("maxAccM"), retry: on("retry"), locPolicy: v("locPolicy"), qrEnabled: on("qrEnabled"), qrRotateSec: +v("qrRotateSec"), qrValiditySec: +v("qrValiditySec"), qrGraceSec: +v("qrGraceSec"), startTime: v("startTime"), endTime: v("endTime"), lateMin: +v("lateMin"), autoMode: on("autoMode"), preMin: +v("preMin"), postMin: +v("postMin"), welcome: on("welcome"), welcomeText: v("welcomeText").trim(), manualEnabled: on("manualEnabled"), teacherCorrection: on("teacherCorrection"), pendingPolicy: v("pendingPolicy"), notify: { enabled: on("n.enabled"), present: on("n.present"), absent: on("n.absent"), late: on("n.late") } };
@@ -582,6 +585,13 @@
   function openGate(c, unsaved) {
     api("gate", {}).then(function (r) { showGate(c, r, unsaved); }).catch(function (x) { toast(c, "❌ " + (x.message || x)); });
   }
+  function printGate(r) {
+    var d = document.getElementById("av2-print") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "av2-print" }));
+        var big = window.VSQR ? VSQR.svg(r.token, { ecc: "M", size: 460, margin: 2 }) : "";
+        d.innerHTML = '<div style="text-align:center;font-family:Arial,sans-serif;padding:20px"><h1 style="font-size:34px;margin:0 0 6px">' + e(r.instName || "Institute") + '</h1><p style="font-size:22px;margin:0 0 18px"><b>Attendance ke liye ye QR scan karein</b></p><div style="width:460px;max-width:100%;margin:0 auto">' + big + '</div>' +
+          '<ol style="text-align:left;display:inline-block;font-size:19px;line-height:1.7;margin-top:20px"><li>The Vishnu Sharma / apni app kholein</li><li>Campus me aate hi aayi notification par tap karein</li><li>Camera se is QR ko scan karein</li><li>"Attendance lag gayi" dikhne tak rukein</li></ol></div>';
+        document.body.classList.add("av2-printing"); setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove("av2-printing"); d.innerHTML = ""; }, 400); }, 50);
+  }
   function showGate(c, r, unsaved) {
     var svg = window.VSQR ? VSQR.svg(r.token, { ecc: "M", size: 300, margin: 2 }) : "";
     var warn = (!r.autoMode ? '<div class="av2-note warn">⚠️ Auto Attendance abhi <b>OFF</b> hai' + (unsaved ? " (ya Save nahi hui)" : "") + ". Upar toggle ON karke <b>Save Settings</b> dabayein, tab hi ye QR kaam karega.</div>" : "") +
@@ -591,13 +601,7 @@
       '<div class="av2-acts"><button class="av2-b ghost" data-n>Band</button><button class="av2-b sec" data-rot>🔄 Naya QR banayein</button><button class="av2-b" data-pr>🖨 Poster print</button></div>', function (sh, close) {
       sh.querySelector("[data-n]").onclick = close;
       sh.querySelector("[data-rot]").onclick = function () { confirmD("Naya Gate QR banayein?", "Gate par lagaya purana QR turant kaam karna band kar dega. Naya QR print karke lagana hoga.", "Haan, naya banayein", function () { close(); api("gate", { rotate: true }).then(function (n) { toast(c, "✅ Naya Gate QR ban gaya"); showGate(c, n, unsaved); }).catch(function (x) { toast(c, "❌ " + (x.message || x)); }); }); };
-      sh.querySelector("[data-pr]").onclick = function () {
-        var d = document.getElementById("av2-print") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "av2-print" }));
-        var big = window.VSQR ? VSQR.svg(r.token, { ecc: "M", size: 460, margin: 2 }) : "";
-        d.innerHTML = '<div style="text-align:center;font-family:Arial,sans-serif;padding:20px"><h1 style="font-size:34px;margin:0 0 6px">' + e(r.instName || "Institute") + '</h1><p style="font-size:22px;margin:0 0 18px"><b>Attendance ke liye ye QR scan karein</b></p><div style="width:460px;max-width:100%;margin:0 auto">' + big + '</div>' +
-          '<ol style="text-align:left;display:inline-block;font-size:19px;line-height:1.7;margin-top:20px"><li>The Vishnu Sharma / apni app kholein</li><li>Campus me aate hi aayi notification par tap karein</li><li>Camera se is QR ko scan karein</li><li>"Attendance lag gayi" dikhne tak rukein</li></ol></div>';
-        document.body.classList.add("av2-printing"); setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove("av2-printing"); d.innerHTML = ""; }, 400); }, 50);
-      };
+      sh.querySelector("[data-pr]").onclick = function () { printGate(r); };
     });
   }
 

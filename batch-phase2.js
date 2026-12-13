@@ -9,7 +9,7 @@
   "use strict";
   var SB = window.VSBatch;
   if (!SB || !SB.ext) { console.warn("[batch-phase2] batch-system.js pehle load hona chahiye"); return; }
-  var EXT = SB.ext, X = { struct: {}, prog: {}, strict: {}, sv: {} };
+  var EXT = SB.ext, X = { struct: {}, prog: {}, sv: {} };
   function C() { return SB.ctx(); }
   function norm(t) { return String(t == null ? "" : t).trim().toLowerCase(); }
   function byOrder(a, b) { return (a.order || 0) - (b.order || 0) || (a.number || 0) - (b.number || 0) || (a.createdMs || 0) - (b.createdMs || 0); }
@@ -18,7 +18,6 @@
   function cref(c, inst, b, sid, cid) { var r = sref(c, inst, b, sid).collection("chapters"); return cid ? r.doc(cid) : r; }
   function sub(c, inst, b, name) { return c.bref(inst, b).collection(name); }
   function batchOf(c, id) { return (c.A.batches || []).filter(function (x) { return x.id === id; })[0]; }
-  function secRef(c, inst) { return c.DB().collection("institutes").doc(inst).collection("batchSettings").doc("security"); }
   function opts(list, cur, ph) {
     var h = '<option value="">' + (ph || "— Select —") + "</option>", seen = false;
     list.forEach(function (n) { if (n === cur) seen = true; h += '<option value="' + c0(n) + '"' + (n === cur ? " selected" : "") + ">" + c0(n) + "</option>"; });
@@ -215,15 +214,14 @@
   EXT.adminViews.doubt = { icon: "❓", label: "Doubt Solving", render: function (m, c) {
     if (!c.A.batches.length) return noBatch(m);
     m.innerHTML = '<div class="bm-empty">Loading doubts…</div>';
-    Promise.all([secRef(c, c.A.inst).get().catch(function () { return null; }), Promise.all(c.A.batches.map(function (b) { return sub(c, c.A.inst, b.id, "doubts").get().then(function (q) { return q.docs.map(function (d) { var o = plain(d, c); o.batchId = b.id; return o; }); }).catch(function () { return []; }); }))]).then(function (r) {
-      X.strict[c.A.inst] = !!(r[0] && r[0].exists && r[0].data().strict); X.doubts = [].concat.apply([], r[1]).sort(function (a, b) { return b.createdMs - a.createdMs; }); drawDoubts(m, c);
+    Promise.all([null, Promise.all(c.A.batches.map(function (b) { return sub(c, c.A.inst, b.id, "doubts").get().then(function (q) { return q.docs.map(function (d) { var o = plain(d, c); o.batchId = b.id; return o; }); }).catch(function () { return []; }); }))]).then(function (r) {
+      X.doubts = [].concat.apply([], r[1]).sort(function (a, b) { return b.createdMs - a.createdMs; }); drawDoubts(m, c);
     });
   } };
   function drawDoubts(m, c) {
     var f = c.A.f, st = f.st || "open", bf = f.batch || "all", rows = X.doubts.filter(function (d) { return (st === "all" || d.status === st) && (bf === "all" || d.batchId === bf); });
     var cnt = function (s) { return X.doubts.filter(function (d) { return d.status === s; }).length; };
-    m.innerHTML = (X.strict[c.A.inst] ? "" : '<div class="bm-card bx-warn"><b>⚠️ Strict Mode OFF hai</b><div class="bm-note">Doubts private data hain, isliye students tab tak doubt nahi bhej sakte jab tak Institute Settings me Strict Mode ON na ho.</div></div>') +
-      '<div class="bm-tools"><select id="bx-bf"><option value="all">All Batches</option>' + c.A.batches.map(function (b) { return '<option value="' + b.id + '"' + (bf === b.id ? " selected" : "") + ">" + c0(b.name) + "</option>"; }).join("") + '</select><select id="bx-st">' +
+    m.innerHTML = '<div class="bm-tools"><select id="bx-bf"><option value="all">All Batches</option>' + c.A.batches.map(function (b) { return '<option value="' + b.id + '"' + (bf === b.id ? " selected" : "") + ">" + c0(b.name) + "</option>"; }).join("") + '</select><select id="bx-st">' +
       [["open", "Open (" + cnt("open") + ")"], ["answered", "Answered (" + cnt("answered") + ")"], ["resolved", "Resolved (" + cnt("resolved") + ")"], ["all", "All"]].map(function (o) { return '<option value="' + o[0] + '"' + (st === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" +
       (rows.length ? rows.map(function (d, ix) { return '<div class="bm-card"><div class="bm-row"><div class="g"><b>' + c0(d.name || d.mobile) + "</b><small>" + c0(d.mobile) + " • " + c0(c.batchName(d.batchId)) + " • " + c0([d.subject, d.chapter].filter(Boolean).join(" › ") || "General") + " • " + c.fdate(d.createdAt) + '</small></div><span class="bm-badge ' + (d.status === "open" ? "o" : d.status === "answered" ? "b" : "") + '">' + c0(d.status) + "</span></div>" +
         '<p style="margin:6px 0;white-space:pre-wrap">' + c0(d.text) + "</p>" + (d.img ? '<img src="' + d.img + '" style="max-width:100%;max-height:220px;border-radius:8px">' : "") +
@@ -377,99 +375,64 @@
     };
   }
 
-  /* =================== ADMIN: Institute Settings (Strict Mode) =================== */
+  /* =================== ADMIN: Institute Settings (v427 — saaf aur chhoti) ===================
+     Strict Security hamesha ON (permanent), isliye yahan uska koi text/button nahi.
+     Mera storage: admin Drive wala Gmail likhta hai (institutes/{id}.driveRequestEmail). Owner apne panel me wahi email approve karta hai
+     (driveVerifiedEmail, sirf Owner likh sakta hai). Dono barabar => "Email verified by owner" tick, tabhi Drive jud sakta hai. */
+  var MAILRE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  function lcm(v) { return String(v || "").trim().toLowerCase(); }
+  function maskMail(v) { var p = String(v || "").split("@"); return p.length < 2 ? "" : p[0].slice(0, 3) + "•••@" + p[1]; }
   EXT.adminViews.settings2 = { icon: "⚙️", label: "Institute Settings", render: function (m, c) {
     var inst = c.A.inst; m.innerHTML = '<div class="bm-empty">Loading…</div>';
-    Promise.all([secRef(c, inst).get(), c.DB().collection("institutes").doc(inst).get().catch(function () { return null; })]).then(function (rr) { var d = rr[0], idoc = rr[1], chUrl = (idoc && idoc.exists && idoc.data().youtubeChannelUrl) || ""; var on = !!(d.exists && d.data().strict); X.strict[inst] = on;
-      m.innerHTML = '<div class="bm-card"><h3>🔒 Strict Security Mode — ' + (on ? '<span class="bm-badge">ON</span>' : '<span class="bm-badge o">OFF</span>') + "</h3>" +
-        '<p style="font-size:.86rem">ON hone par server khud verify karta hai ki student kaun hai aur kis batch ka member hai. Tab sirf enrolled students hi batch ka content, files, recordings, assignments aur apne doubts dekh sakte hain — URL/ID guess karke ya doosre institute se kuch nahi khulta. Doubt Solving aur Assignment submission sirf Strict Mode me chalte hain.</p>' +
-        '<div class="bm-note"><b>ON karne se pehle:</b> (1) naye <code>firestore.rules</code> Firebase me Publish karein, (2) app update students tak pahunch jaye, (3) students ek baar logout → login karein (isse unka verified session banta hai). Jo student login nahi karega use batch me "dobara login karein" dikhega.<br>Kuch bigad jaye to yahan se OFF kar dein — turant purana behaviour wapas.</div>' +
-        '<button class="bm-btn' + (on ? " red" : "") + '" id="bx-strict">' + (on ? "Strict Mode OFF karein" : "Strict Mode ON karein") + "</button></div>" +
-        '<div class="bm-card"><h3>Institute</h3><div class="bm-row"><div class="g">Institute ID</div><code>' + c0(inst) + "</code></div><div class=\"bm-row\"><div class=\"g\">Admin</div><span>" + c0(c.adminEmail()) + "</span></div></div>" +
-        '<div class="bm-card"><h3>📚 Catalog (reads kam)</h3><div class="bm-note">Student ko batch ki list chhote "catalog" se milti hai (bahut kam reads). Ye admin ke har badlaav par apne aap theek hota hai. Kuch galat dikhe to yahan se dobara banayein.</div><button class="bm-btn" id="bx-cat">Catalog dobara banayein</button></div>' +
-        '<div class="bm-card" id="bx-drv"></div>' +
-        '<div class="bm-card"><h3>▶ YouTube</h3><label>Institute ka YouTube channel link (optional)</label><input id="bx-yc" type="url" placeholder="https://www.youtube.com/@aapkachannel" value="' + c0(chUrl) + '"><div class="bm-note">Student ko batch page par "Channel dekho" link dikhega. Sirf https://youtube.com/… link chalega.</div><button class="bm-btn" id="bx-ycs">Save</button>' +
-        '<div class="bm-note" style="margin-top:10px">ℹ️ Live/recording ke liye <b>Unlisted</b> YouTube link use karein. Unlisted link koi bhi forward kar sakta hai — ye poori suraksha nahi hai. App link student ko seedha nahi dikhati, sirf andar embed karti hai.</div></div>';
-      (function drv() {
-        var box = m.querySelector("#bx-drv"), sd = window.VSDrive; if (!box || !sd) return;
-        var hasId = !!(window.VS_CONFIG || {}).googleClientId;
-        sd.status(inst, true).then(function (s) {
-          var on = s.connected;
-          box.innerHTML = "<h3>💾 Mera Storage (Google Drive) — " + (on ? '<span class="bm-badge">Jura hai</span>' : '<span class="bm-badge o">Jura nahi</span>') + "</h3>" +
-            (on ? '<div class="bm-row"><div class="g">Account</div><b>' + c0(s.email || "—") + '</b></div><div class="bm-row"><div class="g">Files / use</div><span>' + (s.files || 0) + " files • " + (s.usedMB || 0) + " MB</span></div>"
-                : '<div class="bm-note">' + (hasId ? "Apna Google Drive jodein — files aapke apne Drive me rahengi (data aapka)." : "Drive jodne ka setup abhi pending hai (Owner ko batayein). Tab tak links/YouTube chalte rahenge.") + "</div>") +
-            (s.verifiedEmail ? '<div class="bm-note" style="color:#166534">✅ Owner ne is institute ka Drive email verify kiya hai: <b>' + c0(s.verifiedEmail) + '</b>. Files sirf isi Google account ke Drive me save hongi — jodte waqt yahi account chunein.</div>' : '<div class="bm-note" style="color:#b45309">Owner ne abhi Drive email verify nahi kiya. Verify hone ke baad files sirf us verified account me hi jaayengi.</div>') +
-            '<div class="bm-note">💡 Institute ke naam ka <b>alag Google account</b> use karein (personal se nahi) — admin badle to files saath na jaayein. App sirf apni banayi hui files dekh sakta hai.</div>' +
-            '<button class="bm-btn" id="bx-dc"' + (hasId ? "" : " disabled") + ">" + (hasId ? (on ? "Account badlein" : "Drive jodein") : "Setup pending hai") + "</button>" +
-            (on ? ' <button class="bm-btn" id="bx-do">📂 Drive folder kholein</button> <button class="bm-btn red" id="bx-dd">Disconnect</button>' : "");
-          var bc = box.querySelector("#bx-dc"), bo = box.querySelector("#bx-do"), bd = box.querySelector("#bx-dd");
-          bc && (bc.onclick = function () { bc.disabled = true; sd.connect(inst).then(function () { c.audit("institute.driveConnect", inst); c.toast("✅ Drive jur gaya"); drv(); try { c.driveBanner(); } catch (e) {} }, function (e) { bc.disabled = false; c.toast("Drive nahi juda: " + (e && e.message || e)); }); });
-          bo && (bo.onclick = function () { sd.folderUrl(inst).then(function (u) { window.open(u, "_blank", "noopener"); }, function (e) { c.toast("Folder nahi khula: " + (e && e.message || e)); }); });
-          bd && (bd.onclick = function () { if (!confirm("Drive disconnect karein? Purani files Drive me rahengi, par nayi upload band hogi.")) return; sd.disconnect(inst).then(function () { c.audit("institute.driveDisconnect", inst); c.toast("Disconnect ho gaya"); drv(); }, function (e) { c.toast("Nahi hua: " + (e.code || e.message)); }); });
-        });
-      })();
-      m.querySelector("#bx-cat").onclick = function () {
-        var bt = this; if (!window.VSCatalog) return c.toast("Catalog module load nahi hua"); bt.disabled = true;
-        window.VSCatalog.syncAll(c.A.inst, c.A.batches, c.A.items, true).then(function () { bt.disabled = false; c.toast("✅ Catalog ban gaya (" + c.A.batches.length + " batch)"); }, function () { bt.disabled = false; c.toast("Catalog nahi bana"); });
-      };
-      m.querySelector("#bx-ycs").onclick = function () {
-        var v = m.querySelector("#bx-yc").value.trim();
-        if (v && !/^https:\/\/(www\.|m\.)?youtube\.com\/[^\s]{1,150}$/i.test(v)) return c.toast("Sirf https://youtube.com/… link daalein");
-        c.DB().collection("institutes").doc(inst).update({ youtubeChannelUrl: v }).then(function () { try { window.VSBrand && window.VSBrand.load(inst, true); } catch (e) {} c.audit("institute.youtubeChannel", inst); c.toast("✅ Save ho gaya"); }).catch(function (e) { c.toast("Nahi hua: " + (e.code || e.message)); });
-      };
-      m.querySelector("#bx-strict").onclick = function () {
-        if (!c.sure(on ? "Strict Mode OFF karein?" : "Strict Mode ON karein?\n\nPehle rules publish ho chuke hon aur students ko ek baar re-login karna hoga.")) return;
-        secRef(c, inst).set({ strict: !on, updatedAt: c.FV().serverTimestamp(), by: c.adminEmail() }, { merge: true }).then(function () { c.audit("security.strict." + (!on), inst); c.toast("✅ Update ho gaya"); EXT.adminViews.settings2.render(m, c); }).catch(function (e) { c.toast("Nahi hua: " + (e.code || e.message)); });
-      };
-    }).catch(function (e) { m.innerHTML = '<div class="bm-empty">Load nahi hua (' + c0(e.code || e.message) + ")</div>"; });
-  } };
-
-
-  /* =================== ADMIN: Bulk YouTube recordings (v217) =================== */
-  function ytTitle(id) {   /* best-effort oEmbed (koi API key nahi); fail ho to "" */
-    return new Promise(function (res) {
-      var done = false, fin = function (v) { if (!done) { done = true; res(v || ""); } }, tm = setTimeout(function () { fin(""); }, 4000);
-      try { fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { clearTimeout(tm); fin(j && j.title ? String(j.title).slice(0, 200) : ""); }).catch(function () { fin(""); }); } catch (e) { fin(""); }
-    });
-  }
-  EXT.adminViews.bulkyt = { icon: "📥", label: "Bulk YouTube Add", render: function (m, c) {
-    if (!c.A.batches.length) return noBatch(m);
-    var redraw = function () { EXT.adminViews.bulkyt.render(m, c); }, bf0;
-    m.innerHTML = batchBar(c, m, redraw) + '<div class="bm-card"><h3>📥 Bulk YouTube recordings</h3><p style="font-size:.86rem">Ek line = ek video. Format: <code>link | title | subject | chapter</code> (title, subject, chapter optional). Sab recordings "Ready" (unpublished) banengi — aap dekhkar Publish karein. Ek baar me max 400 lines.</p><textarea id="bx-bt" rows="8" style="width:100%" placeholder="https://youtu.be/xxxxxxxxxxx | Lecture 1 | Physics | Motion"></textarea><div style="margin-top:8px"><button class="bm-btn" id="bx-bp">Preview</button></div><div id="bx-bv"></div></div>';
-    bindBatch(c, m, redraw); bf0 = c.A.f.batch;
-    var rows = [];
-    m.querySelector("#bx-bp").onclick = function () {
-      var lines = m.querySelector("#bx-bt").value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean), box = m.querySelector("#bx-bv");
-      if (!lines.length) return c.toast("Pehle links paste karein");
-      if (lines.length > 400) return c.toast("Ek baar me max 400 lines — baki alag se paste karein");
-      var have = {}; (c.A.items[bf0] || []).forEach(function (i) { if (i.kind === "recording" && i.ytId) have[i.ytId] = 1; });
-      var seen = {};
-      rows = lines.map(function (ln, k) {
-        var p = ln.split("|").map(function (x) { return x.trim(); }), id = c.ytId(p[0]), r = { n: k + 1, id: id, title: (p[1] || "").slice(0, 200), subject: p[2] || "", chapter: p[3] || "", err: "" };
-        if (!id) r.err = "Link sahi nahi"; else if (seen[id]) r.err = "Isi paste me dobara"; else if (have[id]) r.err = "Batch me pehle se hai";
-        if (!r.err && (r.subject || r.chapter)) { var ve = EXT.validateItem({ batchId: bf0, subject: r.subject, chapter: r.chapter }, "recording"); if (ve) r.err = ve; }
-        if (id) seen[id] = 1; return r;
-      });
-      box.innerHTML = '<div class="bm-note">Title fetch ho raha hai…</div>';
-      Promise.all(rows.map(function (r) { return !r.err && !r.title ? ytTitle(r.id).then(function (t) { r.title = t; r.auto = !!t; }) : null; })).then(function () {
-        rows.forEach(function (r) { if (!r.err && !r.title) r.title = "YouTube Lecture " + r.id; });
-        var ok = rows.filter(function (r) { return !r.err; });
-        box.innerHTML = '<div class="bm-tablewrap"><table class="bm-table"><tr><th>#</th><th>Video ID</th><th>Title</th><th>Subject / Chapter</th><th>Status</th></tr>' + rows.map(function (r) { return '<tr' + (r.err ? ' style="background:#fee2e2;color:#991b1b"' : "") + "><td>" + r.n + "</td><td>" + c0(r.id || "—") + "</td><td>" + c0(r.title || "—") + "</td><td>" + c0((r.subject || "—") + (r.chapter ? " / " + r.chapter : "")) + "</td><td>" + (r.err ? c0(r.err) : "OK") + "</td></tr>"; }).join("") + '</table></div><div style="margin-top:8px"><b>' + ok.length + "</b> valid, <b>" + (rows.length - ok.length) + '</b> galat (save nahi hongi).</div>' + (ok.length ? '<button class="bm-btn" id="bx-bs" style="margin-top:8px">' + ok.length + " recordings Save karein</button>" : "");
-        var sb = box.querySelector("#bx-bs"); if (!sb) return;
-        sb.onclick = function () {
-          sb.disabled = true; var db = c.DB(), FV = c.FV, col = c.bref(c.A.inst, bf0).collection("items"), chunks = [];
-          for (var i = 0; i < ok.length; i += 400) chunks.push(ok.slice(i, i + 400));
-          chunks.reduce(function (pr, ch) { return pr.then(function () { var wb = db.batch(); ch.forEach(function (r) { var d = { batchId: bf0, instituteId: c.A.inst, kind: "recording", title: r.title, desc: "", subject: r.subject, chapter: r.chapter, durationMin: 0, teacher: "", status: "ready", published: false, url: c.ytWatch(r.id), ytId: r.id, createdAt: FV().serverTimestamp(), createdBy: c.adminEmail(), updatedAt: FV().serverTimestamp() }; EXT.stampIds(d, { batchId: bf0, subject: r.subject, chapter: r.chapter }); wb.set(col.doc(), d); }); return wb.commit(); }); }, Promise.resolve())
-            .then(function () { c.audit("item.bulkyt", String(ok.length)); c.toast("✅ " + ok.length + " recordings save hui (Ready — Publish pending)"); return c.loadAll().then(function () { c.adminGo("recording"); }); })
-            .catch(function (e) { sb.disabled = false; c.toast("Save nahi hua: " + (e.code || e.message)); });
+    var sd = window.VSDrive, ref = c.DB().collection("institutes").doc(inst);
+    ref.get().catch(function () { return null; }).then(function (idoc) {
+      var d = idoc && idoc.exists ? idoc.data() : {}, hasId = !!(window.VS_CONFIG || {}).googleClientId;
+      var req = lcm(d.driveRequestEmail || d.driveEmail), ver = lcm(d.driveVerifiedEmail), chUrl = d.youtubeChannelUrl || "";
+      var state = !req ? "empty" : (ver && req === ver) ? "ok" : ver ? "bad" : "pend";
+      return (state === "ok" && sd ? sd.status(inst, true) : Promise.resolve({ connected: false })).then(function (s) {
+        var line = state === "ok" ? '<div class="bx-s ok"><i>✓</i><div>Email verified by owner</div></div>'
+          : state === "pend" ? '<div class="bx-s pend"><i>…</i><div>Owner ki verification baaki<small>Owner ko ye email batayein</small></div></div>'
+          : state === "bad" ? '<div class="bx-s bad"><i>×</i><div>Ye email owner ne approve nahi kiya<small>Approved email: ' + c0(maskMail(ver)) + "</small></div></div>" : "";
+        var drv = "";
+        if (state === "ok") drv = s.connected
+          ? '<div class="bm-row"><span class="bm-badge g">Drive jura hai</span><span class="bm-note" style="margin:0 0 0 8px">' + (s.files || 0) + " files • " + (s.usedMB || 0) + ' MB</span></div><div class="bx-btns"><button class="bm-btn sec" id="bx-do">Drive folder kholein</button><button class="bm-btn sec" id="bx-dc">Account badlein</button><button class="bm-btn red" id="bx-dd">Disconnect</button></div>'
+          : '<div class="bx-btns"><button class="bm-btn" id="bx-dc"' + (hasId ? "" : " disabled") + ">" + (hasId ? "Google Drive jodein" : "Setup pending hai (Owner ko batayein)") + "</button></div>";
+        else if (state === "pend") drv = '<div class="bx-btns"><button class="bm-btn" disabled>Verify hone ke baad Drive jodein</button></div>';
+        m.innerHTML =
+          '<div class="bm-card"><h3>Mera storage</h3><input id="bx-de" type="email" inputmode="email" autocomplete="off" placeholder="Drive wala Gmail likhein" value="' + c0(req) + '">' + line + drv +
+            '<div class="bx-btns"><button class="bm-btn" id="bx-des"' + (state === "ok" ? ' style="display:none"' : "") + ">" + (state === "bad" ? "Sahi email likhkar Save karein" : "Email save karein") + "</button></div></div>" +
+          '<div class="bm-card"><h3>YouTube</h3><input id="bx-yc" type="url" placeholder="https://www.youtube.com/@aapkachannel" value="' + c0(chUrl) + '"><div class="bx-btns"><button class="bm-btn" id="bx-ycs">Save</button></div></div>' +
+          '<div class="bm-card"><h3>Attendance</h3><div id="bx-att"></div></div>' +
+          '<div class="bm-card"><div class="bm-row"><div class="g">Institute ID</div><code>' + c0(inst) + '</code></div><div class="bx-btns"><button class="bm-btn sec sm" id="bx-cat">Catalog dobara banayein</button></div></div>';
+        var de = m.querySelector("#bx-de"), bs = m.querySelector("#bx-des");
+        de.oninput = function () { bs.style.display = ""; };
+        bs.onclick = function () {
+          var v = lcm(de.value); if (!MAILRE.test(v) || v.length > 100) return c.toast("Sahi Gmail likhein");
+          bs.disabled = true;
+          ref.update({ driveRequestEmail: v }).then(function () { c.audit("institute.driveEmail", inst); c.toast("Email save ho gaya"); EXT.adminViews.settings2.render(m, c); }).catch(function (e) { bs.disabled = false; c.toast("Nahi hua: " + (e.code || e.message)); });
         };
+        var bc = m.querySelector("#bx-dc"), bo = m.querySelector("#bx-do"), bd = m.querySelector("#bx-dd");
+        bc && (bc.onclick = function () { bc.disabled = true; sd.connect(inst).then(function () { c.audit("institute.driveConnect", inst); c.toast("Drive jur gaya"); EXT.adminViews.settings2.render(m, c); try { c.driveBanner(); } catch (e) {} }, function (e) { bc.disabled = false; c.toast("Drive nahi juda: " + (e && e.message || e)); }); });
+        bo && (bo.onclick = function () { sd.folderUrl(inst).then(function (u) { window.open(u, "_blank", "noopener"); }, function (e) { c.toast("Folder nahi khula: " + (e && e.message || e)); }); });
+        bd && (bd.onclick = function () { if (!c.sure("Drive disconnect karein? Purani files Drive me rahengi, par nayi upload band hogi.")) return; sd.disconnect(inst).then(function () { c.audit("institute.driveDisconnect", inst); c.toast("Disconnect ho gaya"); EXT.adminViews.settings2.render(m, c); }, function (e) { c.toast("Nahi hua: " + (e.code || e.message)); }); });
+        m.querySelector("#bx-ycs").onclick = function () {
+          var v = m.querySelector("#bx-yc").value.trim();
+          if (v && !/^https:\/\/(www\.|m\.)?youtube\.com\/[^\s]{1,150}$/i.test(v)) return c.toast("Sirf https://youtube.com/… link daalein");
+          ref.update({ youtubeChannelUrl: v }).then(function () { try { window.VSBrand && window.VSBrand.load(inst, true); } catch (e) {} c.audit("institute.youtubeChannel", inst); c.toast("Save ho gaya"); }).catch(function (e) { c.toast("Nahi hua: " + (e.code || e.message)); });
+        };
+        m.querySelector("#bx-cat").onclick = function () {
+          var bt = this; if (!window.VSCatalog) return c.toast("Catalog module load nahi hua"); bt.disabled = true;
+          window.VSCatalog.syncAll(c.A.inst, c.A.batches, c.A.items, true).then(function () { bt.disabled = false; c.toast("Catalog ban gaya (" + c.A.batches.length + " batch)"); }, function () { bt.disabled = false; c.toast("Catalog nahi bana"); });
+        };
+        var att = m.querySelector("#bx-att");
+        if (EXT.adminViews.att_cfg) EXT.adminViews.att_cfg.render(att, c); else att.innerHTML = '<div class="bm-empty">Attendance load nahi hua.</div>';
       });
-    };
+    }).catch(function (e) { m.innerHTML = '<div class="bm-empty">Load nahi hua (' + c0(e.code || e.message) + ")</div>"; });
   } };
 
   /* =================== STUDENT side =================== */
   function me() { var s = C().sess(); return s ? { mobile: String(s.mobile), name: s.name || "" } : null; }
-  function strictFor(c) { var inst = c.S.inst; if (X.strict[inst] !== undefined) return Promise.resolve(X.strict[inst]); return secRef(c, inst).get().then(function (d) { return (X.strict[inst] = !!(d.exists && d.data().strict)); }).catch(function () { return false; }); }
+  function strictFor() { return Promise.resolve(true); }   /* Strict Security hamesha ON (permanent) — rules me bhi instStrict() = true */
   function progRef(c, b) { return sub(c, c.S.inst, b, "progress").doc(me().mobile); }
   
   var COUNTABLE = ["recording", "note", "material", "ppt"];
@@ -636,7 +599,7 @@
       });
     }).then(function (r) {
       var as = r[0], strict = r[1];
-      box.innerHTML = (strict ? "" : '<div class="bm-note">Submission abhi band hai (admin ko Security Mode ON karna hoga). Assignment dekh sakte hain.</div>') + (as.length ? as.map(function (a, ix) {
+      box.innerHTML = (as.length ? as.map(function (a, ix) {
         var late = a.due && Date.now() > a.due, st = a.my ? (a.my.status === "evaluated" ? '<span class="bm-badge">' + a.my.marks + "/" + (a.maxMarks || 0) + "</span>" : '<span class="bm-badge b">Submitted</span>') : late ? '<span class="bm-badge r">Due nikal gaya</span>' : '<span class="bm-badge o">Pending</span>';
         return '<div class="bm-card"><div class="bm-row"><div class="g"><b>' + c0(a.title) + "</b><small>" + c0([a.subject, a.chapter].filter(Boolean).join(" › ") || "") + (a.due ? " • Due " + new Date(a.due).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "") + "</small></div>" + st + "</div>" +
           (a.desc ? '<p style="font-size:.84rem;white-space:pre-wrap;margin:6px 0">' + c0(a.desc) + "</p>" : "") + (a.url ? '<a href="' + c0(a.url) + '" target="_blank" rel="noopener">📎 Question / attachment</a>' : "") + (a.ownFile && window.VSFiles ? '<a href="' + c0(window.VSFiles.urlOf(a.ownFile)) + '" target="_blank" rel="noopener"' + (/\.pdf$/i.test(a.ownFile.name || "") || /pdf/i.test(a.ownFile.type || "") ? ' onclick="return window.VSPdf ? (window.VSPdf.open(this.textContent.replace(/^\\S+\\s/, \'\'), this.href, {}), false) : true"' : "") + '>📎 ' + c0(a.ownFile.name || "File") + "</a>" : "") + (a.my && a.my.feedback ? '<div class="bx-ans"><small>Teacher feedback</small><div>' + c0(a.my.feedback) + "</div></div>" : "") +

@@ -31,9 +31,9 @@ function badge(txt,bg,fg){var s=el('span','',txt);s.style.cssText='font-size:.62
 function actions(c){var a=el('div');a.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';c.appendChild(a);
  return function(txt,fn,href){var p=el(href?'a':'button','oa-pill',txt);if(href){p.href=href;p.target='_blank';p.rel='noopener'}else{p.type='button';p.onclick=fn}p.style.textDecoration='none';a.appendChild(p)}}
 function enquiryCard(doc){
- var r=doc.data(),isNew=r.status==='new',c=el('div');c.style.cssText='border:1px solid '+(isNew?'#4f46e5':'#e5e7eb')+';border-radius:14px;padding:12px;background:#fff';
+ var r=doc.data(),isNew=r.status==='new',c=el('div');c.style.cssText='border:1px solid '+(isNew?'#243b5a':'#e5e7eb')+';border-radius:14px;padding:12px;background:#fff';
  var h=el('div');h.style.cssText='display:flex;justify-content:space-between;gap:8px;align-items:center';
- var t=el('b','',r.institute||'(no name)');t.style.fontSize='.95rem';h.appendChild(t);h.appendChild(isNew?badge('NEW','#4f46e5','#fff'):badge('Contacted','#e2e8f0','#475569'));c.appendChild(h);
+ var t=el('b','',r.institute||'(no name)');t.style.fontSize='.95rem';h.appendChild(t);h.appendChild(isNew?badge('NEW','#243b5a','#fff'):badge('Contacted','#e2e8f0','#475569'));c.appendChild(h);
  var rows=[['Name',r.ownerName||r.name],['Mobile',r.mobile],['WhatsApp',r.whatsapp],['Email',r.email],['City',[r.city,r.district,r.state,r.pin].filter(Boolean).join(', ')],['Classes',r.classes],['Students',r.students],['Message',r.message],['Received',when(r.createdAt)]];
  var g=el('div');g.style.cssText='display:grid;gap:3px;margin-top:8px';rows.forEach(function(x){var l=line(x[0],x[1]);if(l)g.appendChild(l)});c.appendChild(g);
  var pill=actions(c),m=String(r.mobile||'').replace(/\D/g,''),w=String(r.whatsapp||r.mobile||'').replace(/\D/g,'');

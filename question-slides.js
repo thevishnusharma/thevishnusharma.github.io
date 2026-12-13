@@ -26,9 +26,9 @@
     { id: "white",  name: "Clean White",      rec: true,  bg: "#ffffff",                                          text: "#0f172a", sub: "#475569", accent: "#2563eb", card: "#f1f5f9",               line: "#cbd5e1",               dark: false },
     { id: "board",  name: "Green Chalkboard", rec: false, bg: "radial-gradient(ellipse at 30% 20%,#2f6f55 0%,#1b4636 70%,#143527 100%)", text: "#ffffff", sub: "#d1fae5", accent: "#fde047", card: "rgba(255,255,255,.10)", line: "rgba(255,255,255,.30)", dark: true },
     { id: "cream",  name: "Warm Cream",       rec: false, bg: "#fdf6e3",                                          text: "#2f2417", sub: "#6b5a43", accent: "#b45309", card: "#f5e9c8",               line: "#d9c79a",               dark: false },
-    { id: "purple", name: "Royal Purple",     rec: false, bg: "linear-gradient(135deg,#2e1065 0%,#6d28d9 100%)", text: "#ffffff", sub: "#e9d5ff", accent: "#fde047", card: "rgba(255,255,255,.12)", line: "rgba(255,255,255,.30)", dark: true },
+    { id: "purple", name: "Royal Purple",     rec: false, bg: "#2e1065", text: "#ffffff", sub: "#c9e6e1", accent: "#fde047", card: "rgba(255,255,255,.12)", line: "rgba(255,255,255,.30)", dark: true },
     { id: "teal",   name: "Teal Ocean",       rec: false, bg: "linear-gradient(135deg,#042f2e 0%,#0f766e 100%)", text: "#ffffff", sub: "#ccfbf1", accent: "#fcd34d", card: "rgba(255,255,255,.12)", line: "rgba(255,255,255,.30)", dark: true },
-    { id: "sunset", name: "Sunset",           rec: false, bg: "linear-gradient(135deg,#7c2d12 0%,#be123c 55%,#6d28d9 100%)", text: "#ffffff", sub: "#fde2e2", accent: "#fde047", card: "rgba(0,0,0,.22)", line: "rgba(255,255,255,.35)", dark: true },
+    { id: "sunset", name: "Sunset",           rec: false, bg: "linear-gradient(135deg,#7c2d12 0%,#be123c 55%,#0a5f56 100%)", text: "#ffffff", sub: "#fde2e2", accent: "#fde047", card: "rgba(0,0,0,.22)", line: "rgba(255,255,255,.35)", dark: true },
     { id: "black",  name: "Pure Black",       rec: false, bg: "#000000",                                          text: "#ffffff", sub: "#cbd5e1", accent: "#facc15", card: "rgba(255,255,255,.10)", line: "rgba(255,255,255,.30)", dark: true }
   ];
 

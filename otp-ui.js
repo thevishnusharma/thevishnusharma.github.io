@@ -9,7 +9,7 @@
     "#vs-otp input[type=email],#vs-otp input[type=text]{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px;font-size:1rem}" +
     "#vs-otp #so-code{letter-spacing:.5em;text-align:center;font-size:1.3rem}" +
     "#vs-otp .so-row{display:flex;gap:8px;margin-top:10px}#vs-otp button{flex:1;padding:12px;border:0;border-radius:10px;font-weight:700;font-size:.92rem;cursor:pointer}" +
-    "#vs-otp .so-p{background:#4f46e5;color:#fff}#vs-otp .so-s{background:#e2e8f0;color:#0f172a}#vs-otp button:disabled{opacity:.55;cursor:default}" +
+    "#vs-otp .so-p{background:#243b5a;color:#fff}#vs-otp .so-s{background:#e2e8f0;color:#0f172a}#vs-otp button:disabled{opacity:.55;cursor:default}" +
     "#vs-otp .so-err{color:#b91c1c;font-size:.82rem;min-height:1.1em;margin-top:4px}#vs-otp label.so-rem{display:flex;gap:8px;align-items:center;font-size:.82rem;color:#334155;margin:6px 0}";
   function $(r, s) { return r.querySelector(s); }
   function msg(e) { return String((e && e.message) || e || "Kuch galat hua. Dobara try karein."); }

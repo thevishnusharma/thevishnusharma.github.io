@@ -344,7 +344,7 @@
     <!-- ── STUDENT FORM ── -->
     <form id="student-form" class="hidden" autocomplete="off">
       <!-- ── CREATIVE STUDENT DASHBOARD HOME ── -->
-      <button type="button" id="student-back-btn" class="hidden" onclick="(window.vsStudentBack||backToStudentDashboard)()" style="display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #c7d2fe;color:#4338ca;font-weight:700;border-radius:999px;padding:9px 18px;margin-bottom:14px;cursor:pointer;font-size:.85rem;">← Back to Dashboard</button>
+      <button type="button" id="student-back-btn" class="hidden" onclick="(window.vsStudentBack||backToStudentDashboard)()" style="display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #b6c4d8;color:#1b2f4a;font-weight:700;border-radius:999px;padding:9px 18px;margin-bottom:14px;cursor:pointer;font-size:.85rem;">← Back to Dashboard</button>
 
       <div class="cd-wrap" id="student-dashboard-home">
         <div class="cd-hero">
@@ -1028,7 +1028,7 @@
 
     <!-- ── ADMIN PANEL ── -->
     <div id="admin-panel" class="hidden">
-      <button type="button" id="admin-back-btn" class="hidden" onclick="(window.vsAdminBack||backToAdminDashboard)()" style="display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #c7d2fe;color:#4338ca;font-weight:700;border-radius:999px;padding:9px 18px;margin-bottom:14px;cursor:pointer;font-size:.85rem;">← Back to Dashboard</button>
+      <button type="button" id="admin-back-btn" class="hidden" onclick="(window.vsAdminBack||backToAdminDashboard)()" style="display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #b6c4d8;color:#1b2f4a;font-weight:700;border-radius:999px;padding:9px 18px;margin-bottom:14px;cursor:pointer;font-size:.85rem;">← Back to Dashboard</button>
 
       <!-- ── CREATIVE ADMIN DASHBOARD HOME ── -->
       <div class="cd-wrap" id="admin-dashboard-home">
@@ -1139,10 +1139,10 @@
 
       <div class="admin-tabs">
         <button id="tests-tab" class="tab active" style="background: linear-gradient(135deg,#2563eb,#1d4ed8); color: white;">📋 Tests</button>
-        <button id="bank-tab" class="tab" style="background: linear-gradient(135deg,#4f46e5,#4338ca); color: white;">🏦 Question Bank</button>
+        <button id="bank-tab" class="tab" style="background: #243b5a; color: white;">🏦 Question Bank</button>
         <button id="bulk-upload-tab" class="tab" style="background: linear-gradient(135deg,#0284c7,#075985); color: white;">📦 Bulk Upload</button>
         <button id="records-tab" class="tab" style="background: linear-gradient(135deg,#64748b,#334155); color: white;">📁 Records</button>
-        <button id="generator-tab" class="tab" style="background: linear-gradient(135deg,#8b5cf6,#6d28d9); color: white;">📄 Paper Generator</button>
+        <button id="generator-tab" class="tab" style="background: #1f9d8f; color: white;">📄 Paper Generator</button>
         <button id="omr-tab" class="tab" style="background: linear-gradient(135deg,#059669,#047857); color: white;">🔲 OMR</button>
         <button id="grade-tab" class="tab" style="background: linear-gradient(135deg,#f59e0b,#b45309); color: white;">📝 Grade Subjective</button>
         <button id="leaderboard-tab" class="tab" onclick="showAdminTab('leaderboard')" style="background: linear-gradient(135deg,#eab308,#a16207); color: white;">🏆 Top Performers</button>
@@ -1227,7 +1227,7 @@
           </div>
 
           <div class="field-row" id="send-to-generator-row" style="margin-top:6px;">
-            <button type="button" id="send-to-generator-btn" class="btn-secondary" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;border:none;font-weight:700;">📄 Add Questions in Paper Generator →</button>
+            <button type="button" id="send-to-generator-btn" class="btn-secondary" style="background:#1f9d8f;color:#fff;border:none;font-weight:700;">📄 Add Questions in Paper Generator →</button>
           </div>
           <div class="hidden">
             <hr />
@@ -1406,7 +1406,7 @@
         </div>
         <div class="card">
           <div style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-            <button type="button" onclick="openManagePanel()" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:.8rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:5px;">🗂️ Manage / Delete Subject & Chapter</button>
+            <button type="button" onclick="openManagePanel()" style="background:#0e7c70;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:.8rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:5px;">🗂️ Manage / Delete Subject & Chapter</button>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
             <h3 class="section-title" style="margin:0;">Question Bank</h3>
@@ -1414,7 +1414,7 @@
               <span id="bank-question-count" style="background:#dbeafe;color:#1e40af;font-weight:700;font-size:.82rem;padding:3px 10px;border-radius:20px;">0 questions</span>
               <button type="button" id="bank-migrate-class10-btn" onclick="migrateQuestionBankToClass10();" style="display:none;background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:.8rem;cursor:pointer;font-weight:600;" title="Assign Class 10 to questions that have no class set (one-time, safe to re-run)">🎓 Assign Class 10</button>
               <button type="button" onclick="showDuplicateReport();" style="background:linear-gradient(135deg,#d97706,#b45309);color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:.8rem;cursor:pointer;font-weight:600;" title="Duplicate questions dhundho">🔁 Duplicates Check</button>
-              <button type="button" onclick="testFirebaseDelete();" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:.8rem;cursor:pointer;font-weight:600;" title="Test Firebase delete permission">🔧 Test Delete</button>
+              <button type="button" onclick="testFirebaseDelete();" style="background:#0e7c70;color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:.8rem;cursor:pointer;font-weight:600;" title="Test Firebase delete permission">🔧 Test Delete</button>
             </div>
           </div>
           <div class="field-row">
@@ -1436,7 +1436,7 @@
             <span id="bank-selected-count" style="font-size:.8rem;color:#6b7280;display:none;"></span>
             <button type="button" id="bank-delete-selected-btn" onclick="deleteSelectedBankQuestions()" style="display:none;background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;border:none;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:700;">🗑️ Delete Selected</button>
             <button type="button" id="bank-move-selected-btn" onclick="openMoveChapterModal()" style="display:none;background:linear-gradient(135deg,#0369a1,#0284c7);color:#fff;border:none;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:700;">📦 Move to Chapter</button>
-            <button type="button" id="bank-backend-sync-btn" onclick="syncBankFromBackend()" style="background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:600;">🔄 Backend se sync</button>
+            <button type="button" id="bank-backend-sync-btn" onclick="syncBankFromBackend()" style="background:#e8edf4;color:#16263d;border:1px solid #b6c4d8;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:600;">🔄 Backend se sync</button>
             <button type="button" id="bank-clipper-btn" onclick="window.VSClip&&VSClip.open()" style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:600;">✂️ Clipper</button>
             <button type="button" id="bank-clipdrafts-btn" onclick="window.VSClip&&VSClip.openDrafts()" style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:600;">📥 Clip Drafts</button>
 
@@ -1812,8 +1812,8 @@ B"></textarea>
                view above — so admin can see which chapters the WHOLE CLASS
                struggles with, not just one student. Auto-updates whenever
                "Select Test" changes (see renderClasswideWeakChapters()). -->
-          <div class="card" style="margin-top:16px;border:1.5px solid #6366f1;">
-            <h3 class="section-title" style="color:#4338ca;">📊 Class-wide Weak Chapters</h3>
+          <div class="card" style="margin-top:16px;border:1.5px solid #3d5a80;">
+            <h3 class="section-title" style="color:#1b2f4a;">📊 Class-wide Weak Chapters</h3>
             <div id="classwide-analytics-box"><p class="muted-text" style="margin:0;">Loading...</p></div>
           </div>
 
@@ -2003,8 +2003,8 @@ B"></textarea>
         <div id="omr-manual-box" class="hidden">
           <button type="button" class="btn-secondary" onclick="backToOmrHub()" style="margin-bottom:12px;">⬅ Back to OMR</button>
 
-        <div class="card" style="margin-bottom:16px;border:1.5px solid #7c3aed;">
-          <h3 class="section-title" style="color:#6d28d9;">🤖 Fix Scan Errors with ChatGPT</h3>
+        <div class="card" style="margin-bottom:16px;border:1.5px solid #0e7c70;">
+          <h3 class="section-title" style="color:#0a5f56;">🤖 Fix Scan Errors with ChatGPT</h3>
           <button type="button" class="btn-secondary" onclick="copyChatGptOmrPrompt()">📋 Copy ChatGPT Prompt</button>
         </div>
 
@@ -2198,7 +2198,7 @@ B"></textarea>
     <div class="result-btns">
       <button id="back-home" class="btn-secondary">🏠 Back to Home</button>
       <button id="reattempt-wrong-btn" class="btn-secondary" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;">🔁 Re-attempt Wrong</button>
-      <button id="weak-practice-btn" class="btn-secondary" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;border:none;">🎯 Weak Topics Practice</button>
+      <button id="weak-practice-btn" class="btn-secondary" style="background:#1f9d8f;color:#fff;border:none;">🎯 Weak Topics Practice</button>
       <button id="view-solution" class="btn-primary">🔍 View Solution</button>
     </div>
   </div>
@@ -2318,6 +2318,7 @@ B"></textarea>
 <script defer src="attendance-v2-student.js?v=5"></script>
 <script defer src="student-att-classes.js?v=2"></script>
 <script defer src="institute-mgmt.js?v=2"></script>
+<script defer src="class-schedule.js?v=1"></script>
 <script defer src="vs-files.js?v=1"></script>
 <script defer src="drive-upload.js?v=1"></script>
 <script defer src="lock-config.js?v=1"></script>

@@ -55,7 +55,7 @@
       row("", "Owner App", "The Vishnu Sharma Owner", 'data-owner="1"') +
       (L.length ? L.map(function (a) { return row(a.id, a.name || a.id, a.active === false ? "DEACTIVE" : "", 'data-id="' + esc(a.id) + '"'); }).join("") : '<div class="oa-empty" style="padding:10px;font-size:.84rem;color:#64748b">Abhi koi institute nahi hai.</div>') +
       '<div id="oa-pk-msg" style="font-size:.8rem;margin:8px 0;line-height:1.5"></div>' +
-      '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="owner-mini-btn" id="oa-pk-x">Band karo</button><button type="button" class="owner-mini-btn" id="oa-pk-go" style="background:#4f46e5;color:#fff">🚀 Build + update bhejo</button></div></div>';
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="owner-mini-btn" id="oa-pk-x">Band karo</button><button type="button" class="owner-mini-btn" id="oa-pk-go" style="background:#243b5a;color:#fff">🚀 Build + update bhejo</button></div></div>';
     document.body.appendChild(m);
     var boxes = function () { return Array.prototype.slice.call(m.querySelectorAll(".oa-pkc")); };
     var go = m.querySelector("#oa-pk-go"), msg = m.querySelector("#oa-pk-msg");
@@ -106,7 +106,7 @@
     var chip = function (ok, t) { return '<span style="display:inline-block;font-size:.72rem;margin:0 6px 4px 0;padding:2px 8px;border-radius:99px;background:' + (ok ? "#dcfce7;color:#166534" : "#fee2e2;color:#991b1b") + '">' + (ok ? "✅ " : "❌ ") + t + "</span>"; };
     var br = !!(a.logoDataUrl || a.tagline || a.brandColor);
     return '<div class="oa-chips" style="margin:2px 0 6px">' + chip(br, "Branding") + chip(a.driveConnected === true, "Drive") + chip(!!a.youtubeChannelUrl, "YouTube") + chip(!!a.driveVerifiedEmail, "Drive email verified") + "</div>" +
-      (a.driveVerifiedEmail ? '<div style="font-size:.74rem;color:#166534;margin:-2px 0 6px;word-break:break-all">📧 Data save hoga: <b>' + esc(a.driveVerifiedEmail) + "</b></div>" : '<div style="font-size:.74rem;color:#b45309;margin:-2px 0 6px">📧 Drive email abhi verify nahi hua</div>');
+      (a.driveVerifiedEmail ? '<div style="font-size:.74rem;color:#166534;margin:-2px 0 6px;word-break:break-all">📧 Data save hoga: <b>' + esc(a.driveVerifiedEmail) + "</b></div>" : '<div style="font-size:.74rem;color:#b45309;margin:-2px 0 6px">📧 Drive email abhi verify nahi hua' + (a.driveRequestEmail ? " — admin ka likha: <b>" + esc(a.driveRequestEmail) + "</b>" : "") + '</div>');
   }
 
 
@@ -159,7 +159,7 @@
         h += '<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #f1f5f9"><input type="checkbox" data-k="' + s[0] + '" ' + ((cur[s[0]] === undefined ? (s[3] !== false) : cur[s[0]] === true) ? "checked" : "") + ' style=""margin-top:3px;width:18px;height:18px"><span><b style="font-size:.84rem">' + s[1] + '</b><br><span style="font-size:.74rem;color:#64748b">' + s[2] + "</span></span></label>";
       });
       h += '<div id="oa-sec-otp" style="margin-top:12px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;font-size:.78rem;color:#334155"><b>Admin OTP zabardasti (rules me)</b><br><span id="oa-sec-otp-st">Check ho raha hai…</span><div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="oa-otp-on" style="flex:1;padding:9px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-weight:700">Sabhi admins par lagu</button><button type="button" id="oa-otp-off" style="flex:1;padding:9px;border:0;border-radius:10px;background:#e2e8f0;font-weight:700">Hatayein</button></div><div style="color:#64748b;margin-top:6px">Lagu hone ke baad har admin ko ek baar logout/login karke email code daalna hoga; tab tak password se akela koi kaam nahi karega. Owner par ye zabardasti nahi (OFF karne ka raasta bana rehta hai).</div></div>';
-      h += '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" id="oa-sec-max" style="flex:1;padding:12px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-weight:700">Max Security (safe 2)</button><button type="button" id="oa-sec-save" style="flex:1;padding:12px;border:0;border-radius:12px;background:#4f46e5;color:#fff;font-weight:700">Save</button></div><div style="font-size:.7rem;color:#64748b;margin-top:8px">Ab sab switch default ON hain. Kuch atke to yahin se wo switch OFF karke Save — turant purana behaviour.</div>';
+      h += '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" id="oa-sec-max" style="flex:1;padding:12px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-weight:700">Max Security (safe 2)</button><button type="button" id="oa-sec-save" style="flex:1;padding:12px;border:0;border-radius:12px;background:#243b5a;color:#fff;font-weight:700">Save</button></div><div style="font-size:.7rem;color:#64748b;margin-top:8px">Ab sab switch default ON hain. Kuch atke to yahin se wo switch OFF karke Save — turant purana behaviour.</div>';
       document.getElementById("oa-sec-b").innerHTML = h;
       (function otpPanel() {
         var st = document.getElementById("oa-sec-otp-st");
@@ -220,7 +220,7 @@
       A("ownerRenameInstitute('" + id + "','" + an + "')", "edit", "Rename") +
       A("ownerBrandingEdit('" + id + "')", "drop", "Branding &amp; Plan") +
       A("ownerApkInfo('" + id + "')", "phone", "APK Link") +
-      A("ouiDriveVerify('" + id + "')", "chk", a.driveVerifiedEmail ? "Drive Email" : "Verify Drive Email") +
+      A("ouiDriveVerify('" + id + "')", "chk", a.driveVerifiedEmail && (!a.driveRequestEmail || String(a.driveRequestEmail).toLowerCase() === String(a.driveVerifiedEmail).toLowerCase()) ? "Drive Email" : "Verify Drive Email") +
       A("ownerSetInstituteOwnerName('" + id + "','" + on + "')", "user", "Owner Naam") +
       A("ownerToggleInstitute('" + id + "'," + off + ")", off ? "chk" : "pause", off ? "Activate" : "Deactivate") +
       A("ownerDeleteInstitute('" + id + "')", "trash", "Remove", "d") + "</div>" +

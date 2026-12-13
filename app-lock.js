@@ -67,11 +67,11 @@
     if (kind === "expired") {
       title = nm + " plan has expired";
       msg = "Is institute ka subscription expire ho gaya hai. Renew ke liye apne institute (owner) se sampark karein. Renew hote hi app apne aap khul jaayega.";
-      btns = '<button id="vs-lock-retry" style="margin-top:18px;padding:11px 22px;border:0;border-radius:10px;background:#4f46e5;color:#fff;font-size:1rem;">🔄 Check again</button>';
+      btns = '<button id="vs-lock-retry" style="margin-top:18px;padding:11px 22px;border:0;border-radius:10px;background:#243b5a;color:#fff;font-size:1rem;">🔄 Check again</button>';
     } else if (kind === "suspended") {
       title = nm + " app is currently unavailable";
       msg = "Is institute ka access abhi roka gaya hai. Kripya apne institute se sampark karein. Chalu hote hi app apne aap khul jaayega.";
-      btns = '<button id="vs-lock-retry" style="margin-top:18px;padding:11px 22px;border:0;border-radius:10px;background:#4f46e5;color:#fff;font-size:1rem;">🔄 Check again</button>';
+      btns = '<button id="vs-lock-retry" style="margin-top:18px;padding:11px 22px;border:0;border-radius:10px;background:#243b5a;color:#fff;font-size:1rem;">🔄 Check again</button>';
     } else {
       title = "This app is only for " + nm;
       msg = "Aap kisi doosre institute ke account se login hain. Is app me sirf " + nm + " ke Student/Admin chal sakte hain.";

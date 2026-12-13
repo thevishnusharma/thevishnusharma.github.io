@@ -61,9 +61,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sn-blue)
 .cd-self-rank .sn-r small{display:block;font-size:.66rem;color:var(--sn-mut);font-weight:600}.cd-self-rank .sn-r b{display:block;font-size:1.6rem;color:var(--sn-ink);line-height:1.1}
 .cd-self-rank .sn-r.g b{color:var(--sn-ink)}.cd-self-rank .sn-r.g i{font-style:normal;font-size:.7rem;color:#16a34a;font-weight:700}
 .sn-quote{display:flex;align-items:center;gap:10px;background:#fffbe8;border:1px solid #fdf0b4;border-radius:14px;padding:11px 14px;margin:14px 0;font-size:.82rem;font-weight:600;color:#475569}
-#student-dashboard-home .cd-green .cd-arrow-btn{background:#a855f7!important;color:#fff!important}#student-dashboard-home .cd-blue .cd-arrow-btn{background:#2f6bf2!important;color:#fff!important}
+#student-dashboard-home .cd-green .cd-arrow-btn{background:#2aa89a!important;color:#fff!important}#student-dashboard-home .cd-blue .cd-arrow-btn{background:#2f6bf2!important;color:#fff!important}
 #student-dashboard-home .cd-orange .cd-arrow-btn{background:#f2545b!important;color:#fff!important}#student-dashboard-home .cd-teal .cd-arrow-btn{background:#10b981!important;color:#fff!important}
-#student-dashboard-home .cd-green .cd-icon-circle{color:#a855f7}
+#student-dashboard-home .cd-green .cd-icon-circle{color:#2aa89a}
 /* Tests tab */
 #sn-search{width:100%;box-sizing:border-box;padding:12px 14px 12px 40px!important;border-radius:14px!important;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M13 13l4 4'/%3E%3C/svg%3E") 13px center no-repeat;margin-bottom:10px}
 #test-category-tabs button,.test-tab{border-radius:999px!important;font-size:.76rem!important;font-weight:700}

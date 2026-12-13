@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var V = window.VSBatch; if (!V || !V.state) return;
-  var S = V.state, EXT = V.ext, ST = { b: 0, off: 0, day: null }, DATA = { inst: "", batches: [], items: {} }, AC = {};
+  var S = V.state, EXT = V.ext, ST = { b: 0, off: 0, day: null }, DATA = { inst: "", batches: [], items: {} }, AC = {}, SCH = { tt: {}, hol: [], at: 0 };
   function mob() { var s = sess(); return s && s.mobile ? String(s.mobile) : ""; }
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -20,11 +20,11 @@
     var it = {}; DATA.batches.forEach(function (b) { it[b.id] = (DATA.items[b.id] || []).filter(function (i) { return i.kind === "class"; }).map(function (i) { return { kind: "class", title: i.title, subject: i.subject, chapter: i.chapter, teacher: i.teacher, status: i.status, durationMin: i.durationMin, duration: i.duration, liveUrl: i.liveUrl, ytId: i.ytId, scheduledAt: ms(i.scheduledAt) }; }); });
     lsSet("vs_sac_snap_" + m, { inst: DATA.inst, batches: DATA.batches.map(function (b) { return { id: b.id, name: b.name }; }), items: it });
   }
-  function sig() { return JSON.stringify([DATA.batches.map(function (b) { return b.id + b.name; }), Object.keys(DATA.items).map(function (k) { return (DATA.items[k] || []).filter(function (i) { return i.kind === "class"; }).map(function (i) { return i.id + i.status + ms(i.scheduledAt) + i.title; }); })]); }
+  function sig() { return JSON.stringify([SCH.at, DATA.batches.map(function (b) { return b.id + b.name; }), Object.keys(DATA.items).map(function (k) { return (DATA.items[k] || []).filter(function (i) { return i.kind === "class"; }).map(function (i) { return i.id + i.status + ms(i.scheduledAt) + i.title; }); })]); }
   function warm() {
     if (!mob() || document.hidden) return Promise.resolve();
     var before = sync() ? sig() : "";
-    return V.load().then(function () { sync(); snap(); return fetchAtt(true); }).then(function () {
+    return V.load().then(function () { sync(); snap(); return Promise.all([fetchAtt(true), fetchSched()]); }).then(function () {
       var o = document.getElementById("sac-ov");
       if (o && !o.classList.contains("sac-hide") && sig() !== before) draw();
     }).catch(function () {});
@@ -35,6 +35,14 @@
       return c.bref(DATA.inst, b.id).collection("attendanceStudents").doc(m + "_" + key).get().then(function (d) { AC[b.id + "_" + key] = d.exists ? d.data().days || {} : {}; }).catch(function () {});
     })).then(function () { lsSet("vs_sac_att_" + m, AC); });
   }
+  /* v427: weekly timetable + chhutti (admin ne jo schedule kiya) — students ko bhi dikhta hai */
+  function fetchSched() {
+    var m = mob(); if (!m || !DATA.inst || !DATA.batches.length) return Promise.resolve();
+    if (Date.now() - SCH.at < 120000) return Promise.resolve();
+    var c = ctx(), col = c.DB().collection("institutes").doc(DATA.inst).collection("timetable");
+    return Promise.all(DATA.batches.map(function (b) { return col.doc(b.id).get().then(function (d) { SCH.tt[b.id] = d.exists ? (d.data().slots || []) : []; }).catch(function () {}); }).concat([col.doc("_holidays").get().then(function (d) { SCH.hol = d.exists ? (d.data().list || []) : []; }).catch(function () {})])).then(function () { SCH.at = Date.now(); lsSet("vs_sac_sch_" + m, { tt: SCH.tt, hol: SCH.hol }); });
+  }
+  (function () { var m0 = null; try { m0 = JSON.parse(localStorage.getItem("vs_sac_sch_" + mob()) || "null"); } catch (e) {} if (m0) { SCH.tt = m0.tt || {}; SCH.hol = m0.hol || []; } })();
   var wt = setInterval(function () { if (mob()) { clearInterval(wt); warm(); setInterval(warm, 600000); } }, 1500);
   var ICON = {
     att: '<svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
@@ -79,7 +87,7 @@
     var have = sync();
     if (have) draw(); else { o.innerHTML = shell(kind, kind === "att" ? "Attendance" : "Classes", "", '<div class="sac-card"><div class="sac-empty">&nbsp;</div></div>'); o.querySelector("#sac-x").onclick = close; }
     var before = have ? sig() : "";
-    V.load().then(function () { sync(); snap(); if (o.classList.contains("sac-hide")) return; if (!have || sig() !== before) draw(); }).catch(function () { if (!have) { o.innerHTML = shell(kind, kind === "att" ? "Attendance" : "Classes", "", '<div class="sac-card"><div class="sac-empty">Load nahi hua. Internet check karein.</div></div>'); o.querySelector("#sac-x").onclick = close; } });
+    V.load().then(function () { sync(); snap(); return fetchSched(); }).then(function () { if (o.classList.contains("sac-hide")) return; if (!have || sig() !== before || ST.kind === "cls") draw(); }).catch(function () { if (!have) { o.innerHTML = shell(kind, kind === "att" ? "Attendance" : "Classes", "", '<div class="sac-card"><div class="sac-empty">Load nahi hua. Internet check karein.</div></div>'); o.querySelector("#sac-x").onclick = close; } });
   }
   function draw() { if (ST.kind === "att") drawAtt(); else drawCls(); }
   function wire() {
@@ -133,20 +141,32 @@
     var b = bs[ST.b], now = Date.now(), today = new Date(), mon = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
     var items = (DATA.items[b.id] || []).filter(function (i) { return i.kind === "class" && ms(i.scheduledAt); }).map(function (i) { return { i: i, t: ms(i.scheduledAt) }; });
     var week = []; for (var k = 0; k < 7; k++) week.push(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + k));
+    /* v427: admin ka weekly schedule (har hafte apne aap) — chhutti wale din nahi; aaj ka record ban chuka ho to wahi dikhta hai */
+    var SC = window.VSSched, hols = SCH.hol || [], holWeek = [];
+    if (SC) week.forEach(function (d) {
+      var ds = ymd(d), h = SC.holidayOf(hols, ds); if (h) { holWeek.push({ d: ds, t: h.t, dt: d }); return; }
+      SC.occurrences(SCH.tt[b.id] || [], hols, ds).forEach(function (sl) {
+        var id = SC.itemId(sl, ds);
+        if (items.some(function (x) { return x.i.id === id || (x.i.slotId === sl.id && x.i.slotDate === ds); })) return;
+        var yl = sl.mode !== "offline" && /^https:\/\//.test(sl.link || "") ? sl.link : "";
+        items.push({ t: SC.atTime(ds, sl.start), i: { id: id, kind: "class", title: sl.subject, subject: sl.subject, teacher: sl.teacher, room: sl.room, delivery: sl.mode, durationMin: SC.mins(sl), liveUrl: yl, status: "", virtual: true } });
+      });
+    });
     if (!ST.day || ST.day < ymd(week[0]) || ST.day > ymd(week[6])) ST.day = ymd(today);
     var DN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     var strip = week.map(function (d) { var k2 = ymd(d); return '<button class="sac-day' + (k2 === ST.day ? " on" : "") + '" data-d="' + k2 + '">' + DN[d.getDay()] + "<b>" + d.getDate() + "</b></button>"; }).join("");
+    var holToday = holWeek.filter(function (h) { return h.d === ST.day; })[0];
     var day = items.filter(function (x) { return ymd(new Date(x.t)) === ST.day; }).sort(function (a, z) { return a.t - z.t; });
     function dur(i) { var m = +(i.durationMin || i.duration || 0); return m > 0 ? m * 6e4 : 0; }
     function state(x) { if (x.i.status === "live") return "now"; if (x.i.status === "ended" || x.i.status === "completed") return "done"; if (x.t > now) return "up"; return dur(x.i) && now < x.t + dur(x.i) ? "now" : "done"; }
     var live = day.filter(function (x) { return state(x) === "now"; })[0], hero = "";
     if (live) {
       var d0 = dur(live.i), pr = d0 ? Math.max(0, Math.min(100, Math.round(100 * (now - live.t) / d0))) : 0, link = live.i.liveUrl || (live.i.ytId ? "https://www.youtube.com/watch?v=" + live.i.ytId : "");
-      hero = '<div class="sac-now"><span class="sac-pill">LIVE ABHI</span><h2>' + esc(live.i.title || live.i.subject || "Class") + "</h2><p>" + esc([live.i.teacher, live.i.subject].filter(Boolean).join(" · ")) + " · " + tm(live.t) + (d0 ? " – " + tm(live.t + d0) : "") + "</p>" + (d0 ? '<div class="sac-bar"><i style="width:' + pr + '%"></i></div>' : "") + '<button class="sac-btn" id="sac-join">Class join karein</button></div>';
+      hero = '<div class="sac-now"><span class="sac-pill">LIVE ABHI</span><h2>' + esc(live.i.title || live.i.subject || "Class") + "</h2><p>" + esc([live.i.teacher, live.i.subject].filter(Boolean).join(" · ")) + " · " + tm(live.t) + (d0 ? " – " + tm(live.t + d0) : "") + "</p>" + (d0 ? '<div class="sac-bar"><i style="width:' + pr + '%"></i></div>' : "") + (link || live.i.delivery === "online" || live.i.delivery === "both" ? '<button class="sac-btn" id="sac-join">Online join karein</button>' : '<p>' + esc(live.i.room ? "Room: " + live.i.room : "Classroom me aayein") + "</p>") + "</div>";
       ST.link = (window.vsSafeUrl ? window.vsSafeUrl(link) : link);
     }
-    var tl = day.length ? '<div class="sac-tl">' + day.map(function (x) { var st = state(x), i = x.i; return '<div class="sac-ev ' + (st === "now" ? "now" : st === "done" ? "done" : "") + '"><div class="sac-row"><span class="t">' + tm(x.t) + (dur(i) ? " – " + tm(x.t + dur(i)) : "") + '</span><span class="sac-tag ' + (st === "now" ? "N" : st === "done" ? "P" : "U") + '">' + (st === "now" ? "Chal rahi hai" : st === "done" ? "Done" : "Aane wali") + "</span></div><h3>" + esc(i.title || i.subject || "Class") + '</h3><div class="m">' + esc([i.subject, i.chapter, i.teacher].filter(Boolean).join(" · ")) + "</div></div>"; }).join("") + "</div>" : '<div class="sac-card"><div class="sac-empty">Is din koi class schedule nahi hai.</div></div>';
-    var wk = week.map(function (d) { var k2 = ymd(d), subs = {}; items.forEach(function (x) { if (ymd(new Date(x.t)) === k2) subs[x.i.subject || x.i.title || "Class"] = 1; }); var l = Object.keys(subs); return '<div class="h">' + DN[d.getDay()] + "</div><div>" + (l.length ? esc(l.join(", ")) : "—") + "</div>"; }).join("");
+    var tl = day.length ? '<div class="sac-tl">' + day.map(function (x) { var st = state(x), i = x.i; return '<div class="sac-ev ' + (st === "now" ? "now" : st === "done" ? "done" : "") + '"><div class="sac-row"><span class="t">' + tm(x.t) + (dur(i) ? " – " + tm(x.t + dur(i)) : "") + '</span><span class="sac-tag ' + (st === "now" ? "N" : st === "done" ? "P" : "U") + '">' + (st === "now" ? "Chal rahi hai" : st === "done" ? "Done" : "Aane wali") + "</span></div><h3>" + esc(i.title || i.subject || "Class") + '</h3><div class="m">' + esc([i.subject, i.chapter, i.teacher].filter(Boolean).join(" · ")) + '</div><div class="m">' + esc([i.delivery === "both" ? "Offline + Online" : i.delivery === "online" ? "Online" : "Offline", i.room].filter(Boolean).join(" · ")) + "</div></div>"; }).join("") + "</div>" : holToday ? '<div class="sac-card sac-hol"><b>Chhutti</b><div class="sac-empty">' + esc(holToday.t || "Holiday") + "</div></div>" : '<div class="sac-card"><div class="sac-empty">Is din koi class schedule nahi hai.</div></div>';
+    var wk = week.map(function (d) { var k2 = ymd(d), subs = {}; items.forEach(function (x) { if (ymd(new Date(x.t)) === k2) subs[x.i.subject || x.i.title || "Class"] = 1; }); var l = Object.keys(subs), hh = SC && SC.holidayOf(hols, k2); return '<div class="h">' + DN[d.getDay()] + "</div><div>" + (hh ? '<span class="sac-holt">Chhutti — ' + esc(hh.t || "") + "</span>" : l.length ? esc(l.join(", ")) : "—") + "</div>"; }).join("");
     o.innerHTML = shell("cls", "Classes", ST.day === ymd(today) ? "Aaj ki timetable" : "Timetable", '<div class="sac-days">' + strip + "</div>" + hero + '<div class="sac-lbl" style="margin:4px 0 12px">Saare classes</div>' + tl + '<div class="sac-card" style="margin-top:20px"><span class="sac-lbl">Is hafte ki timetable</span><div class="sac-wk">' + wk + "</div></div>"); wire();
     o.querySelectorAll("[data-d]").forEach(function (x) { x.onclick = function () { ST.day = x.dataset.d; drawCls(); }; });
     var j = document.getElementById("sac-join"); if (j) j.onclick = function () { if (ST.link && (!window.vsSafeUrl || window.vsSafeUrl(ST.link))) window.open(ST.link, "_blank", "noopener"); else { close(); V.openStudent(); } };

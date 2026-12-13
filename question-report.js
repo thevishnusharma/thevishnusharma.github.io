@@ -143,7 +143,7 @@
   }
   function paintTabs() {
     var o = $("qra-ov"); if (!o) return;
-    o.querySelectorAll("button[data-k]").forEach(function (t) { var on = t.dataset.k === view; t.style.fontWeight = on ? "800" : "500"; t.style.outline = on ? "2px solid #4f46e5" : "none"; });
+    o.querySelectorAll("button[data-k]").forEach(function (t) { var on = t.dataset.k === view; t.style.fontWeight = on ? "800" : "500"; t.style.outline = on ? "2px solid #243b5a" : "none"; });
   }
   function closeAdmin() { var o = $("qra-ov"); if (o) o.style.display = "none"; }
   function openAdmin() { buildAdmin(); $("qra-ov").style.display = "flex"; paintTabs(); load(); }

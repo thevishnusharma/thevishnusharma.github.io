@@ -38,7 +38,7 @@
     var t = document.createElement("div"); t.style.cssText = "font-size:1.25rem;font-weight:800;margin:10px 0 6px"; t.textContent = "App update zaroori hai";
     var d = document.createElement("div"); d.style.cssText = "font-size:.92rem;opacity:.85;line-height:1.5"; d.textContent = "Ye app purane version par chal raha hai. Naya version lene ke liye neeche dabayein. Aapka login bana rahega.";
     var btn = document.createElement("button"); btn.type = "button"; btn.textContent = "Update karein";
-    btn.style.cssText = "margin-top:18px;padding:13px 26px;border:0;border-radius:14px;background:#4f46e5;color:#fff;font-weight:800;font-size:1rem;cursor:pointer";
+    btn.style.cssText = "margin-top:18px;padding:13px 26px;border:0;border-radius:14px;background:#243b5a;color:#fff;font-weight:800;font-size:1rem;cursor:pointer";
     btn.onclick = function () { btn.disabled = true; btn.textContent = "Update ho raha hai..."; updateNow(); };
     var s = document.createElement("div"); s.style.cssText = "margin-top:14px;font-size:.74rem;opacity:.55"; s.textContent = "Aapka build " + (myBuild() || "?") + (min ? " • zaroori " + min + "+" : "") + " — baar-baar aaye to 2 minute baad dobara try karein.";
     b.append(h, t, d, btn, s); o.appendChild(b); document.body.appendChild(o);

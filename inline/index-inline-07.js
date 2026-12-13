@@ -683,7 +683,7 @@ function renderBulkPreviewTable() {
       </div>` : '';
     return `<tr data-row="${i}" style="border-top:1px solid #e2e8f0;${q.isDuplicate ? 'background:#fff7ed;' : ''}">
       <td style="padding:6px;text-align:center;"><input type="checkbox" class="bulk-row-check" data-row="${i}" ${q.include ? 'checked' : ''} onchange="bulkParsedQuestions[${__sj(i)}].include=this.checked" /></td>
-      <td style="padding:6px;color:#64748b;">${i + 1}${isSub ? '<div style="color:#7c3aed;font-size:.72rem;margin-top:2px;">📝 Subjective</div>' : ''}</td>
+      <td style="padding:6px;color:#64748b;">${i + 1}${isSub ? '<div style="color:#0e7c70;font-size:.72rem;margin-top:2px;">📝 Subjective</div>' : ''}</td>
       <td style="padding:6px;">
         <div contenteditable="true" data-row="${i}" data-field="text" class="bulk-text-edit" style="font-weight:600;border-bottom:1px dashed #cbd5e1;padding:1px 3px;">${escHtml(q.text)}</div>
         ${optsHtml}
@@ -1435,7 +1435,7 @@ function openManagePanel(){
   ov.id='manage-sc-panel';
   ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
   ov.innerHTML=`<div style="background:#fff;border-radius:16px;max-width:600px;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;">
-    <div style="padding:16px 20px;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#1e1b4b,#3730a3);">
+    <div style="padding:16px 20px;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;background:#1e1b4b;">
       <h3 style="margin:0;color:#fff;font-size:1rem;">🗂️ Subject &amp; Chapter — Manage / Delete</h3>
       <button onclick="closeManagePanel()" style="background:rgba(255,255,255,.2);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1rem;">✕</button>
     </div>
@@ -1694,7 +1694,7 @@ function renderDupReportPanel() {
   } else {
     var totalRemove = dups.reduce(function(n, g){ return n + g.items.length - 1; }, 0);
     bodyHtml = '<div style="background:#fef3c7;border:1.5px solid #fbbf24;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:.84rem;color:#92400e;font-weight:600;">⚠️ ' + dups.length + ' duplicate group' + (dups.length > 1 ? 's' : '') + ' mili (' + totalRemove + ' extra copies) — neeche details dekhen</div>';
-    bodyHtml += '<button id="dup-automerge-btn" onclick="autoMergeAllDuplicates()" style="width:100%;margin-bottom:14px;background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:.85rem;cursor:pointer;font-weight:700;">🤖 Auto-Merge All (best wala rakho, pending Recycle Bin mein)</button>';
+    bodyHtml += '<button id="dup-automerge-btn" onclick="autoMergeAllDuplicates()" style="width:100%;margin-bottom:14px;background:#0e7c70;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:.85rem;cursor:pointer;font-weight:700;">🤖 Auto-Merge All (best wala rakho, pending Recycle Bin mein)</button>';
     dups.forEach(function(group, gi) {
       var items = group.items;
       var best = pickBestInGroup(items);
