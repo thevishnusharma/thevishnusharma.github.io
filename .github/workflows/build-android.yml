@@ -104,11 +104,34 @@ jobs:
           fi
           node scripts/android-prepare.js
 
+      # Maven Central kabhi GitHub runners ko "429 Too Many Requests" deta hai. Fix: Google ka Maven Central mirror + retry.
+      - name: Gradle mirror (429 se bachav)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          def MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def swap = { repos -> repos.configureEach { r ->
+            if (r instanceof MavenArtifactRepository && r.url.host == 'repo.maven.apache.org') r.url = MIRROR } }
+          gradle.settingsEvaluated { s -> swap(s.pluginManagement.repositories) }
+          gradle.allprojects { p ->
+            swap(p.buildscript.repositories)
+            swap(p.repositories)
+          }
+          EOF
+          sed -i 's/^          //' ~/.gradle/init.d/mirror.gradle
+          cat ~/.gradle/init.d/mirror.gradle
+
       - name: Gradle build
         working-directory: android
         run: |
           chmod +x gradlew
-          if [ "$HAS_KEYSTORE" = "true" ]; then ./gradlew assembleRelease --no-daemon; else ./gradlew assembleDebug --no-daemon; fi
+          if [ "$HAS_KEYSTORE" = "true" ]; then TASK=assembleRelease; else TASK=assembleDebug; fi
+          for i in 1 2 3; do
+            ./gradlew $TASK --no-daemon && exit 0
+            echo "::warning::Gradle build try $i fail hua — 60s baad dobara"
+            sleep 60
+          done
+          exit 1
 
       - name: APK dhundo
         run: |
