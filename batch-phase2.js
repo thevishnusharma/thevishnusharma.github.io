@@ -585,7 +585,7 @@
       (f ? c.shrink(f, 900, 300000) : Promise.resolve("")).then(function (img) {
         var d = { instituteId: c.S.inst, batchId: b.id, subjectId: (s && s.id) || "", subject: ss.value || "", chapterId: (ch && ch.id) || "", chapter: cs.value || "", mobile: m.mobile, name: m.name, text: t, status: "open", createdAt: c.FV().serverTimestamp() }; if (img) d.img = img;
         return sub(c, c.S.inst, b.id, "doubts").add(d);
-      }).then(function () { md.remove(); c.toast(" Doubt bhej diya gaya"); EXT.studentTabs.doubt.render(b, box, c); }).catch(function (e) { btn.disabled = false; c.toast(e && e.code === "permission-denied" ? "Permission nahi mili — logout karke dobara login karein" : "Nahi bhej paye: " + (e.message || e)); });
+      }).then(function () { md.remove(); c.toast(" Doubt bhej diya gaya"); EXT.studentTabs.doubt.render(b, box, c); }).catch(function (e) { btn.disabled = false; c.toast(e && e.code === "permission-denied" ? "Doubt nahi ja paya: aap is batch me enrolled hona chahiye. Phir bhi na ho to admin se kahein ki Firestore rules Publish karein." : "Nahi bhej paye: " + (e.message || e)); });
     };
   }
 
@@ -607,7 +607,7 @@
       box.querySelectorAll("[data-sm]").forEach(function (x) { x.onclick = function () { var a = as[+x.dataset.sm];
         c.form("Submit — " + a.title, [{ k: "text", l: "Aapka jawab", t: "textarea", r: 1 }, { k: "url", l: "Link (Drive / photo, https — optional)" }], { text: a.my ? a.my.text : "", url: a.my ? a.my.url : "" }, function (o) {
           if (o.url && !/^https:\/\/\S+$/i.test(o.url)) { c.toast("Link https:// se shuru hona chahiye"); return false; }
-          return sub(c, c.S.inst, b.id, "assignments").doc(a.id).collection("submissions").doc(m.mobile).set({ mobile: m.mobile, name: m.name, text: o.text, url: o.url || "", submittedAt: c.FV().serverTimestamp(), status: "submitted" }).then(function () { c.toast(" Submit ho gaya"); EXT.studentTabs.assign.render(b, box, c); }).catch(function (e) { c.toast(e.code === "permission-denied" ? "Permission nahi mili — logout karke dobara login karein" : "Submit nahi hua"); return false; });
+          return sub(c, c.S.inst, b.id, "assignments").doc(a.id).collection("submissions").doc(m.mobile).set({ mobile: m.mobile, name: m.name, text: o.text, url: o.url || "", submittedAt: c.FV().serverTimestamp(), status: "submitted" }).then(function () { c.toast(" Submit ho gaya"); EXT.studentTabs.assign.render(b, box, c); }).catch(function (e) { c.toast(e.code === "permission-denied" ? "Doubt nahi ja paya: aap is batch me enrolled hona chahiye. Phir bhi na ho to admin se kahein ki Firestore rules Publish karein." : "Submit nahi hua"); return false; });
         }); }; });
     }).catch(function (e) { box.innerHTML = '<div class="bm-empty">Assignments load nahi hue (' + c0(e.code || e.message) + ")</div>"; });
   } };

@@ -1,6 +1,6 @@
 {
   "name": "thevishnusharma-app",
-  "version": "1.4.208",
+  "version": "1.4.209",
   "private": true,
   "description": "The Vishnu Sharma - web (Firebase Hosting) + Android app (Capacitor, built on GitHub Actions)",
   "scripts": {
