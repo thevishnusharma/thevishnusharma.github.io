@@ -135,6 +135,29 @@
   }
 
   /* ---------- Classes ---------- */
+  var SUBC = ["#e8641c", "#0e9f8e", "#3b6fd4", "#d1456b", "#c98a12", "#7a5c3e", "#2c7a9b"];
+  function subC(n) { var h = 0; String(n || "").toLowerCase().split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return SUBC[h % SUBC.length]; }
+  /* v428: mahine ka calendar — class wale din (hara), sirf offline (orange), chhutti (peela) */
+  function drawMonth(b, today) {
+    var o = ov(), SC = window.VSSched, hols = SCH.hol || [], base = new Date(ST.day + "T00:00:00"), y = base.getFullYear(), mo = base.getMonth();
+    var first = new Date(y, mo, 1), lead = (first.getDay() + 6) % 7, n = new Date(y, mo + 1, 0).getDate(), cells = "";
+    var dated = (DATA.items[b.id] || []).filter(function (i) { return i.kind === "class" && ms(i.scheduledAt); });
+    for (var k = 0; k < lead; k++) cells += "<i></i>";
+    for (var d = 1; d <= n; d++) {
+      var ds = y + "-" + p2(mo + 1) + "-" + p2(d), h = SC && SC.holidayOf(hols, ds), occ = SC && !h ? SC.occurrences(SCH.tt[b.id] || [], hols, ds) : [];
+      var has = occ.length || dated.some(function (i) { return ymd(new Date(ms(i.scheduledAt))) === ds; });
+      var online = occ.some(function (s) { return s.mode !== "offline"; });
+      cells += '<button class="sac-mc' + (h ? " h" : has ? (online ? " on" : " of") : "") + (ds === ymd(today) ? " td" : "") + (ds === ST.day ? " sl" : "") + '" data-md="' + ds + '">' + d + "</button>";
+    }
+    var up = hols.filter(function (h) { return h.d >= ymd(today); }).sort(function (a, z) { return a.d < z.d ? -1 : 1; }).slice(0, 4);
+    var mn = base.toLocaleString("en-IN", { month: "long", year: "numeric" });
+    o.innerHTML = shell("cls", "Classes", mn, viewTog() + '<div class="sac-card"><div class="sac-mg"><b>Som</b><b>Mang</b><b>Budh</b><b>Guru</b><b>Shuk</b><b>Shan</b><b>Ravi</b>' + cells + '</div><div class="sac-lg"><span><i class="on"></i>Class hai</span><span><i class="of"></i>Sirf offline</span><span><i class="h"></i>Chhutti</span></div></div>' +
+      (up.length ? '<div class="sac-lbl" style="margin:14px 0 10px">Aane wali chhuttiyan</div>' + up.map(function (h) { return '<div class="sac-card sac-hol"><b>' + esc(h.d.split("-").reverse().slice(0, 2).join("/")) + '</b><div class="sac-empty">' + esc(h.t || "Chhutti") + "</div></div>"; }).join("") : ""));
+    wire(); wireTog();
+    o.querySelectorAll("[data-md]").forEach(function (x) { x.onclick = function () { ST.day = x.dataset.md; ST.view = "d"; drawCls(); }; });
+  }
+  function viewTog() { return '<div class="sac-tog"><button data-v="d" class="' + (ST.view === "m" ? "" : "on") + '">Din</button><button data-v="m" class="' + (ST.view === "m" ? "on" : "") + '">Mahina</button></div>'; }
+  function wireTog() { ov().querySelectorAll("[data-v]").forEach(function (x) { x.onclick = function () { ST.view = x.dataset.v; drawCls(); }; }); }
   function drawCls() {
     var o = ov(), bs = DATA.batches || []; if (!bs.length) return noBatch("Classes");
     if (ST.b >= bs.length) ST.b = 0;
@@ -155,6 +178,7 @@
     if (!ST.day || ST.day < ymd(week[0]) || ST.day > ymd(week[6])) ST.day = ymd(today);
     var DN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     var strip = week.map(function (d) { var k2 = ymd(d); return '<button class="sac-day' + (k2 === ST.day ? " on" : "") + '" data-d="' + k2 + '">' + DN[d.getDay()] + "<b>" + d.getDate() + "</b></button>"; }).join("");
+    if (ST.view === "m") return drawMonth(b, today);
     var holToday = holWeek.filter(function (h) { return h.d === ST.day; })[0];
     var day = items.filter(function (x) { return ymd(new Date(x.t)) === ST.day; }).sort(function (a, z) { return a.t - z.t; });
     function dur(i) { var m = +(i.durationMin || i.duration || 0); return m > 0 ? m * 6e4 : 0; }
@@ -165,10 +189,10 @@
       hero = '<div class="sac-now"><span class="sac-pill">LIVE ABHI</span><h2>' + esc(live.i.title || live.i.subject || "Class") + "</h2><p>" + esc([live.i.teacher, live.i.subject].filter(Boolean).join(" · ")) + " · " + tm(live.t) + (d0 ? " – " + tm(live.t + d0) : "") + "</p>" + (d0 ? '<div class="sac-bar"><i style="width:' + pr + '%"></i></div>' : "") + (link || live.i.delivery === "online" || live.i.delivery === "both" ? '<button class="sac-btn" id="sac-join">Online join karein</button>' : '<p>' + esc(live.i.room ? "Room: " + live.i.room : "Classroom me aayein") + "</p>") + "</div>";
       ST.link = (window.vsSafeUrl ? window.vsSafeUrl(link) : link);
     }
-    var tl = day.length ? '<div class="sac-tl">' + day.map(function (x) { var st = state(x), i = x.i; return '<div class="sac-ev ' + (st === "now" ? "now" : st === "done" ? "done" : "") + '"><div class="sac-row"><span class="t">' + tm(x.t) + (dur(i) ? " – " + tm(x.t + dur(i)) : "") + '</span><span class="sac-tag ' + (st === "now" ? "N" : st === "done" ? "P" : "U") + '">' + (st === "now" ? "Chal rahi hai" : st === "done" ? "Done" : "Aane wali") + "</span></div><h3>" + esc(i.title || i.subject || "Class") + '</h3><div class="m">' + esc([i.subject, i.chapter, i.teacher].filter(Boolean).join(" · ")) + '</div><div class="m">' + esc([i.delivery === "both" ? "Offline + Online" : i.delivery === "online" ? "Online" : "Offline", i.room].filter(Boolean).join(" · ")) + "</div></div>"; }).join("") + "</div>" : holToday ? '<div class="sac-card sac-hol"><b>Chhutti</b><div class="sac-empty">' + esc(holToday.t || "Holiday") + "</div></div>" : '<div class="sac-card"><div class="sac-empty">Is din koi class schedule nahi hai.</div></div>';
+    var tl = day.length ? '<div class="sac-tl">' + day.map(function (x) { var st = state(x), i = x.i; return '<div class="sac-ev ' + (st === "now" ? "now" : st === "done" ? "done" : "") + '" style="border-left:5px solid ' + subC(i.subject || i.title) + '"><div class="sac-row"><span class="t">' + tm(x.t) + (dur(i) ? " – " + tm(x.t + dur(i)) : "") + '</span><span class="sac-tag ' + (st === "now" ? "N" : st === "done" ? "P" : "U") + '">' + (st === "now" ? "Chal rahi hai" : st === "done" ? "Done" : "Aane wali") + "</span></div><h3>" + esc(i.title || i.subject || "Class") + '</h3><div class="m">' + esc([i.subject, i.chapter, i.teacher].filter(Boolean).join(" · ")) + '</div><div class="m">' + esc([i.delivery === "both" ? "Offline + Online" : i.delivery === "online" ? "Online" : "Offline", i.room].filter(Boolean).join(" · ")) + "</div></div>"; }).join("") + "</div>" : holToday ? '<div class="sac-card sac-hol"><b>Chhutti</b><div class="sac-empty">' + esc(holToday.t || "Holiday") + "</div></div>" : '<div class="sac-card"><div class="sac-empty">Is din koi class schedule nahi hai.</div></div>';
     var wk = week.map(function (d) { var k2 = ymd(d), subs = {}; items.forEach(function (x) { if (ymd(new Date(x.t)) === k2) subs[x.i.subject || x.i.title || "Class"] = 1; }); var l = Object.keys(subs), hh = SC && SC.holidayOf(hols, k2); return '<div class="h">' + DN[d.getDay()] + "</div><div>" + (hh ? '<span class="sac-holt">Chhutti — ' + esc(hh.t || "") + "</span>" : l.length ? esc(l.join(", ")) : "—") + "</div>"; }).join("");
-    o.innerHTML = shell("cls", "Classes", ST.day === ymd(today) ? "Aaj ki timetable" : "Timetable", '<div class="sac-days">' + strip + "</div>" + hero + '<div class="sac-lbl" style="margin:4px 0 12px">Saare classes</div>' + tl + '<div class="sac-card" style="margin-top:20px"><span class="sac-lbl">Is hafte ki timetable</span><div class="sac-wk">' + wk + "</div></div>"); wire();
-    o.querySelectorAll("[data-d]").forEach(function (x) { x.onclick = function () { ST.day = x.dataset.d; drawCls(); }; });
+    o.innerHTML = shell("cls", "Classes", ST.day === ymd(today) ? "Aaj ki timetable" : "Timetable", viewTog() + '<div class="sac-days">' + strip + "</div>" + hero + '<div class="sac-lbl" style="margin:4px 0 12px">Saare classes</div>' + tl + '<div class="sac-card" style="margin-top:20px"><span class="sac-lbl">Is hafte ki timetable</span><div class="sac-wk">' + wk + "</div></div>"); wire();
+    wireTog(); o.querySelectorAll("[data-d]").forEach(function (x) { x.onclick = function () { ST.day = x.dataset.d; drawCls(); }; });
     var j = document.getElementById("sac-join"); if (j) j.onclick = function () { if (ST.link && (!window.vsSafeUrl || window.vsSafeUrl(ST.link))) window.open(ST.link, "_blank", "noopener"); else { close(); V.openStudent(); } };
   }
 })();

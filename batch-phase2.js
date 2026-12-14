@@ -114,9 +114,9 @@
     }).join("") : '<div class="bm-empty">Abhi koi subject nahi. "+ Add Subject" dabayein.</div>') + "</div>";
     h += '<div class="bm-card"><h3>' + (cur ? "Chapters — " + c0(cur.name) + " (" + cur.chapters.length + ")" : "Chapters") + "</h3>" + (cur ? '<button class="bm-btn sm" id="bx-ac" style="margin-bottom:8px">+ Add Chapter</button>' + (cur.chapters.length ? cur.chapters.map(function (ch, ix) {
       var n = function (k) { return (c.A.items[bf] || []).filter(function (i) { return itemIn(i, cur, ch) && (Array.isArray(k) ? k.indexOf(i.kind) > -1 : i.kind === k); }).length; };
-      return '<div class="bm-row' + (ch.status === "active" ? "" : " bx-off") + '"><div class="g"><b>Ch ' + (ch.number || ix + 1) + ": " + c0(ch.name) + "</b><small>🔴 " + n("class") + " • 🎬 " + n("recording") + " • 📄 " + n(["note", "material"]) + " • 📊 " + n("ppt") + "</small></div>" +
+      return '<div class="bm-row' + (ch.status === "active" ? "" : " bx-off") + '"><div class="g"><b>Ch ' + (ch.number || ix + 1) + ": " + c0(ch.name) + "</b><small> " + n("class") + " •  " + n("recording") + " •  " + n(["note", "material"]) + " •  " + n("ppt") + "</small></div>" +
         '<div class="bm-act"><button class="bm-btn sec sm" data-cu="' + ix + '">↑</button><button class="bm-btn sec sm" data-cd="' + ix + '">↓</button><button class="bm-btn sec sm" data-ce="' + ch.id + '">Edit</button>' +
-        '<button class="bm-btn sec sm" data-ct="' + ch.id + '">' + (ch.status === "active" ? "Off" : "On") + '</button><button class="bm-btn sec sm" data-cp="' + ch.id + '">＋Content</button><button class="bm-btn sec sm" data-ctst="' + ch.id + '">📝 Test</button><button class="bm-btn red sm" data-cx="' + ch.id + '">Delete</button></div></div>';
+        '<button class="bm-btn sec sm" data-ct="' + ch.id + '">' + (ch.status === "active" ? "Off" : "On") + '</button><button class="bm-btn sec sm" data-cp="' + ch.id + '">＋Content</button><button class="bm-btn sec sm" data-ctst="' + ch.id + '"> Test</button><button class="bm-btn red sm" data-cx="' + ch.id + '">Delete</button></div></div>';
     }).join("") : '<div class="bm-empty">Is subject me abhi koi chapter nahi.</div>') : '<div class="bm-empty">Pehle subject chunein / banayein.</div>') + "</div></div>";
     m.innerHTML = h; bindBatch(c, m, function () { EXT.adminViews.struct.render(m, c); });
     var q = function (s, f) { m.querySelectorAll(s).forEach(function (b) { b.onclick = function () { f(b); }; }); };
@@ -158,7 +158,7 @@
       return p.then(function () {
         c.audit(s ? "subject.update" : "subject.create", o.name);
         var rename = s && s.name !== o.name ? renameItems(c, bf, s, o.name) : Promise.resolve();
-        return rename.then(function () { return loadStruct(c, inst, bf, false); }).then(function () { return syncBatchSubjects(c, bf); }).then(function () { return c.loadAll(); }).then(function () { c.toast("✅ Subject save ho gaya"); drawStruct(m, c); });
+        return rename.then(function () { return loadStruct(c, inst, bf, false); }).then(function () { return syncBatchSubjects(c, bf); }).then(function () { return c.loadAll(); }).then(function () { c.toast(" Subject save ho gaya"); drawStruct(m, c); });
       });
     });
   }
@@ -179,7 +179,7 @@
         c.audit(ch ? "chapter.update" : "chapter.create", o.name);
         var its = ch && ch.name !== o.name ? (c.A.items[bf] || []).filter(function (i) { return itemIn(i, s, ch); }) : [];
         if (its.length) { var bt = c.DB().batch(); its.slice(0, 400).forEach(function (i) { bt.update(c.bref(inst, bf).collection("items").doc(i.id), { chapter: o.name }); }); return bt.commit().then(function () { return c.loadAll(); }); }
-      }).then(function () { c.toast("✅ Chapter save ho gaya"); return redraw(); });
+      }).then(function () { c.toast(" Chapter save ho gaya"); return redraw(); });
     });
   }
   function delSubject(c, s, redraw) {
@@ -207,7 +207,7 @@
       var bt2 = c.DB().batch(), n = 0;
       its.forEach(function (i) { if (i.kind === "announcement" || n >= 450) return; var s = ids[norm(i.subject)]; if (!s) return; bt2.update(c.bref(inst, bf).collection("items").doc(i.id), { subjectId: s.id, chapterId: s.ch[norm(i.chapter)] || "" }); n++; });
       return n ? bt2.commit() : null;
-    }).then(function () { c.audit("subjects.import", bf); return c.loadAll(); }).then(function () { c.toast("✅ Import ho gaya"); });
+    }).then(function () { c.audit("subjects.import", bf); return c.loadAll(); }).then(function () { c.toast(" Import ho gaya"); });
   }
 
   /* =================== ADMIN: Doubt Solving =================== */
@@ -274,7 +274,7 @@
     if (!list.length) return c.toast("Abhi koi test maujood nahi — pehle Tests me test banayein");
     c.form("Batch se Test jodein", [{ k: "batchId", l: "Batch", t: "select", o: c.A.batches.map(function (b) { return [b.id, b.name]; }), r: 1 }, { k: "testId", l: "Test", t: "select", o: list, r: 1 }, { k: "subject", l: "Subject (optional)" }, { k: "chapter", l: "Chapter (optional)" }], { batchId: bf }, function (o) {
       var ve = EXT.validateItem(o, "test"); if (ve) { c.toast(ve); return false; } var d = { instituteId: c.A.inst, batchId: o.batchId, testId: o.testId, title: (ts[o.testId] && (ts[o.testId].title || ts[o.testId].name)) || o.testId, subject: o.subject || "", chapter: o.chapter || "", createdAt: c.FV().serverTimestamp(), createdBy: c.adminEmail() }; EXT.stampIds(d, o);
-      return sub(c, c.A.inst, o.batchId, "testLinks").add(d).then(function () { c.audit("testlink.create", o.testId); c.toast("✅ Test juda"); try { window.VSV169 && window.VSV169.tagTest(o.testId, o.batchId, o.subject, o.chapter, true, d.title); } catch (e) {} c.A.f.batch = o.batchId; EXT.adminViews.tests.render(m, c); });
+      return sub(c, c.A.inst, o.batchId, "testLinks").add(d).then(function () { c.audit("testlink.create", o.testId); c.toast(" Test juda"); try { window.VSV169 && window.VSV169.tagTest(o.testId, o.batchId, o.subject, o.chapter, true, d.title); } catch (e) {} c.A.f.batch = o.batchId; EXT.adminViews.tests.render(m, c); });
     });
   }
   function asgForm(c, a, bf, m) {
@@ -299,7 +299,7 @@
         if (of) d.ownFile = of; else if (a && oldF && o.url && o.url !== a.url) d.ownFile = c.FV().delete();
         return (a ? sub(c, c.A.inst, a.batchId, "assignments").doc(a.id).update(d) : sub(c, c.A.inst, o.batchId, "assignments").add(Object.assign(d, { published: false, createdAt: c.FV().serverTimestamp(), createdBy: c.adminEmail() }))).then(function (r) { if (oldF && oldF.key && (of || d.ownFile) && window.VSFiles) window.VSFiles.remove(oldF.key); return r; });
       });
-      return p.then(function () { c.audit(a ? "assignment.update" : "assignment.create", o.title); c.toast("✅ Save ho gaya"); EXT.adminViews.tests.render(m, c); });
+      return p.then(function () { c.audit(a ? "assignment.update" : "assignment.create", o.title); c.toast(" Save ho gaya"); EXT.adminViews.tests.render(m, c); });
     });
   }
   function subsView(c, a, bf, again) {
@@ -371,7 +371,7 @@
       var col = c.DB().collection("institutes").doc(c.A.inst).collection("teachers"), old = t ? { name: t.name, batchIds: t.batchIds || [] } : { name: name, batchIds: [] }; old.newName = name;
       var p = t ? col.doc(t.id).update(d) : col.add(Object.assign(d, { createdAt: c.FV().serverTimestamp(), createdBy: c.adminEmail() }));
       this.disabled = true;
-      p.then(function () { return syncTeacherNames(c, old, d.status === "inactive" ? [] : bids); }).then(function () { c.audit(t ? "teacher.update" : "teacher.create", name); return c.loadAll(); }).then(function () { md.remove(); c.toast("✅ Teacher save ho gaya"); EXT.adminViews.teachers.render(m, c); }).catch(function (e) { c.toast("Save nahi hua: " + (e.code || e.message)); md.querySelector("[data-s]").disabled = false; });
+      p.then(function () { return syncTeacherNames(c, old, d.status === "inactive" ? [] : bids); }).then(function () { c.audit(t ? "teacher.update" : "teacher.create", name); return c.loadAll(); }).then(function () { md.remove(); c.toast(" Teacher save ho gaya"); EXT.adminViews.teachers.render(m, c); }).catch(function (e) { c.toast("Save nahi hua: " + (e.code || e.message)); md.querySelector("[data-s]").disabled = false; });
     };
   }
 
@@ -518,13 +518,13 @@
     var rec = its.filter(function (i) { return i.kind === "recording"; }).sort(function (a, z) { return c.ms(z.createdAt) - c.ms(a.createdAt); }).slice(0, 3), nts = its.filter(function (i) { return i.kind === "note" || i.kind === "material"; }).sort(function (a, z) { return c.ms(z.createdAt) - c.ms(a.createdAt); }).slice(0, 3), ann = its.filter(function (i) { return i.kind === "announcement"; }).sort(function (a, z) { return c.ms(z.createdAt) - c.ms(a.createdAt); }).slice(0, 2);
     var list = subs.length ? subs : subjectsFor(c, b.id);
     box.innerHTML = '<div class="bx-prog"><div><b>Aapki progress</b><small>' + dn + "/" + cnt.length + ' lectures/notes dekhe</small></div><div class="bx-bar"><i style="width:' + pct + '%"></i></div><b>' + pct + "%</b></div>" +
-      (live ? '<div class="bm-next"><div>🔴 Live: ' + c0(live.title) + '</div><button data-xl="' + live.id + '">Join Now</button></div>' : nxt ? '<div class="bm-next"><div>Next Live Class<br><b>' + c.fdate(nxt.scheduledAt) + "</b> • " + c0(nxt.title) + "</div></div>" : "") +
+      (live ? '<div class="bm-next"><div> Live: ' + c0(live.title) + '</div><button data-xl="' + live.id + '">Join Now</button></div>' : nxt ? '<div class="bm-next"><div>Next Live Class<br><b>' + c.fdate(nxt.scheduledAt) + "</b> • " + c0(nxt.title) + "</div></div>" : "") +
       chanLink(c) +
       (ann.length ? '<div class="bm-list">' + ann.map(function (a) { return '<div class="bm-item"><div class="ic">📢</div><div class="g"><b>' + c0(a.title) + "</b><small>" + c0(a.desc || "") + "</small></div></div>"; }).join("") + "</div>" : "") +
       '<h4 class="bx-h">Subjects</h4><div class="bx-grid">' + (list.length ? list.map(function (s) { var n = its.filter(function (i) { return i.kind !== "announcement" && itemIn(i, s); }).length; return '<button class="bx-sc" data-ss="' + c0(s.id || "legacy:" + s.name) + '"><b>' + c0(s.name) + "</b><small>" + (s.chapters ? s.chapters.length : 0) + " chapters • " + n + " content</small></button>"; }).join("") : '<div class="bm-empty">Subjects abhi add nahi hue.</div>') + "</div>" +
-      (b.teachers && b.teachers.length ? '<h4 class="bx-h">Teachers</h4><div>' + b.teachers.map(function (t) { return '<span class="bm-badge b" style="margin:0 6px 6px 0">👨‍🏫 ' + c0(t) + "</span>"; }).join("") + "</div>" : "") +
+      (b.teachers && b.teachers.length ? '<h4 class="bx-h">Teachers</h4><div>' + b.teachers.map(function (t) { return '<span class="bm-badge b" style="margin:0 6px 6px 0"> ' + c0(t) + "</span>"; }).join("") + "</div>" : "") +
       (rec.length ? '<h4 class="bx-h">Recent recordings</h4><div class="bm-list">' + rec.map(function (i) { return itemRow(c, i); }).join("") + "</div>" : "") + (nts.length ? '<h4 class="bx-h">Recent notes</h4><div class="bm-list">' + nts.map(function (i) { return itemRow(c, i); }).join("") + "</div>" : "") +
-      (X.sv.nAsg ? '<div class="bm-note">📝 ' + X.sv.nAsg + " assignment(s) — \"Assignments\" tab me dekhein</div>" : "");
+      (X.sv.nAsg ? '<div class="bm-note"> ' + X.sv.nAsg + " assignment(s) — \"Assignments\" tab me dekhein</div>" : "");
     bindItems(c, b, box);
     var j = box.querySelector(".bm-next [data-xl]"); j && (j.onclick = function () { EXT.hooks.join(live, b.id); c.joinLive(live); });
     box.querySelectorAll("[data-ss]").forEach(function (x) { x.onclick = function () { var id = x.dataset.ss; if (id.indexOf("legacy:") === 0) { X.sv.sid = id; X.sv.cid = ""; } else { X.sv.sid = id; X.sv.cid = ""; } rerender(c, b, box); }; });
@@ -539,10 +539,10 @@
   }
   function chapterPage(c, b, box, s, ch) {
     var its = itemsOf(c, b).filter(function (i) { return i.kind !== "announcement" && itemIn(i, s, ch); });
-    var sec = [["class", "🔴 Live Classes", ["class"]], ["recording", "🎬 Recorded Lectures", ["recording"]], ["note", "📄 Notes", ["note"]], ["material", "📚 Study Material", ["material"]], ["ppt", "📊 PPT / Presentations", ["ppt"]]];
+    var sec = [["class", " Live Classes", ["class"]], ["recording", " Recorded Lectures", ["recording"]], ["note", " Notes", ["note"]], ["material", " Study Material", ["material"]], ["ppt", " PPT / Presentations", ["ppt"]]];
     box.innerHTML = '<button class="bx-back" data-bk>← ' + c0(s.name) + '</button><h3 class="bx-h2">Ch ' + (ch.number || "") + ": " + c0(ch.name) + "</h3>" + (ch.desc ? '<p style="font-size:.84rem;color:#475569">' + c0(ch.desc) + "</p>" : "") +
       sec.map(function (x) { var l = its.filter(function (i) { return x[2].indexOf(i.kind) > -1; }); return '<details class="bx-sec"' + (l.length ? " open" : "") + "><summary>" + x[1] + " (" + l.length + ')</summary><div class="bm-list">' + (l.length ? l.map(function (i) { return itemRow(c, i); }).join("") : '<div class="bm-empty">Abhi kuch nahi.</div>') + "</div></details>"; }).join("") +
-      '<details class="bx-sec" id="bx-tl"><summary>📝 Chapter Tests</summary><div class="bm-list"><div class="bm-empty">Loading…</div></div></details><details class="bx-sec"><summary>❓ Doubt Solving</summary><div class="bm-list"><div class="bm-item"><div class="g"><b>Is chapter ka doubt poochein</b></div><button class="go" data-dq>Doubt poochein</button></div></div></details>';
+      '<details class="bx-sec" id="bx-tl"><summary> Chapter Tests</summary><div class="bm-list"><div class="bm-empty">Loading…</div></div></details><details class="bx-sec"><summary> Doubt Solving</summary><div class="bm-list"><div class="bm-item"><div class="g"><b>Is chapter ka doubt poochein</b></div><button class="go" data-dq>Doubt poochein</button></div></div></details>';
     box.querySelector("[data-bk]").onclick = function () { X.sv.cid = ""; rerender(c, b, box); }; bindItems(c, b, box);
     box.querySelector("[data-dq]").onclick = function () { X.dq = { sid: s.id, subject: s.name, cid: ch.id, chapter: ch.name }; c.S.tab = "doubt"; c.sBatch(b.id); };
     sub(c, c.S.inst, b.id, "testLinks").get().then(function (q) {
@@ -555,21 +555,21 @@
   function openTest(c, id) { c.closeStudent(); typeof goStudentSection === "function" && goStudentSection("student-form-fields-anchor"); setTimeout(function () { var s = document.getElementById("test-select"); if (s && [].some.call(s.options, function (o) { return o.value === id; })) { s.value = id; s.dispatchEvent(new Event("change", { bubbles: true })); } }, 400); }
 
   /* ---- student: Doubts ---- */
+  /* v428: pehle yahan client-side "session check" load rokta tha aur "logout karke login karein" par atka deta tha (token ke claims na milne par bhi).
+     Asli suraksha Firestore Rules me hai (strict hamesha ON) — isliye gate ab kabhi block nahi karta; rules mana karein to load wala asli error dikhta hai. */
   function privateGate(c, box, what) {
-    return strictFor(c).then(function (on) {
-      if (!on) { box.innerHTML = '<div class="bm-card bm-empty">' + what + " abhi is institute me band hai.<br><small>Aapke data ko private rakhne ke liye admin ko Security Mode ON karna hoga.</small></div>"; return false; }
-      return window.VSSession ? window.VSSession.check(me().mobile).then(function (ok) { if (!ok) box.innerHTML = '<div class="bm-card bm-empty">Is feature ke liye ek baar <b>logout karke dobara login</b> karein (aapka verified session banega).</div>'; return ok; }) : true;
-    });
+    try { if (window.VSSession) window.VSSession.check(me().mobile).catch(function () {}); } catch (e) {}
+    return Promise.resolve(true);
   }
   EXT.studentTabs.doubt = { label: "Doubts", render: function (b, box, c) {
     privateGate(c, box, "Doubt Solving").then(function (ok) {
       if (!ok) return; var m = me(); box.innerHTML = '<div class="bm-empty">Loading…</div>';
       Promise.all([sub(c, c.S.inst, b.id, "doubts").where("mobile", "==", m.mobile).get(), ensure(c, c.S.inst, b.id, true)]).then(function (r) {
         var ds = r[0].docs.map(function (d) { return plain(d, c); }).sort(function (a, z) { return z.createdMs - a.createdMs; }), dq = X.dq || null; X.dq = null;
-        box.innerHTML = '<button class="bm-btn" id="bx-ask" style="margin-bottom:10px">＋ Naya Doubt Poochein</button>' + (ds.length ? ds.map(function (d, ix) { return '<div class="bm-card"><div class="bm-row"><div class="g"><b>' + c0([d.subject, d.chapter].filter(Boolean).join(" › ") || "General") + "</b><small>" + c.fdate(d.createdAt) + '</small></div><span class="bm-badge ' + (d.status === "open" ? "o" : d.status === "answered" ? "b" : "") + '">' + (d.status === "open" ? "Pending" : d.status === "answered" ? "Answered" : "Resolved") + "</span></div><p style=\"margin:6px 0;white-space:pre-wrap\">" + c0(d.text) + "</p>" + (d.img ? '<img src="' + d.img + '" style="max-width:100%;max-height:200px;border-radius:8px">' : "") + (d.answer ? '<div class="bx-ans"><small>Teacher ka jawab</small><div style="white-space:pre-wrap">' + c0(d.answer) + "</div></div>" : "") + (d.status === "answered" ? '<button class="bm-btn sec sm" data-rv="' + ix + '" style="margin-top:6px">✔ Doubt solve ho gaya</button>' : "") + "</div>"; }).join("") : '<div class="bm-card bm-empty">Aapne abhi koi doubt nahi poocha.</div>');
+        box.innerHTML = '<button class="bm-btn" id="bx-ask" style="margin-bottom:10px">＋ Naya Doubt Poochein</button>' + (ds.length ? ds.map(function (d, ix) { return '<div class="bm-card"><div class="bm-row"><div class="g"><b>' + c0([d.subject, d.chapter].filter(Boolean).join(" › ") || "General") + "</b><small>" + c.fdate(d.createdAt) + '</small></div><span class="bm-badge ' + (d.status === "open" ? "o" : d.status === "answered" ? "b" : "") + '">' + (d.status === "open" ? "Pending" : d.status === "answered" ? "Answered" : "Resolved") + "</span></div><p style=\"margin:6px 0;white-space:pre-wrap\">" + c0(d.text) + "</p>" + (d.img ? '<img src="' + d.img + '" style="max-width:100%;max-height:200px;border-radius:8px">' : "") + (d.answer ? '<div class="bx-ans"><small>Teacher ka jawab</small><div style="white-space:pre-wrap">' + c0(d.answer) + "</div></div>" : "") + (d.status === "answered" ? '<button class="bm-btn sec sm" data-rv="' + ix + '" style="margin-top:6px"> Doubt solve ho gaya</button>' : "") + "</div>"; }).join("") : '<div class="bm-card bm-empty">Aapne abhi koi doubt nahi poocha.</div>');
         box.querySelectorAll("[data-rv]").forEach(function (x) { x.onclick = function () { sub(c, c.S.inst, b.id, "doubts").doc(ds[+x.dataset.rv].id).update({ status: "resolved" }).then(function () { EXT.studentTabs.doubt.render(b, box, c); }); }; });
         var ask = function (pre) { doubtForm(c, b, box, pre); }; box.querySelector("#bx-ask").onclick = function () { ask(null); }; if (dq) ask(dq);
-      }).catch(function (e) { box.innerHTML = '<div class="bm-empty">Doubts load nahi hue (' + c0(e.code || e.message) + ")</div>"; });
+      }).catch(function (e) { box.innerHTML = '<div class="bm-empty">' + (e && e.code === "permission-denied" ? "Doubts abhi nahi khul pa rahe. Internet check karke app band karke dobara kholein; phir bhi na ho to ek baar logout/login karein." : "Doubts load nahi hue (" + c0(e && (e.code || e.message)) + ")") + '<br><button class="bm-btn sm" id="bx-rt" style="margin-top:10px">Dobara try karein</button></div>'; var rt = box.querySelector("#bx-rt"); if (rt) rt.onclick = function () { EXT.studentTabs.doubt.render(b, box, c); }; });
     });
   } };
   function doubtForm(c, b, box, pre) {
@@ -585,7 +585,7 @@
       (f ? c.shrink(f, 900, 300000) : Promise.resolve("")).then(function (img) {
         var d = { instituteId: c.S.inst, batchId: b.id, subjectId: (s && s.id) || "", subject: ss.value || "", chapterId: (ch && ch.id) || "", chapter: cs.value || "", mobile: m.mobile, name: m.name, text: t, status: "open", createdAt: c.FV().serverTimestamp() }; if (img) d.img = img;
         return sub(c, c.S.inst, b.id, "doubts").add(d);
-      }).then(function () { md.remove(); c.toast("✅ Doubt bhej diya gaya"); EXT.studentTabs.doubt.render(b, box, c); }).catch(function (e) { btn.disabled = false; c.toast(e && e.code === "permission-denied" ? "Permission nahi mili — logout karke dobara login karein" : "Nahi bhej paye: " + (e.message || e)); });
+      }).then(function () { md.remove(); c.toast(" Doubt bhej diya gaya"); EXT.studentTabs.doubt.render(b, box, c); }).catch(function (e) { btn.disabled = false; c.toast(e && e.code === "permission-denied" ? "Permission nahi mili — logout karke dobara login karein" : "Nahi bhej paye: " + (e.message || e)); });
     };
   }
 
@@ -602,12 +602,12 @@
       box.innerHTML = (as.length ? as.map(function (a, ix) {
         var late = a.due && Date.now() > a.due, st = a.my ? (a.my.status === "evaluated" ? '<span class="bm-badge">' + a.my.marks + "/" + (a.maxMarks || 0) + "</span>" : '<span class="bm-badge b">Submitted</span>') : late ? '<span class="bm-badge r">Due nikal gaya</span>' : '<span class="bm-badge o">Pending</span>';
         return '<div class="bm-card"><div class="bm-row"><div class="g"><b>' + c0(a.title) + "</b><small>" + c0([a.subject, a.chapter].filter(Boolean).join(" › ") || "") + (a.due ? " • Due " + new Date(a.due).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "") + "</small></div>" + st + "</div>" +
-          (a.desc ? '<p style="font-size:.84rem;white-space:pre-wrap;margin:6px 0">' + c0(a.desc) + "</p>" : "") + (a.url ? '<a href="' + c0(a.url) + '" target="_blank" rel="noopener">📎 Question / attachment</a>' : "") + (a.ownFile && window.VSFiles ? '<a href="' + c0(window.VSFiles.urlOf(a.ownFile)) + '" target="_blank" rel="noopener"' + (/\.pdf$/i.test(a.ownFile.name || "") || /pdf/i.test(a.ownFile.type || "") ? ' onclick="return window.VSPdf ? (window.VSPdf.open(this.textContent.replace(/^\\S+\\s/, \'\'), this.href, {}), false) : true"' : "") + '>📎 ' + c0(a.ownFile.name || "File") + "</a>" : "") + (a.my && a.my.feedback ? '<div class="bx-ans"><small>Teacher feedback</small><div>' + c0(a.my.feedback) + "</div></div>" : "") +
+          (a.desc ? '<p style="font-size:.84rem;white-space:pre-wrap;margin:6px 0">' + c0(a.desc) + "</p>" : "") + (a.url ? '<a href="' + c0(a.url) + '" target="_blank" rel="noopener"> Question / attachment</a>' : "") + (a.ownFile && window.VSFiles ? '<a href="' + c0(window.VSFiles.urlOf(a.ownFile)) + '" target="_blank" rel="noopener"' + (/\.pdf$/i.test(a.ownFile.name || "") || /pdf/i.test(a.ownFile.type || "") ? ' onclick="return window.VSPdf ? (window.VSPdf.open(this.textContent.replace(/^\\S+\\s/, \'\'), this.href, {}), false) : true"' : "") + '> ' + c0(a.ownFile.name || "File") + "</a>" : "") + (a.my && a.my.feedback ? '<div class="bx-ans"><small>Teacher feedback</small><div>' + c0(a.my.feedback) + "</div></div>" : "") +
           (strict && !(a.my && a.my.status === "evaluated") ? '<div style="margin-top:6px"><button class="bm-btn sm" data-sm="' + ix + '">' + (a.my ? "Submission badlein" : "Submit karein") + "</button></div>" : "") + "</div>"; }).join("") : '<div class="bm-card bm-empty">Abhi koi assignment nahi.</div>');
       box.querySelectorAll("[data-sm]").forEach(function (x) { x.onclick = function () { var a = as[+x.dataset.sm];
         c.form("Submit — " + a.title, [{ k: "text", l: "Aapka jawab", t: "textarea", r: 1 }, { k: "url", l: "Link (Drive / photo, https — optional)" }], { text: a.my ? a.my.text : "", url: a.my ? a.my.url : "" }, function (o) {
           if (o.url && !/^https:\/\/\S+$/i.test(o.url)) { c.toast("Link https:// se shuru hona chahiye"); return false; }
-          return sub(c, c.S.inst, b.id, "assignments").doc(a.id).collection("submissions").doc(m.mobile).set({ mobile: m.mobile, name: m.name, text: o.text, url: o.url || "", submittedAt: c.FV().serverTimestamp(), status: "submitted" }).then(function () { c.toast("✅ Submit ho gaya"); EXT.studentTabs.assign.render(b, box, c); }).catch(function (e) { c.toast(e.code === "permission-denied" ? "Permission nahi mili — logout karke dobara login karein" : "Submit nahi hua"); return false; });
+          return sub(c, c.S.inst, b.id, "assignments").doc(a.id).collection("submissions").doc(m.mobile).set({ mobile: m.mobile, name: m.name, text: o.text, url: o.url || "", submittedAt: c.FV().serverTimestamp(), status: "submitted" }).then(function () { c.toast(" Submit ho gaya"); EXT.studentTabs.assign.render(b, box, c); }).catch(function (e) { c.toast(e.code === "permission-denied" ? "Permission nahi mili — logout karke dobara login karein" : "Submit nahi hua"); return false; });
         }); }; });
     }).catch(function (e) { box.innerHTML = '<div class="bm-empty">Assignments load nahi hue (' + c0(e.code || e.message) + ")</div>"; });
   } };

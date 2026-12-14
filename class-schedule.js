@@ -29,6 +29,8 @@
   function loadHol(c) { return c.authReady().then(function () { return holDoc(c).get(); }).then(function (d) { return d.exists ? (d.data().list || []) : []; }); }
   function saveHol(c, list) { return holDoc(c).set({ list: list, updatedAt: c.FV().serverTimestamp() }); }
 
+  var SUBC = ["#e8641c", "#0e9f8e", "#3b6fd4", "#d1456b", "#c98a12", "#7a5c3e", "#2c7a9b"];
+  function subC(n) { var h = 0; String(n || "").toLowerCase().split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return SUBC[h % SUBC.length]; }
   function modeChip(s) { return s.mode === "both" ? "Offline + Online" : s.mode === "online" ? "Online" : "Offline"; }
 
   EXT.adminViews.clsws = { hidden: true, icon: "", label: "Classes", render: function (m, c) {
@@ -47,21 +49,22 @@
       var todayHtml = hd ? '<div class="cw-hol">Aaj chhutti hai — ' + esc(hd.t || "Holiday") + "</div>" :
         occ.length ? occ.map(function (s) {
           var it = byId[S_id(s, today)], st = it ? it.status : "", has = it ? (it.ytLink || it.ytId) : (s.link && s.mode !== "offline");
-          var tag = st === "live" ? '<span class="cw-t live">Live</span>' : (st === "completed" || st === "ended") ? '<span class="cw-t">Ho gayi</span>' : '<span class="cw-t up">Aane wali</span>';
+          var tag = st === "live" ? '<span class="cw-t live">LIVE</span>' : (st === "completed" || st === "ended") ? '<span class="cw-t">Ho gayi</span>' : '<span class="cw-t up">Aane wali</span>';
           var btn = "";
-          if (st === "live") btn = '<button class="bm-btn red sm" data-end="' + s.id + '">Class khatam</button>';
-          else if (st !== "completed" && st !== "ended") btn = '<button class="bm-btn sm" data-go="' + s.id + '">' + (s.mode === "offline" && !has ? "Class shuru" : "Live shuru") + "</button>";
-          var lk = (st !== "completed" && st !== "ended") ? '<button class="bm-btn sec sm" data-lk="' + s.id + '">' + (has ? "Link badlein" : "YouTube link jodein") + "</button>" : "";
-          return '<div class="bm-row"><div class="g"><b>' + esc(s.subject) + "</b><small>" + t12(s.start) + " – " + t12(s.end) + (s.teacher ? " · " + esc(s.teacher) : "") + " · " + modeChip(it && it.delivery ? { mode: it.delivery } : s) + (s.room ? " · " + esc(s.room) : "") + "</small></div>" + tag + lk + btn + "</div>";
-        }).join("") : '<div class="bm-empty">Aaj is batch ki koi class nahi. "+ Weekly class" se schedule lagayein.</div>';
+          if (st === "live") btn = '<button class="cw-b red" data-end="' + s.id + '">Class khatam</button>';
+          else if (st !== "completed" && st !== "ended") btn = '<button class="cw-b" data-go="' + s.id + '">' + (s.mode === "offline" && !has ? "Class shuru" : "Live shuru") + "</button>";
+          var lk = (st !== "completed" && st !== "ended") ? '<button class="cw-b g" data-lk="' + s.id + '">' + (has ? "Link badlein" : "YouTube link jodein") + "</button>" : "";
+          var mt = it && it.delivery ? { mode: it.delivery } : s;
+          return '<div class="cw-it" style="border-left-color:' + subC(s.subject) + '"><div class="cw-top"><span>' + t12(s.start) + " – " + t12(s.end) + "</span>" + tag + '</div><b class="cw-sub">' + esc(s.subject) + '</b><small>' + esc([s.teacher, s.room].filter(Boolean).join(" · ")) + '</small><span class="cw-chip ' + (mt.mode === "both" ? "bo" : mt.mode === "online" ? "on" : "of") + '">' + modeChip(mt) + '</span><div class="cw-act">' + lk + btn + "</div></div>";
+        }).join("") : '<div class="cw-empty">Aaj is batch ki koi class nahi. "+ Weekly class" se schedule lagayein.</div>';
 
-      m.innerHTML = '<div class="bm-tools"><button class="bm-btn sm" id="cw-add">+ Weekly class</button><button class="bm-btn sec sm" id="cw-one">Ek din ki class</button><button class="bm-btn sec sm" id="cw-hol">Chhutti lagayein</button></div>' +
-        '<div class="bm-card"><h3>Aaj — ' + DN[dow(new Date())] + "</h3>" + todayHtml + "</div>" +
-        '<div class="bm-card"><h3>Hafte ka schedule</h3>' + (sorted.length ? sorted.map(function (s) {
-          return '<div class="bm-row"><div class="g"><b>' + DN[s.day] + " · " + t12(s.start) + " – " + t12(s.end) + "</b><small>" + esc(s.subject) + (s.teacher ? " · " + esc(s.teacher) : "") + S.modeTxt(s) + '</small></div><button class="bm-btn sec sm" data-ed="' + s.id + '">Badlo</button><button class="bm-btn red sm" data-dl="' + s.id + '" aria-label="Hatao">✕</button></div>';
+      m.innerHTML = '<div class="cw-tools"><button class="cw-b" id="cw-add">+ Weekly class</button><button class="cw-b g" id="cw-one">Ek din ki class</button><button class="cw-b g" id="cw-hol">Chhutti</button></div>' +
+        '<div class="cw-card"><h3>Aaj — ' + DN[dow(new Date())] + "</h3>" + todayHtml + "</div>" +
+        '<div class="cw-card"><h3>Hafte ka schedule</h3>' + (sorted.length ? sorted.map(function (s) {
+          return '<div class="cw-it" style="border-left-color:' + subC(s.subject) + '"><div class="cw-top"><span>' + DN[s.day] + "</span><span>" + t12(s.start) + " – " + t12(s.end) + '</span></div><b class="cw-sub">' + esc(s.subject) + "</b><small>" + esc([s.teacher, s.room].filter(Boolean).join(" · ")) + '</small><span class="cw-chip ' + (s.mode === "both" ? "bo" : s.mode === "online" ? "on" : "of") + '">' + modeChip(s) + '</span><div class="cw-act"><button class="cw-b g" data-ed="' + s.id + '">Badlo</button><button class="cw-b g" data-dl="' + s.id + '">Hatao</button></div></div>';
         }).join("") : '<div class="bm-empty">Abhi koi weekly class nahi. Ek baar lagayein — students ko har hafte apne aap dikhegi.</div>') + "</div>" +
-        '<div class="bm-card"><h3>Chhutti</h3>' + (upH.length ? upH.map(function (h) { return '<div class="bm-row"><div class="g"><b>' + esc(h.t || "Holiday") + "</b><small>" + esc(h.d) + '</small></div><button class="bm-btn red sm" data-hd="' + esc(h.d) + '" aria-label="Hatao">✕</button></div>'; }).join("") : '<div class="bm-empty">Aane wali koi chhutti nahi.</div>') + "</div>" +
-        '<div class="bm-card"><h3>Ek din ki / purani classes</h3><div id="cw-items"></div></div>';
+        '<div class="cw-card"><h3>Chhutti</h3>' + (upH.length ? upH.map(function (h) { return '<div class="cw-hol"><div><b>' + esc(h.t || "Holiday") + "</b><small>" + esc(h.d.split("-").reverse().join("/")) + '</small></div><button class="cw-b g" data-hd="' + esc(h.d) + '">Hatao</button></div>'; }).join("") : '<div class="bm-empty">Aane wali koi chhutti nahi.</div>') + "</div>" +
+        '<div class="cw-card"><h3>Ek din ki / purani classes</h3><div id="cw-items"></div></div>';
 
       function again() { S.load(c, bid).then(function (sl) { return loadHol(c).then(function (h) { draw(sl, h); }); }); }
       m.querySelector("#cw-add").onclick = function () { S.slotForm(c, bid, null, slots, function () { again(); }); };

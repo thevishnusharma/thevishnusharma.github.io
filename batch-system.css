@@ -124,3 +124,23 @@
 .bx-s small{display:block;font-weight:500;color:#6a7585;font-size:.72rem;margin-top:1px}
 .bx-s.ok{color:#0a5f56}.bx-s.ok i{background:#0e7c70}.bx-s.pend{color:#8a5a0c}.bx-s.pend i{background:#b9791a}.bx-s.bad{color:#8e2b1e}.bx-s.bad i{background:#b23a2b}
 .bx-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.bx-btns .bm-btn{flex:1 1 auto}
+
+/* v428: Classes tab — phone par saaf, text kabhi nahi pisega (button hamesha neeche) */
+.cw-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.cw-b{border:0;border-radius:12px;padding:9px 13px;font-family:inherit;font-weight:700;font-size:12.5px;background:#e8641c;color:#fff;cursor:pointer;box-shadow:3px 3px 8px #c9a58c,-3px -3px 8px #fff;white-space:nowrap}
+.cw-b.g{background:#e5e9ef;color:#243b5a;box-shadow:3px 3px 7px #c3c9d4,-3px -3px 7px #fff}.cw-b.red{background:#c0392b;box-shadow:3px 3px 8px #cf9d97}
+.cw-card{background:#e5e9ef;border-radius:20px;padding:13px;margin-bottom:12px;box-shadow:6px 6px 13px #c3c9d4,-6px -6px 13px #fff}
+.cw-card h3{margin:0 0 10px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:#5d6b7e}
+.cw-it{display:flex;flex-direction:column;gap:3px;border-left:5px solid #e8641c;border-radius:14px;padding:11px 12px;margin-bottom:10px;background:#e5e9ef;box-shadow:inset 3px 3px 7px #c3c9d4,inset -3px -3px 7px #fff;min-width:0}
+.cw-top{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;color:#5d6b7e}
+.cw-sub{font-size:16px;color:#16202e}.cw-it small{font-size:12px;color:#5d6b7e;overflow-wrap:anywhere}
+.cw-t.live{color:#c0392b}.cw-t.up{color:#0e7c70}
+.cw-chip{align-self:flex-start;font-size:10.5px;font-weight:800;padding:3px 10px;border-radius:20px;margin-top:4px;color:#fff;background:#e8641c}.cw-chip.bo{background:#243b5a}.cw-chip.on{background:#0e9f8e}
+.cw-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cw-hol{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f1e5cc;color:#7a5410;border-radius:14px;padding:11px 12px;margin-bottom:8px}.cw-hol small{display:block;font-size:12px;opacity:.85}
+.cw-empty{padding:16px 6px;text-align:center;color:#5d6b7e;font-size:13px}
+#bm-admin .bm-wstabs button{padding:8px 12px;font-size:12px}
+
+/* v428: chhoti screen par har row ka text poori chaudai le, buttons neeche (pehle text 1 akshar chaudai me pis jaata tha) */
+@media(max-width:560px){#bm-admin .bm-row{flex-wrap:wrap}#bm-admin .bm-row .g{flex:1 1 100%}#bm-admin .bm-row .bm-btn,#bm-admin .bm-row .cw-b{padding:8px 12px;font-size:12px}}
+#bm-xtab{padding:0 14px 20px;box-sizing:border-box}#bm-xtab .bm-card{margin-left:0;margin-right:0}

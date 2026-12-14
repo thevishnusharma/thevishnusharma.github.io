@@ -157,7 +157,7 @@
         '<div class="av2-grid2"><div class="av2-card"><div class="av2-h"><b>Batch / Class-wise</b></div>' + (Object.keys(byB).length ? Object.keys(byB).map(function (b) { var o = byB[b], pc = o.t ? Math.round(100 * o.p / o.t) : 0; return '<div class="av2-hb"><span>' + e(bname(c, b)) + '</span><div><i style="width:' + pc + '%"></i></div><b>' + pc + "%</b></div>"; }).join("") : '<div class="av2-empty">Is din ka data nahi.</div>') + "</div>" +
         '<div class="av2-card"><div class="av2-h"><b>Aaj ki Classes</b><button class="av2-lk" data-go="att_sched">Schedule →</button></div>' +
         (cl.length ? cl.map(function (i) { var s = sm[i.id], live = s && s.liveStatus === "active", fin = s && (s.status === "submitted" || s.status === "auto"), t = new Date(c.ms(i.scheduledAt)); return '<div class="av2-cls"><div class="av2-t"><b>' + tm(t) + "</b><small>" + (+i.durationMin || 60) + ' min</small></div><div class="av2-g"><b>' + e(i.subject || i.title) + "</b><small>" + e(bname(c, i.batchId)) + (i.teacher ? " • " + e(i.teacher) : "") + "</small></div>" + (fin ? '<span class="av2-pill p">Final</span>' : live ? '<button class="av2-b sm" data-live="' + e(i.id) + '">● Live</button>' : '<button class="av2-b sm" data-live="' + e(i.id) + '">▶ Start</button>') + '<button class="av2-b sm sec" data-man="' + e(i.id) + '">✍</button></div>'; }).join("") : '<div class="av2-empty">Is din koi class schedule nahi.</div>') + "</div></div>" +
-        '<div class="av2-card"><div class="av2-h"><b>🔔 Alerts</b></div>' +
+        '<div class="av2-card"><div class="av2-h"><b> Alerts</b></div>' +
         (n.pending ? '<div class="av2-al warn"><i>⏳</i><div><b>' + n.pending + " students Pending verification</b><small>GPS/Camera/QR problem — teacher review chahiye</small></div><button class=\"av2-b sm\" data-go=\"att_pend\">Review</button></div>" : "") +
         (n.absent ? '<div class="av2-al bad"><i>!</i><div><b>' + n.absent + " students absent</b><small>Absent Students me jaakar parents ko call/WhatsApp karein</small></div><button class=\"av2-b sm sec\" data-go=\"att_abs\">Open</button></div>" : "") +
         notFin.slice(0, 4).map(function (s) { return '<div class="av2-al warn"><i>📝</i><div><b>Final submit baaki</b><small>' + e(bname(c, s.batchId)) + " – " + e(s.subject || s.title) + '</small></div><button class="av2-b sm" data-man="' + e(s.classId || s.id) + '" data-bb="' + e(s.batchId) + '">Finalize</button></div>'; }).join("") +
@@ -180,7 +180,7 @@
     clearInterval(L.tick); L.tick = null; try { L.unsub && L.unsub(); } catch (x) {} L.unsub = null;
     try { L.wl && L.wl.release && L.wl.release(); } catch (x) {} L.wl = null; if (full) V.live = null;
   }
-  EXT.adminViews.att_live = { icon: "▶️", label: "Start Session", render: function (m, c) {
+  EXT.adminViews.att_live = { icon: "▶", label: "Start Session", render: function (m, c) {
     if (V.live && V.live.s && !V.live.ended) return showLive(m, c);
     if (V.live && V.live.ended) return showEnded(m, c);
     var F = V.pre || {}; V.pre = null;
@@ -193,14 +193,14 @@
         '<div class="av2-card" style="max-width:760px"><div class="av2-h"><div><b>Attendance Session shuru karein</b><small>QR + GPS se students khud attendance lagayenge</small></div></div>' +
         '<div class="av2-fg"><label>Batch / Class' + batchSelect(c, b0, false) + '</label><label>Date<input type="date" data-d value="' + e(date) + '"></label><label class="full">Class (schedule se)<select data-cl></select></label>' +
         '<div class="av2-x full" data-xf style="display:none"><div class="av2-fg"><label>Title<input data-xt placeholder="Extra class"></label><label>Subject<input data-xs></label><label>Teacher<input data-xe></label><label>Period<input data-xp placeholder="1, 2, 3…"></label></div></div></div>' +
-        '<div class="av2-ok" data-chk></div><div class="av2-acts"><button class="av2-b sec" data-man>✍ Manual se bharein</button><button class="av2-b" data-go>▶ Start Attendance</button></div></div>';
+        '<div class="av2-ok" data-chk></div><div class="av2-acts"><button class="av2-b sec" data-man> Manual se bharein</button><button class="av2-b" data-go>▶ Start Attendance</button></div></div>';
       var sb = $("[data-b]", m), sd = $("[data-d]", m), scl = $("[data-cl]", m);
       function fill() {
         var cl = dayClasses(c, sd.value, [sb.value]);
-        scl.innerHTML = cl.map(function (i) { return '<option value="' + e(i.id) + '">' + tm(c.ms(i.scheduledAt)) + " · " + e(i.subject || i.title) + (i.teacher ? " (" + e(i.teacher) + ")" : "") + "</option>"; }).join("") + '<option value="__x">➕ Extra / bina schedule ka session</option>';
+        scl.innerHTML = cl.map(function (i) { return '<option value="' + e(i.id) + '">' + tm(c.ms(i.scheduledAt)) + " · " + e(i.subject || i.title) + (i.teacher ? " (" + e(i.teacher) + ")" : "") + "</option>"; }).join("") + '<option value="__x"> Extra / bina schedule ka session</option>';
         if (F.classId && cl.some(function (i) { return i.id === F.classId; })) scl.value = F.classId; F.classId = ""; xs();
       }
-      function xs() { $("[data-xf]", m).style.display = scl.value === "__x" ? "" : "none"; var bb = (c.A.batches || []).filter(function (x) { return x.id === sb.value; })[0]; $("[data-chk]", m).innerHTML = "🔒 Sirf aapke institute ka batch • " + ((bb && bb.enrolledCount) || "?") + " students enrolled"; }
+      function xs() { $("[data-xf]", m).style.display = scl.value === "__x" ? "" : "none"; var bb = (c.A.batches || []).filter(function (x) { return x.id === sb.value; })[0]; $("[data-chk]", m).innerHTML = " Sirf aapke institute ka batch • " + ((bb && bb.enrolledCount) || "?") + " students enrolled"; }
       sb.onchange = fill; sd.onchange = fill; scl.onchange = xs; fill();
       function pick() {
         var b = sb.value, it = scl.value === "__x" ? null : dayClasses(c, sd.value, [b]).filter(function (i) { return i.id === scl.value; })[0];
@@ -219,7 +219,7 @@
       var V9 = window.VSV169; if (!V9 || !V9.notifyBatch) return;
       var k = "vs_attstart_push_" + (s.sid || b), last = +localStorage.getItem(k) || 0; if (Date.now() - last < 10 * 60000) return;   /* dobara dabane par double push nahi */
       localStorage.setItem(k, String(Date.now()));
-      V9.notifyBatch(b, "attendance", "📍 Attendance shuru ho gayi", (s.subject || s.title || "Class") + " — app kholkar abhi attendance lagayein");
+      V9.notifyBatch(b, "attendance", " Attendance shuru ho gayi", (s.subject || s.title || "Class") + " — app kholkar abhi attendance lagayein");
     } catch (x) { console.warn("[av2] startPush", x); }
   }
   function runStart(c, b, s, btn, quiet) {
@@ -228,7 +228,7 @@
       if (!quiet) startPush(b, s);
       stopLive(true); V.live = { b: b, sid: s.sid, meta: s, s: r.session, cfg: r.settings, token: r.token, at: Date.now(), recs: {}, ro: [], feed: [], first: true };
       return H.roster(c, b, true).then(function (ro) { V.live.ro = ro; go(c, "att_live"); });
-    }).catch(function (x) { btn && (btn.disabled = false); toast(c, "❌ " + (x.message || x)); });
+    }).catch(function (x) { btn && (btn.disabled = false); toast(c, " " + (x.message || x)); });
   }
   function showLive(m, c) {
     var L = V.live, cfg = L.cfg || {}, rot = cfg.qrRotateSec || 30, qrOn = L.s.qrOn !== false;
@@ -236,8 +236,8 @@
       '<div class="av2-pr"><span class="av2-pill live">● SESSION ACTIVE</span><h3>' + e(L.s.subject || L.s.title) + " · " + e(bname(c, L.b)) + '</h3><div class="av2-meta">' + e(L.s.teacher || "") + (L.s.period ? " · Period " + e(L.s.period) : "") + " · Shuru " + tm(L.s.startedAtMs || L.at) + " · " + e(dd(new Date(L.s.date + "T00:00:00"))) + "</div>" +
       '<div class="av2-pc"><div><b id="lP">0</b><small>Present</small></div><div><b id="lW">0</b><small>Pending</small></div><div><b id="lL">0</b><small>Late</small></div><div><b id="lE">' + L.ro.length + '</b><small>Abhi baaki</small></div></div>' +
       '<div class="av2-lp">Attendance: <b id="lPct">0%</b> <span>(Absent final nahi — Session khatam hone par tay hoga)</span></div><div class="av2-feed" id="av2-feed"><div>Students scan kar rahe hain…</div></div>' +
-      '<div class="av2-warn" id="av2-warn">⚠️ QR refresh nahi ho paya — internet check karein. Purana QR grace tak chalega.</div>' +
-      '<div class="av2-acts left"><button class="av2-b light" id="av2-fs">⛶ Projector / Fullscreen</button><button class="av2-b light" data-go="att_pend">⏳ Pending</button><button class="av2-b red" id="av2-end">■ End Session</button></div></div></div>';
+      '<div class="av2-warn" id="av2-warn"> QR refresh nahi ho paya — internet check karein. Purana QR grace tak chalega.</div>' +
+      '<div class="av2-acts left"><button class="av2-b light" id="av2-fs"> Projector / Fullscreen</button><button class="av2-b light" data-go="att_pend">⏳ Pending</button><button class="av2-b red" id="av2-end">■ End Session</button></div></div></div>';
     var ro = L.ro, nm = {}; ro.forEach(function (r) { nm[r.mobile] = r.name; });
     function paintQR() { var q = $("#av2-qr"); if (q && L.token && window.VSQR) q.innerHTML = VSQR.svg(L.token, { ecc: "M", size: 340, margin: 2 }); }
     function counts() {
@@ -249,7 +249,7 @@
     L.unsub = bsub(c, L.b, "attendanceRecords").where("sessionId", "==", L.sid).onSnapshot(function (q) {
       q.docChanges().forEach(function (ch) {
         var d = ch.doc.data(); if (ch.type === "removed") { delete L.recs[d.mobile]; return; } L.recs[d.mobile] = d;
-        if (!L.first) { var f = $("#av2-feed"); if (f) { if (f.firstChild && /scan kar rahe/.test(f.firstChild.textContent)) f.innerHTML = ""; var x = document.createElement("div"); x.textContent = tm(Date.now()) + "  " + (nm[d.mobile] || d.name || d.mobile) + " — " + (LBL[d.status] || d.status) + (d.status === "pending" ? " (" + (REASON[d.pendingReason] || "review") + ")" : ""); f.insertBefore(x, f.firstChild); } }
+        if (!L.first) { var f = $("#av2-feed"); if (f) { if (f.firstChild && /scan kar rahe/.test(f.firstChild.textContent)) f.innerHTML = ""; var x = document.createElement("div"); x.textContent = tm(Date.now()) + " " + (nm[d.mobile] || d.name || d.mobile) + " — " + (LBL[d.status] || d.status) + (d.status === "pending" ? " (" + (REASON[d.pendingReason] || "review") + ")" : ""); f.insertBefore(x, f.firstChild); } }
       }); L.first = false; counts();
     }, function (x) { toast(c, "Live counter: " + (x.code || x.message)); });
     var fetching = false, failSince = 0;
@@ -269,25 +269,25 @@
     $$("[data-go]", m).forEach(function (b) { b.onclick = function () { go(c, b.dataset.go); }; });
     $("#av2-end").onclick = function () {
       confirmD("Session khatam karein?", "QR band ho jayega. Phir Pending students review karke Final submit kar sakte hain.", "End Session", function () {
-        api("end", { batchId: L.b, sessionId: L.sid }).then(function (r) { stopLive(false); L.ended = true; L.counts = r.counts; go(c, "att_live"); }).catch(function (x) { toast(c, "❌ " + x.message); });
+        api("end", { batchId: L.b, sessionId: L.sid }).then(function (r) { stopLive(false); L.ended = true; L.counts = r.counts; go(c, "att_live"); }).catch(function (x) { toast(c, " " + x.message); });
       });
     };
   }
   function showEnded(m, c) {
     var L = V.live, n = L.counts || {};
-    m.innerHTML = '<div class="av2-card" style="max-width:640px"><div class="av2-h"><div><b>Session Complete ✔</b><small>' + e(L.s.subject || L.s.title) + " · " + e(bname(c, L.b)) + '</small></div></div>' +
+    m.innerHTML = '<div class="av2-card" style="max-width:640px"><div class="av2-h"><div><b>Session Complete </b><small>' + e(L.s.subject || L.s.title) + " · " + e(bname(c, L.b)) + '</small></div></div>' +
       '<div class="av2-stats s4"><div class="av2-stat g"><b>' + (n.present || 0) + '</b><small>Present</small></div><div class="av2-stat o"><b>' + (n.late || 0) + '</b><small>Late</small></div><div class="av2-stat y"><b>' + (n.pending || 0) + '</b><small>Pending</small></div><div class="av2-stat n"><b>' + (n.notMarked || 0) + '</b><small>Not marked</small></div></div>' +
       '<p class="av2-note">Final submit par jin students ne attendance nahi lagayi unhe Absent gina jayega. <b>Pending</b> students Absent nahi gine jaate — pehle unka review karein.</p>' +
-      '<div class="av2-acts"><button class="av2-b sec" data-p>⏳ Pending Review (' + (n.pending || 0) + ')</button><button class="av2-b sec" data-m>✍ Manual / Correction</button><button class="av2-b" data-f>✅ Final Submit</button></div></div>';
+      '<div class="av2-acts"><button class="av2-b sec" data-p>⏳ Pending Review (' + (n.pending || 0) + ')</button><button class="av2-b sec" data-m> Manual / Correction</button><button class="av2-b" data-f> Final Submit</button></div></div>';
     $("[data-p]", m).onclick = function () { V.live = null; go(c, "att_pend"); };
     $("[data-m]", m).onclick = function () { V.pre = { b: L.b, sid: L.sid, date: L.s.date, meta: L.meta, classId: L.meta.classId }; V.live = null; go(c, "att_manual"); };
     $("[data-f]", m).onclick = function () { finalize(c, L.b, L.sid, function () { V.live = null; go(c, "att_dash"); }); };
   }
   function finalize(c, b, sid, done) {
-    api("finalize", { batchId: b, sessionId: sid }).then(function (r) { toast(c, "✅ Final submit ho gaya • Absent " + (r.counts.a || 0) + (r.pending ? " • Pending " + r.pending + " baaki" : "")); H.clearCache && H.clearCache(); done && done(r); })
+    api("finalize", { batchId: b, sessionId: sid }).then(function (r) { toast(c, " Final submit ho gaya • Absent " + (r.counts.a || 0) + (r.pending ? " • Pending " + r.pending + " baaki" : "")); H.clearCache && H.clearCache(); done && done(r); })
       .catch(function (x) {
-        if (x.status === 409 && x.data && x.data.pending) return confirmD(x.data.pending + " students Pending hain", "Pending students Absent nahi gine jayenge. Phir bhi final submit karein?", "Haan, Final karein", function () { api("finalize", { batchId: b, sessionId: sid, force: true }).then(function (r) { toast(c, "✅ Final ho gaya (Pending " + (r.pending || 0) + " baaki)"); done && done(r); }).catch(function (y) { toast(c, "❌ " + y.message); }); });
-        toast(c, "❌ " + x.message);
+        if (x.status === 409 && x.data && x.data.pending) return confirmD(x.data.pending + " students Pending hain", "Pending students Absent nahi gine jayenge. Phir bhi final submit karein?", "Haan, Final karein", function () { api("finalize", { batchId: b, sessionId: sid, force: true }).then(function (r) { toast(c, " Final ho gaya (Pending " + (r.pending || 0) + " baaki)"); done && done(r); }).catch(function (y) { toast(c, " " + y.message); }); });
+        toast(c, " " + x.message);
       });
   }
 
@@ -302,7 +302,7 @@
     var sb = $("[data-b]", m), sd = $("[data-d]", m), scl = $("[data-cl]", m);
     function fill() {
       var cl = dayClasses(c, sd.value, [sb.value]);
-      scl.innerHTML = cl.map(function (i) { return '<option value="' + e(i.id) + '">' + tm(c.ms(i.scheduledAt)) + " · " + e(i.subject || i.title) + "</option>"; }).join("") + '<option value="__x">➕ Extra session</option>';
+      scl.innerHTML = cl.map(function (i) { return '<option value="' + e(i.id) + '">' + tm(c.ms(i.scheduledAt)) + " · " + e(i.subject || i.title) + "</option>"; }).join("") + '<option value="__x"> Extra session</option>';
       if (st.classId && cl.some(function (i) { return i.id === st.classId; })) scl.value = st.classId; else if (st.sid && !st.classId) scl.value = "__x"; else if (cl.length === 0) scl.value = "__x";
       load();
     }
@@ -333,12 +333,12 @@
       body.innerHTML = '<div class="av2-card tight"><div class="av2-chips"><span class="av2-pill b">' + e(bname(c, st.b)) + '</span><span class="av2-pill v">' + e(st.meta.subject || st.meta.title) + '</span><span class="av2-pill u">' + e(dd(new Date(st.meta.date + "T00:00:00"))) + "</span>" +
         (live ? '<span class="av2-pill live">● QR Session chalu</span>' : fin ? '<span class="av2-pill p">Final submitted</span>' : st.sd ? '<span class="av2-pill w">Final baaki</span>' : '<span class="av2-pill u">Naya</span>') +
         '<span class="av2-sum">' + ["present", "late", "absent", "pending", "u"].map(function (k) { return '<span class="av2-pill ' + PILL[k] + '">' + (k === "u" ? "—" : k === "pending" ? "⏳" : k[0].toUpperCase()) + " " + tl[k] + "</span>"; }).join("") + "</span></div></div>" +
-        '<div class="av2-card"><div class="av2-filters"><input data-q placeholder="🔍 Student / Roll khojein" value="' + e(st.q) + '"><select data-sf>' + [["all", "Sabhi Status"], ["present", "Present"], ["absent", "Absent"], ["late", "Late"], ["pending", "Pending"], ["u", "Not Marked"]].map(function (o) { return '<option value="' + o[0] + '"' + (st.f === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>" +
+        '<div class="av2-card"><div class="av2-filters"><input data-q placeholder=" Student / Roll khojein" value="' + e(st.q) + '"><select data-sf>' + [["all", "Sabhi Status"], ["present", "Present"], ["absent", "Absent"], ["late", "Late"], ["pending", "Pending"], ["u", "Not Marked"]].map(function (o) { return '<option value="' + o[0] + '"' + (st.f === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>" +
         '<button class="av2-b sm sec" data-allp>Mark All Present</button><button class="av2-b sm red" data-alla>Mark All Absent</button></div>' +
         '<div class="av2-selbar">Selected: <b>' + Object.keys(st.sel).length + '</b> <button class="av2-b sm sec" data-sp>P</button><button class="av2-b sm sec" data-sl>L</button><button class="av2-b sm sec" data-sa>A</button></div>' +
         '<div class="av2-tw"><table><thead><tr><th><input type="checkbox" data-all></th><th>Roll</th><th>Student</th><th>Status</th><th>Method</th><th>Time</th><th>Action</th></tr></thead><tbody>' +
         (rows.length ? rows.map(function (r) { var s = curr(r), ch = st.loc[r.mobile] && st.loc[r.mobile] !== base(r), rc = st.recs[r.mobile]; return '<tr class="' + (ch ? "chg" : "") + '"><td><input type="checkbox" data-s="' + e(r.mobile) + '"' + (st.sel[r.mobile] ? " checked" : "") + '></td><td>' + e(r.roll || "-") + '</td><td><div class="av2-person"><span class="av2-av">' + e((r.name || "?").charAt(0).toUpperCase()) + "</span><div>" + e(r.name) + (rc && rc.status === "pending" ? "<small>" + e(REASON[rc.pendingReason] || "Review chahiye") + "</small>" : "") + "</div></div></td><td>" + pill(s) + "</td><td>" + e(method(r)) + "</td><td>" + when(r) + '</td><td><div class="av2-segb">' + [["present", "P"], ["absent", "A"], ["late", "L"]].map(function (x) { return '<button class="' + PILL[x[0]] + (s === x[0] ? " on" : "") + '" data-m="' + e(r.mobile) + '" data-v="' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div></td></tr>"; }).join("") : '<tr><td colspan="7"><div class="av2-empty">Koi student nahi.</div></td></tr>') + "</tbody></table></div>" +
-        '<div class="av2-save"><span class="av2-dirty' + (dn ? " on" : "") + '">● ' + dn + " unsaved badlav</span><span style=\"flex:1\"></span>" + (st.it && !live && !st.sd ? '<button class="av2-b sec" data-nfc title="Purana NFC card mode">📡 NFC</button>' : "") + '<button class="av2-b sec" data-qr>▶ QR Session</button><button class="av2-b ghost" data-rs>Reset</button><button class="av2-b" data-sv>💾 Save Attendance</button><button class="av2-b grn" data-fin>✅ Final Submit</button></div></div>';
+        '<div class="av2-save"><span class="av2-dirty' + (dn ? " on" : "") + '">● ' + dn + " unsaved badlav</span><span style=\"flex:1\"></span>" + (st.it && !live && !st.sd ? '<button class="av2-b sec" data-nfc title="Purana NFC card mode"> NFC</button>' : "") + '<button class="av2-b sec" data-qr>▶ QR Session</button><button class="av2-b ghost" data-rs>Reset</button><button class="av2-b" data-sv> Save Attendance</button><button class="av2-b grn" data-fin> Final Submit</button></div></div>';
       window.onbeforeunload = dn ? function () { return "Unsaved attendance hai"; } : null;
       $("[data-q]", body).oninput = function () { st.q = this.value.toLowerCase(); var pos = this.selectionStart; st.busy = false; paint(); var q = $("[data-q]", m); q.focus(); q.setSelectionRange(pos, pos); };
       $("[data-sf]", body).onchange = function () { st.f = this.value; paint(); };
@@ -363,8 +363,8 @@
       function go(reason) {
         st.busy = true;
         api("manual", { batchId: st.b, session: sessBody(st.b, st.meta), changes: ks.map(function (k) { var b = base({ mobile: k }); return { mobile: k, status: st.loc[k], reason: (b === "present" || b === "late" || b === "absent") ? reason : "" }; }) }).then(function (r) {
-          st.busy = false; st.loc = {}; var sk = r.skipped || []; toast(c, "✅ " + r.saved + " records save hue" + (sk.length ? " • " + sk.length + " skip: " + sk[0].error : "")); load();
-        }).catch(function (x) { st.busy = false; toast(c, "❌ " + x.message); });
+          st.busy = false; st.loc = {}; var sk = r.skipped || []; toast(c, " " + r.saved + " records save hue" + (sk.length ? " • " + sk.length + " skip: " + sk[0].error : "")); load();
+        }).catch(function (x) { st.busy = false; toast(c, " " + x.message); });
       }
       if (corr.length) confirmD("Confirmed attendance badal rahe hain", corr.length + " confirmed records ka status badlega. Ye Audit Log me kaaran ke saath darj hoga.", "Save", go, true); else go("");
     }
@@ -389,11 +389,11 @@
       function paint() {
         badge();
         m.innerHTML = '<div class="av2-note">Pending ≠ Absent. Jab tak aap tay na karein (ya Final policy na chale), student ko Absent nahi gina jata aur parent ko absent ka message nahi jata.</div>' +
-          (list.length ? list.map(function (r, i) { var s = sessC[r.batchId + "|" + r.sessionId] || {}; return '<div class="av2-card"><div class="av2-prow"><div class="av2-person"><span class="av2-av">' + e((r.name || "?").charAt(0).toUpperCase()) + "</span><div><b>" + e(r.name || r.mobile) + "</b><small>" + e(bname(c, r.batchId)) + " · " + e(s.subject || s.title || "Session") + " · " + e(r.date) + '</small></div></div><div class="av2-pinfo"><span class="av2-pill w">' + e(REASON[r.pendingReason] || "Review") + "</span><small>Koshish: " + tm(r.markedMs) + (r.distanceM != null ? " · Doori " + r.distanceM + " m" : "") + (r.accuracy != null ? " · GPS ±" + Math.round(r.accuracy) + " m" : "") + '</small></div></div><div class="av2-acts left wrap"><button class="av2-b grn sm" data-a="present" data-i="' + i + '">✓ Present</button><button class="av2-b sm" style="background:#f59e0b" data-a="late" data-i="' + i + '">Late</button><button class="av2-b red sm" data-a="absent" data-i="' + i + '">Absent</button><button class="av2-b sec sm" data-a="retry" data-i="' + i + '">↻ Dobara try karne ko kahein</button><input class="av2-note-in" placeholder="Review note (optional)" data-n="' + i + '" maxlength="300"></div></div>'; }).join("") : '<div class="av2-card av2-empty">🎉 Koi Pending case nahi.</div>');
+          (list.length ? list.map(function (r, i) { var s = sessC[r.batchId + "|" + r.sessionId] || {}; return '<div class="av2-card"><div class="av2-prow"><div class="av2-person"><span class="av2-av">' + e((r.name || "?").charAt(0).toUpperCase()) + "</span><div><b>" + e(r.name || r.mobile) + "</b><small>" + e(bname(c, r.batchId)) + " · " + e(s.subject || s.title || "Session") + " · " + e(r.date) + '</small></div></div><div class="av2-pinfo"><span class="av2-pill w">' + e(REASON[r.pendingReason] || "Review") + "</span><small>Koshish: " + tm(r.markedMs) + (r.distanceM != null ? " · Doori " + r.distanceM + " m" : "") + (r.accuracy != null ? " · GPS ±" + Math.round(r.accuracy) + " m" : "") + '</small></div></div><div class="av2-acts left wrap"><button class="av2-b grn sm" data-a="present" data-i="' + i + '"> Present</button><button class="av2-b sm" style="background:#f59e0b" data-a="late" data-i="' + i + '">Late</button><button class="av2-b red sm" data-a="absent" data-i="' + i + '">Absent</button><button class="av2-b sec sm" data-a="retry" data-i="' + i + '">↻ Dobara try karne ko kahein</button><input class="av2-note-in" placeholder="Review note (optional)" data-n="' + i + '" maxlength="300"></div></div>'; }).join("") : '<div class="av2-card av2-empty"> Koi Pending case nahi.</div>');
         $$("[data-a]", m).forEach(function (b) { b.onclick = function () {
           var r = list[+b.dataset.i], note = ($('[data-n="' + b.dataset.i + '"]', m) || {}).value || "";
           $$("[data-a]", m).forEach(function (x) { x.disabled = true; });
-          api("review", { batchId: r.batchId, sessionId: r.sessionId, mobile: r.mobile, action: b.dataset.a, note: note }).then(function () { list.splice(+b.dataset.i, 1); toast(c, "✅ " + (r.name || r.mobile) + ": " + (b.dataset.a === "retry" ? "dobara try karne ko kaha" : LBL[b.dataset.a])); paint(); }).catch(function (x) { toast(c, "❌ " + x.message); paint(); });
+          api("review", { batchId: r.batchId, sessionId: r.sessionId, mobile: r.mobile, action: b.dataset.a, note: note }).then(function () { list.splice(+b.dataset.i, 1); toast(c, " " + (r.name || r.mobile) + ": " + (b.dataset.a === "retry" ? "dobara try karne ko kaha" : LBL[b.dataset.a])); paint(); }).catch(function (x) { toast(c, " " + x.message); paint(); });
         }; });
       }
       paint();
@@ -485,7 +485,7 @@
         var ent = r.ent.filter(function (x) { return (F.st === "all" || x.st === F.st) && (!q || (x.name + " " + x.roll).toLowerCase().indexOf(q) >= 0) && (!t || (x.teacher || "").toLowerCase().indexOf(t) >= 0); });
         var ss = r.ss.filter(function (s) { return !t || (s.teacher || "").toLowerCase().indexOf(t) >= 0; }), rep = buildReport(c, F.t, ent, ss), title = (RT.filter(function (x) { return x[0] === F.t; })[0] || [0, "Report"])[1] + " Report";
         V.rep = { title: title, rep: rep };
-        box.innerHTML = '<div class="av2-h"><b>' + e(title) + "</b><small>" + e(F.from) + " → " + e(F.to) + " · " + rep.rows.length + ' rows</small><span class="av2-acts"><button class="av2-b sm sec" data-csv>⬇ CSV</button><button class="av2-b sm sec" data-pr>🖨 Print</button><button class="av2-b sm sec" data-pdf>📄 PDF</button></span></div><div class="av2-tw"><table><thead><tr>' + rep.cols.map(function (x) { return "<th>" + e(x) + "</th>"; }).join("") + "</tr></thead><tbody>" + (rep.rows.length ? rep.rows.map(function (row) { return "<tr>" + row.map(function (x) { return "<td>" + e(x) + "</td>"; }).join("") + "</tr>"; }).join("") : '<tr><td colspan="' + rep.cols.length + '"><div class="av2-empty">Is filter me data nahi.</div></td></tr>') + "</tbody></table></div>";
+        box.innerHTML = '<div class="av2-h"><b>' + e(title) + "</b><small>" + e(F.from) + " → " + e(F.to) + " · " + rep.rows.length + ' rows</small><span class="av2-acts"><button class="av2-b sm sec" data-csv>⬇ CSV</button><button class="av2-b sm sec" data-pr> Print</button><button class="av2-b sm sec" data-pdf> PDF</button></span></div><div class="av2-tw"><table><thead><tr>' + rep.cols.map(function (x) { return "<th>" + e(x) + "</th>"; }).join("") + "</tr></thead><tbody>" + (rep.rows.length ? rep.rows.map(function (row) { return "<tr>" + row.map(function (x) { return "<td>" + e(x) + "</td>"; }).join("") + "</tr>"; }).join("") : '<tr><td colspan="' + rep.cols.length + '"><div class="av2-empty">Is filter me data nahi.</div></td></tr>') + "</tbody></table></div>";
         $("[data-csv]", box).onclick = function () { var csv = "﻿" + [rep.cols].concat(rep.rows).map(function (rw) { return rw.map(csvCell).join(","); }).join("\n"), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "attendance_" + F.t + "_" + F.from + "_" + F.to + ".csv"; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); URL.revokeObjectURL(a.href); }, 500); };
         function prn() { var d = document.getElementById("av2-print") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "av2-print" })); d.innerHTML = "<h2>" + e(title) + "</h2><p>" + e(F.from) + " → " + e(F.to) + " · " + e(inst(c)) + "</p><table><thead><tr>" + rep.cols.map(function (x) { return "<th>" + e(x) + "</th>"; }).join("") + "</tr></thead><tbody>" + rep.rows.map(function (row) { return "<tr>" + row.map(function (x) { return "<td>" + e(x) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>"; document.body.classList.add("av2-printing"); setTimeout(function () { window.print(); setTimeout(function () { document.body.classList.remove("av2-printing"); d.innerHTML = ""; }, 400); }, 50); }
         $("[data-pr]", box).onclick = prn; $("[data-pdf]", box).onclick = function () { toast(c, "Print screen me 'Save as PDF' chunein"); prn(); };
@@ -550,31 +550,31 @@
           if (done) return; done = true; clearTimeout(tmo); try { navigator.geolocation.clearWatch(wid); } catch (x) {} btn.disabled = false;
           if (best) {
             setLL(best.latitude, best.longitude); var a = Math.round(best.accuracy);
-            say((a <= 30 ? "✅ " : "⚠️ ") + "Mil gayi (accuracy ±" + a + " m). " + (a <= 30 ? "Map me pin check karke " : "Accuracy kam hai — laptop/andar me location Wi-Fi se aati hai. <b>Phone me, khule me</b> dobara dabayein, ya Maps se paste karein. Phir bhi chahein to ") + "<b>Save Settings</b> dabayein.");
+            say((a <= 30 ? " " : " ") + "Mil gayi (accuracy ±" + a + " m). " + (a <= 30 ? "Map me pin check karke " : "Accuracy kam hai — laptop/andar me location Wi-Fi se aati hai. <b>Phone me, khule me</b> dobara dabayein, ya Maps se paste karein. Phir bhi chahein to ") + "<b>Save Settings</b> dabayein.");
             return;
           }
           var den = err && err.code === 1;
-          say(den ? "❌ <b>Location permission band hai.</b><br>• Chrome me: address bar ke 🔒 par dabayein → Permissions → Location → Allow.<br>• ऐप (APK) me: Phone Settings → Apps → is app → Permissions → Location → <b>Allow</b>.<br>• Abhi ke liye: neeche <b>Google Maps se coordinates paste</b> karke bhi set kar sakte hain." : "Location nahi mili (" + e((err && err.message) || "error") + "). Khule me jaakar dobara try karein, ya neeche coordinates paste karein.", true);
+          say(den ? " <b>Location permission band hai.</b><br>• Chrome me: address bar ke  par dabayein → Permissions → Location → Allow.<br>• ऐप (APK) me: Phone Settings → Apps → is app → Permissions → Location → <b>Allow</b>.<br>• Abhi ke liye: neeche <b>Google Maps se coordinates paste</b> karke bhi set kar sakte hain." : "Location nahi mili (" + e((err && err.message) || "error") + "). Khule me jaakar dobara try karein, ya neeche coordinates paste karein.", true);
         }
         wid = navigator.geolocation.watchPosition(function (p) {
-          if (!best || p.coords.accuracy < best.accuracy) { best = p.coords; setLL(best.latitude, best.longitude); say("📡 Abhi ±" + Math.round(best.accuracy) + " m… aur behtar ho rahi hai, thoda ruko"); }
+          if (!best || p.coords.accuracy < best.accuracy) { best = p.coords; setLL(best.latitude, best.longitude); say(" Abhi ±" + Math.round(best.accuracy) + " m… aur behtar ho rahi hai, thoda ruko"); }
           if (best.accuracy <= 15) finish();
         }, function (er) { if (er && er.code === 1) finish(er); else if (!best && er) { /* timeout/unavailable: tmo handle karega */ } }, { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 });
         tmo = setTimeout(function () { finish(null); }, 25000);
       };
       $("[data-paste]", m).oninput = function () {
         var t = this.value, r = /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(t) || /[?&](?:q|ll)=(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(t) || /(-?\d{1,2}\.\d{3,})\s*[, ]\s*(-?\d{1,3}\.\d{3,})/.exec(t);
-        if (r && Math.abs(+r[1]) <= 90 && Math.abs(+r[2]) <= 180) { setLL(r[1], r[2]); say("✅ Coordinates mil gaye: " + (+r[1]).toFixed(6) + ", " + (+r[2]).toFixed(6) + ". Ab <b>Save Settings</b> dabayein."); }
+        if (r && Math.abs(+r[1]) <= 90 && Math.abs(+r[2]) <= 180) { setLL(r[1], r[2]); say(" Coordinates mil gaye: " + (+r[1]).toFixed(6) + ", " + (+r[2]).toFixed(6) + ". Ab <b>Save Settings</b> dabayein."); }
       };
       $("[data-gate]", m).onclick = function () { openGate(c, !g.autoMode); };
-      $("[data-gprint]", m).onclick = function () { api("gate", {}).then(function (r) { printGate(r); }).catch(function (x) { toast(c, "❌ " + (x.message || x)); }); };
+      $("[data-gprint]", m).onclick = function () { api("gate", {}).then(function (r) { printGate(r); }).catch(function (x) { toast(c, " " + (x.message || x)); }); };
       $("[data-save]", m).onclick = function () {
         var v = function (k) { return $('[data-k="' + k + '"]', m).value; }, on = function (k) { return $('[data-tg="' + k + '"]', m).classList.contains("on"); };
         var s = { geoEnabled: on("geoEnabled"), lat: +v("lat"), lng: +v("lng"), radiusM: +v("radiusM"), maxAccM: +v("maxAccM"), retry: on("retry"), locPolicy: v("locPolicy"), qrEnabled: on("qrEnabled"), qrRotateSec: +v("qrRotateSec"), qrValiditySec: +v("qrValiditySec"), qrGraceSec: +v("qrGraceSec"), startTime: v("startTime"), endTime: v("endTime"), lateMin: +v("lateMin"), autoMode: on("autoMode"), preMin: +v("preMin"), postMin: +v("postMin"), welcome: on("welcome"), welcomeText: v("welcomeText").trim(), manualEnabled: on("manualEnabled"), teacherCorrection: on("teacherCorrection"), pendingPolicy: v("pendingPolicy"), notify: { enabled: on("n.enabled"), present: on("n.present"), absent: on("n.absent"), late: on("n.late") } };
         var er = s.lat < -90 || s.lat > 90 || isNaN(s.lat) ? "Latitude -90 se 90" : s.lng < -180 || s.lng > 180 || isNaN(s.lng) ? "Longitude -180 se 180" : s.qrValiditySec < s.qrRotateSec ? "QR validity, rotation se kam nahi ho sakti" : s.qrRotateSec < 10 || s.qrRotateSec > 120 ? "QR rotation 10–120 sec" : s.startTime >= s.endTime ? "Shuru time, aakhri time se pehle ho" : s.lateMin < 0 || s.lateMin > 240 ? "Late 0–240 min" : isNaN(s.preMin) || s.preMin < 0 || s.preMin > 120 ? "Pehle kholne ka samay 0–120 min" : isNaN(s.postMin) || s.postMin < 1 || s.postMin > 180 ? "Baad tak chalne ka samay 1–180 min" : "";
-        if (er) return toast(c, "❌ " + er);
+        if (er) return toast(c, " " + er);
         var btn = this; btn.disabled = true;
-        api("settings", { settings: s }).then(function () { V.cfg = null; toast(c, "✅ Settings save ho gayi"); EXT.adminViews.att_cfg.render(m, c); }).catch(function (x) { btn.disabled = false; toast(c, "❌ " + x.message); });
+        api("settings", { settings: s }).then(function () { V.cfg = null; toast(c, " Settings save ho gayi"); EXT.adminViews.att_cfg.render(m, c); }).catch(function (x) { btn.disabled = false; toast(c, " " + x.message); });
       };
     }).catch(function (x) { m.innerHTML = '<div class="av2-empty">Load nahi hua: ' + e(x.code || x.message) + "</div>"; });
   } };
@@ -583,7 +583,7 @@
      GATE QR (ek hi QR, institute ke gate par — rozana wahi)
      ===================================================================== */
   function openGate(c, unsaved) {
-    api("gate", {}).then(function (r) { showGate(c, r, unsaved); }).catch(function (x) { toast(c, "❌ " + (x.message || x)); });
+    api("gate", {}).then(function (r) { showGate(c, r, unsaved); }).catch(function (x) { toast(c, " " + (x.message || x)); });
   }
   function printGate(r) {
     var d = document.getElementById("av2-print") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "av2-print" }));
@@ -594,13 +594,13 @@
   }
   function showGate(c, r, unsaved) {
     var svg = window.VSQR ? VSQR.svg(r.token, { ecc: "M", size: 300, margin: 2 }) : "";
-    var warn = (!r.autoMode ? '<div class="av2-note warn">⚠️ Auto Attendance abhi <b>OFF</b> hai' + (unsaved ? " (ya Save nahi hui)" : "") + ". Upar toggle ON karke <b>Save Settings</b> dabayein, tab hi ye QR kaam karega.</div>" : "") +
-      (!r.geoOk || !r.geoEnabled ? '<div class="av2-note warn">⚠️ School ki location / GPS check band hai. Gate QR ek chhapi hui tasveer hai — bina GPS check ke koi bhi isse door se attendance laga sakta hai. Location set karke GPS check ON rakhein.</div>' : "");
-    dlg('<h3>🚪 Gate QR — ' + e(r.instName || "Institute") + "</h3>" + warn + '<div style="display:flex;justify-content:center;padding:6px 0"><div style="width:min(300px,100%)">' + svg + '</div></div>' +
+    var warn = (!r.autoMode ? '<div class="av2-note warn"> Auto Attendance abhi <b>OFF</b> hai' + (unsaved ? " (ya Save nahi hui)" : "") + ". Upar toggle ON karke <b>Save Settings</b> dabayein, tab hi ye QR kaam karega.</div>" : "") +
+      (!r.geoOk || !r.geoEnabled ? '<div class="av2-note warn"> School ki location / GPS check band hai. Gate QR ek chhapi hui tasveer hai — bina GPS check ke koi bhi isse door se attendance laga sakta hai. Location set karke GPS check ON rakhein.</div>' : "");
+    dlg('<h3> Gate QR — ' + e(r.instName || "Institute") + "</h3>" + warn + '<div style="display:flex;justify-content:center;padding:6px 0"><div style="width:min(300px,100%)">' + svg + '</div></div>' +
       '<p class="av2-note">Is QR ko print karke institute ke gate par lagayein. <b>Roz yahi QR chalega</b> — class ke hisaab se server khud tay karta hai ki kiski attendance lagni hai. Agar kisi ne photo kheench li ya QR kharab hua to <b>Naya QR banayein</b> (purana turant band ho jayega).</p>' +
-      '<div class="av2-acts"><button class="av2-b ghost" data-n>Band</button><button class="av2-b sec" data-rot>🔄 Naya QR banayein</button><button class="av2-b" data-pr>🖨 Poster print</button></div>', function (sh, close) {
+      '<div class="av2-acts"><button class="av2-b ghost" data-n>Band</button><button class="av2-b sec" data-rot> Naya QR banayein</button><button class="av2-b" data-pr> Poster print</button></div>', function (sh, close) {
       sh.querySelector("[data-n]").onclick = close;
-      sh.querySelector("[data-rot]").onclick = function () { confirmD("Naya Gate QR banayein?", "Gate par lagaya purana QR turant kaam karna band kar dega. Naya QR print karke lagana hoga.", "Haan, naya banayein", function () { close(); api("gate", { rotate: true }).then(function (n) { toast(c, "✅ Naya Gate QR ban gaya"); showGate(c, n, unsaved); }).catch(function (x) { toast(c, "❌ " + (x.message || x)); }); }); };
+      sh.querySelector("[data-rot]").onclick = function () { confirmD("Naya Gate QR banayein?", "Gate par lagaya purana QR turant kaam karna band kar dega. Naya QR print karke lagana hoga.", "Haan, naya banayein", function () { close(); api("gate", { rotate: true }).then(function (n) { toast(c, " Naya Gate QR ban gaya"); showGate(c, n, unsaved); }).catch(function (x) { toast(c, " " + (x.message || x)); }); }); };
       sh.querySelector("[data-pr]").onclick = function () { printGate(r); };
     });
   }
@@ -628,7 +628,7 @@
   /* ---------------- SIMPLE MENU: sirf 4 sidebar items, baaki tabs ke andar ---------------- */
   var HOSTS = [
     ["att_home", "🗓️", "Attendance", [["att_dash", "Aaj ka haal"], ["att_rep", "Reports"], ["att_cfg", "Settings"]], [["att_stu", "Student ka record"], ["att_abs", "Absent list"], ["att_audit", "Badlav ka record"], ["att_set", "NFC Cards"], ["att_sched", "Class Schedule"]]],
-    ["att_take", "▶️", "Attendance Lagayein", [["att_live", "📱 QR se"], ["att_manual", "✍️ Haath se"], ["att_pend", "⏳ Jaanch baaki"]], []]
+    ["att_take", "▶", "Attendance Lagayein", [["att_live", " QR se"], ["att_manual", " Haath se"], ["att_pend", "⏳ Jaanch baaki"]], []]
   ];
   var av = EXT.adminViews;
   if (av.att_set) { av.att_set.label = "NFC Cards"; }

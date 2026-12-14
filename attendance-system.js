@@ -550,9 +550,9 @@
   function pcCls(pc) { return pc >= 75 ? "g" : pc >= 50 ? "o" : "r"; }
   function stTxt(s) { return s === "P" ? "Present ✅" : s === "L" ? "Late ⏰ (present)" : "Absent ❌"; }
   function summaryHtml(v) {
-    if (!v || !v.held) return '<div class="att-card"><div class="att-h"><b>📋 Meri Attendance</b></div><div class="att-empty" style="padding:10px">Abhi is batch ki attendance shuru nahi hui.</div></div>';
+    if (!v || !v.held) return '<div class="att-card"><div class="att-h"><b>Meri Attendance</b></div><div class="att-empty" style="padding:10px">Abhi is batch ki attendance shuru nahi hui.</div></div>';
     var last = v.last;
-    return '<div class="att-card att-mysum"><div class="att-h"><b>📋 Meri Attendance</b><button class="att-lk" data-att-more>Details →</button></div>' +
+    return '<div class="att-card att-mysum"><div class="att-h"><b>Meri Attendance</b><button class="att-lk" data-att-more>Details →</button></div>' +
       '<div class="att-mys"><div class="att-ring" style="--p:' + v.pc + '"><div><b>' + v.pc + '%</b><small>Attendance</small></div></div>' +
       '<div class="att-mysg"><div><b>' + v.held + '</b><small>Class chali</small></div><div><b>' + v.att + '</b><small>Attend ki</small></div><div class="g"><b>' + v.p + '</b><small>Present</small></div><div class="r"><b>' + v.a + '</b><small>Absent</small></div><div class="o"><b>' + v.l + '</b><small>Late</small></div><div><b>' + v.pdays + '/' + v.days + '</b><small>Din aaye</small></div></div></div>' +
       (last ? '<div class="att-mylast ' + (last.s === "A" ? "bad" : "ok") + '"><small>Pichli class</small><b>' + e(last.t || "Class") + (last.k ? " • " + e(last.k) : "") + '</b><span>' + e(last.d || "") + (last.st ? " • " + e(tm(last.st)) : "") + " — " + stTxt(last.s) + "</span></div>" : "") + "</div>";

@@ -65,7 +65,7 @@
 
   function printOverlay(html) {
     var o = document.createElement("div"); o.className = "im-print";
-    o.innerHTML = '<div class="im-pbar"><button class="bm-btn" data-p>🖨️ Print / PDF</button><button class="bm-btn sec" data-x>Band karein</button></div><div class="im-pbody">' + html + "</div>";
+    o.innerHTML = '<div class="im-pbar"><button class="bm-btn" data-p> Print / PDF</button><button class="bm-btn sec" data-x>Band karein</button></div><div class="im-pbody">' + html + "</div>";
     document.body.appendChild(o);
     $("[data-x]", o).onclick = function () { o.remove(); };
     $("[data-p]", o).onclick = function () { window.print(); };
@@ -219,7 +219,7 @@
     loadTT(c, F.b).then(draw).catch(function (x) { fail(m, x); });
     function draw(slots) {
       var td = new Date().getDay() || 7, sl = slots.slice().sort(byTime);
-      m.innerHTML = '<div class="bm-tools"><select id="im-tb">' + bopts(c, F.b) + '</select><button class="bm-btn sm" id="im-tadd">+ Class jodein</button><button class="bm-btn sec sm" id="im-tteach">👨‍🏫 Teacher-wise</button><button class="bm-btn sec sm" id="im-tprint">🖨️ Print</button></div>' +
+      m.innerHTML = '<div class="bm-tools"><select id="im-tb">' + bopts(c, F.b) + '</select><button class="bm-btn sm" id="im-tadd">+ Class jodein</button><button class="bm-btn sec sm" id="im-tteach"> Teacher-wise</button><button class="bm-btn sec sm" id="im-tprint"> Print</button></div>' +
         (sl.length ? [1, 2, 3, 4, 5, 6, 7].map(function (d) {
           var day = sl.filter(function (s) { return s.day === d; }); if (!day.length) return "";
           return '<div class="im-day' + (d === td ? " now" : "") + '"><h4>' + DAYS[d] + (d === td ? " (aaj)" : "") + '</h4><div class="bm-card">' + day.map(function (s) {
@@ -250,16 +250,16 @@
       for (var j = 0; j < all.length; j++) { var ss = all[j].s || [];
         for (var k = 0; k < ss.length; k++) { var s = ss[k]; if (editIds.indexOf(s.id) > -1 || !overlap(n, s)) continue;
           if (n.teacher && s.teacher && String(n.teacher).trim().toLowerCase() === String(s.teacher).trim().toLowerCase())
-            return "⚠️ " + n.teacher + " ki " + DAYS[n.day] + " ko " + t12(s.start) + "–" + t12(s.end) + " par '" + bname(c, all[j].b) + "' me bhi class hai.";
+            return " " + n.teacher + " ki " + DAYS[n.day] + " ko " + t12(s.start) + "–" + t12(s.end) + " par '" + bname(c, all[j].b) + "' me bhi class hai.";
           if (n.mode !== "online" && s.mode !== "online" && n.room && s.room && String(n.room).trim().toLowerCase() === String(s.room).trim().toLowerCase())
-            return "⚠️ Room '" + n.room + "' " + DAYS[n.day] + " ko " + t12(s.start) + "–" + t12(s.end) + " par '" + bname(c, all[j].b) + "' ke liye bhara hai.";
+            return " Room '" + n.room + "' " + DAYS[n.day] + " ko " + t12(s.start) + "–" + t12(s.end) + " par '" + bname(c, all[j].b) + "' ke liye bhara hai.";
         } } }
     return "";
   }
   function slotForm(c, b, cur, slots, done) {
     var bt = (c.A.batches || []).filter(function (x) { return x.id === b; })[0] || {}, subj = Array.isArray(bt.subjects) ? bt.subjects : [];
     var dayOpts = [1, 2, 3, 4, 5, 6, 7].map(function (d) { return [d, DAYS[d]]; });
-    if (!cur) dayOpts = dayOpts.concat([["all7", "🗓️ Roz — poore 7 din (Somvar–Ravivar)"], ["mon_sat", "🗓️ Somvar–Shanivar (6 din)"]]);
+    if (!cur) dayOpts = dayOpts.concat([["all7", " Roz — poore 7 din (Somvar–Ravivar)"], ["mon_sat", " Somvar–Shanivar (6 din)"]]);
     c.form(cur ? "Class badlo" : "Class jodein", [
       { k: "mode", l: "Class ka tarika", t: "select", o: [["offline", "Offline (Classroom)"], ["both", "Offline + Online (YouTube link)"], ["online", "Sirf Online"]] },
       { k: "day", l: "Din", t: "select", o: dayOpts, h: cur ? "" : "'Roz' chunne par ek hi timing poore hafte ke liye lag jaati hai." },
@@ -287,7 +287,7 @@
       var names = Object.keys(by).sort(), tools = '<div class="bm-tools"><button class="bm-btn sec sm" id="im-tback">← Batch-wise</button></div>';
       m.innerHTML = tools + (names.length ? names.map(function (n) {
         var rows = by[n].sort(function (a, z) { return byTime(a.s, z.s); });
-        return '<div class="bm-card"><h3>👨‍🏫 ' + e(n) + "</h3>" + rows.map(function (x) {
+        return '<div class="bm-card"><h3> ' + e(n) + "</h3>" + rows.map(function (x) {
           return '<div class="bm-row"><div class="g"><b>' + DAYS[x.s.day] + " · " + t12(x.s.start) + " – " + t12(x.s.end) + "</b><small>" + e(x.s.subject) + " · " + e(bname(c, x.b)) + modeTxt(x.s) + "</small></div></div>"; }).join("") + "</div>";
       }).join("") : '<div class="bm-empty">Abhi kisi batch me timetable nahi hai.</div>');
       $("#im-tback", m).onclick = function () { F.v = "batch"; EXT.adminViews.timetable.render(m, c); };
@@ -315,8 +315,8 @@
       var cls = []; batches.forEach(function (b, i) { (tt[i] || []).forEach(function (s) { if (s.day === td) cls.push({ b: b.name, s: s }); }); }); cls.sort(function (a, z) { return String(a.s.start).localeCompare(String(z.s.start)); });
       m.innerHTML = '<div class="im-sum"><div><small>Total students</small><b>' + total + "</b></div><div><small>Aaj ki attendance</small><b>" + rate + '</b></div><div class="r"><small>Fees baaki</small><b>' + inr(due) + "</b></div><div><small>Naye enquiries</small><b>" + nl + "</b></div></div>" +
         '<div class="bm-card"><h3>Aaj ki classes</h3>' + (cls.length ? cls.map(function (x) { return '<div class="bm-row"><div class="g"><b>' + e(x.s.subject) + "</b><small>" + e(x.b) + (x.s.teacher ? " · " + e(x.s.teacher) : "") + modeTxt(x.s) + "</small></div><small>" + t12(x.s.start) + "</small></div>"; }).join("") : '<div class="bm-empty">Aaj ke liye timetable me koi class nahi.</div>') + "</div>" +
-        (dn ? '<div class="im-warn" style="margin-top:10px">💰 ' + dn + " students ki fees baaki hai <button class=\"bm-btn sm\" data-go=\"fees\" style=\"margin-left:auto\">Dekhein</button></div>" : "") +
-        (nl ? '<div class="im-warn">📞 ' + nl + ' naye enquiries ka jawab baaki hai <button class="bm-btn sm" data-go="leads" style="margin-left:auto">Dekhein</button></div>' : "");
+        (dn ? '<div class="im-warn" style="margin-top:10px"> ' + dn + " students ki fees baaki hai <button class=\"bm-btn sm\" data-go=\"fees\" style=\"margin-left:auto\">Dekhein</button></div>" : "") +
+        (nl ? '<div class="im-warn"> ' + nl + ' naye enquiries ka jawab baaki hai <button class="bm-btn sm" data-go="leads" style="margin-left:auto">Dekhein</button></div>' : "");
       $$("[data-go]", m).forEach(function (b) { b.onclick = function () { c.adminGo(b.dataset.go); }; });
     }).catch(function (x) { fail(m, x); });
   } };
@@ -372,7 +372,7 @@
     Promise.all([attMonth(c, D.b, s.mobile, D.ym), loadFees(c).catch(function () { return {}; }), col(c, "reports").doc(s.mobile + "_" + D.ym).get().then(function (d) { return d.exists ? d.data() : {}; }).catch(function () { return {}; })]).then(function (r) {
       var att = r[0], fee = r[1][s.mobile], rep = r[2], marks = (rep.marks || []).slice(0, 6); while (marks.length < 3) marks.push({ t: "", s: "", x: 100 });
       el.innerHTML = '<div class="bm-card"><h3>Test marks aur tippani (is mahine)</h3><table class="im-marks" style="width:100%"><tr><th>Test</th><th>Mile</th><th>Total</th></tr>' + marks.map(function (x, i) { return '<tr><td><input data-mt="' + i + '" value="' + e(x.t) + '" placeholder="Test 1"></td><td><input data-ms="' + i + '" type="number" value="' + e(x.s) + '"></td><td><input data-mx="' + i + '" type="number" value="' + e(x.x) + '"></td></tr>'; }).join("") + '</table><textarea id="im-rm" rows="2" style="width:100%;box-sizing:border-box;margin-top:8px" placeholder="Teacher ki tippani (khali chhodein to apne aap likh jayegi)">' + e(rep.remark || "") + '</textarea><div class="im-row2"><button class="bm-btn" id="im-rsave">Save + Preview</button></div></div><div id="im-rprev"></div>' +
-        '<div class="im-row2" style="margin:10px 0"><button class="bm-btn" id="im-rprint">🖨️ Print / PDF</button><button class="bm-btn sec" id="im-rwa">WhatsApp bhejo</button><button class="bm-btn sec" id="im-rall">Poore batch ki reports</button></div>';
+        '<div class="im-row2" style="margin:10px 0"><button class="bm-btn" id="im-rprint"> Print / PDF</button><button class="bm-btn sec" id="im-rwa">WhatsApp bhejo</button><button class="bm-btn sec" id="im-rall">Poore batch ki reports</button></div>';
       function read() { var mk = []; $$("[data-mt]", el).forEach(function (t, i) { var v = t.value.trim(); if (v) mk.push({ t: v, s: +$("[data-ms=\"" + i + "\"]", el).value || 0, x: +$("[data-mx=\"" + i + "\"]", el).value || 100 }); }); return { marks: mk, remark: $("#im-rm", el).value.trim() }; }
       function prev() { $("#im-rprev", el).innerHTML = reportHtml(c, s, D.b, D.ym, att, fee, read()); }
       prev(); el.oninput = function (ev) { if (ev.target.tagName !== "SELECT") prev(); };
@@ -396,7 +396,7 @@
       var body = T.type === "Topper" ? "ne " + e(bname(c, D.b)) + " me shreshth pradarshan karke " + e(T.line || "Topper") + " sthaan prapt kiya." : T.type === "Participation" ? "ne " + e(T.line || "is karyakram") + " me bhaag liya." : T.type === "Achievement" ? e(T.line || "ki vishesh uplabdhi ke liye") + " sammanit kiya jaata hai." : "ne " + e(bname(c, D.b)) + " safaltapoorvak poora kiya.";
       return '<div class="im-cert"><div class="o">' + e(inst().toUpperCase()) + "</div><h3>Certificate of " + e(T.type) + "</h3><div>Yeh pramaanit kiya jaata hai ki</div><div class=\"nm\">" + e(s.name || "") + "</div><div>" + body + '</div><div class="ft"><span>Tarikh: ' + e(T.date.split("-").reverse().join("/")) + "</span><span>" + e(T.sign) + "</span></div></div>";
     }
-    el.innerHTML = '<div class="bm-card"><div class="im-pick"><select id="im-ct">' + ["Course Completion", "Topper", "Participation", "Achievement"].map(function (t) { return "<option" + (T.type === t ? " selected" : "") + ">" + t + "</option>"; }).join("") + '</select><input id="im-cl" placeholder="Rank / karyakram / vishesh line (optional)" value="' + e(T.line) + '"></div><div class="im-pick"><input type="date" id="im-cd" value="' + e(T.date) + '"><input id="im-cs" placeholder="Signature naam" value="' + e(T.sign) + '"></div></div><div id="im-cp">' + html() + '</div><div class="im-row2" style="margin:10px 0"><button class="bm-btn" id="im-cprint">🖨️ Print / PDF</button><button class="bm-btn sec" id="im-call">Poore batch ke certificate</button></div>';
+    el.innerHTML = '<div class="bm-card"><div class="im-pick"><select id="im-ct">' + ["Course Completion", "Topper", "Participation", "Achievement"].map(function (t) { return "<option" + (T.type === t ? " selected" : "") + ">" + t + "</option>"; }).join("") + '</select><input id="im-cl" placeholder="Rank / karyakram / vishesh line (optional)" value="' + e(T.line) + '"></div><div class="im-pick"><input type="date" id="im-cd" value="' + e(T.date) + '"><input id="im-cs" placeholder="Signature naam" value="' + e(T.sign) + '"></div></div><div id="im-cp">' + html() + '</div><div class="im-row2" style="margin:10px 0"><button class="bm-btn" id="im-cprint"> Print / PDF</button><button class="bm-btn sec" id="im-call">Poore batch ke certificate</button></div>';
     function up() { T.type = $("#im-ct", el).value; T.line = $("#im-cl", el).value; T.date = $("#im-cd", el).value || today(); T.sign = $("#im-cs", el).value || "Director"; $("#im-cp", el).innerHTML = html(); }
     $$("#im-ct,#im-cl,#im-cd,#im-cs", el).forEach(function (i) { i.oninput = up; });
     $("#im-cprint", el).onclick = function () { printOverlay(html()); };
@@ -410,7 +410,7 @@
   function bId(c, el, s, list) {
     var D = X.d, T = X.f.id = X.f.id || { till: String(new Date().getFullYear() + 1) + "-03" };
     function up() { T.till = $("#im-it", el).value || T.till; $("#im-ip", el).innerHTML = idHtml(c, s, D.b, T.till); }
-    el.innerHTML = '<div class="im-pick"><label style="align-self:center;font-size:.8rem">Valid till</label><input type="month" id="im-it" value="' + e(T.till) + '"></div><div id="im-ip">' + idHtml(c, s, D.b, T.till) + '</div><div class="im-row2" style="margin:10px 0"><button class="bm-btn" id="im-iprint">🖨️ Print</button><button class="bm-btn sec" id="im-iall">Poore batch ke ID cards (' + list.length + ")</button></div>";
+    el.innerHTML = '<div class="im-pick"><label style="align-self:center;font-size:.8rem">Valid till</label><input type="month" id="im-it" value="' + e(T.till) + '"></div><div id="im-ip">' + idHtml(c, s, D.b, T.till) + '</div><div class="im-row2" style="margin:10px 0"><button class="bm-btn" id="im-iprint"> Print</button><button class="bm-btn sec" id="im-iall">Poore batch ke ID cards (' + list.length + ")</button></div>";
     $("#im-it", el).oninput = up;
     $("#im-iprint", el).onclick = function () { printOverlay(idHtml(c, s, D.b, T.till)); };
     $("#im-iall", el).onclick = function () { printOverlay('<div class="im-ids">' + list.map(function (x) { return idHtml(c, x, D.b, T.till).replace(/^<div class="im-ids">|<\/div>$/g, ""); }).join("") + "</div>"); };
