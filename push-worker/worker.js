@@ -45,7 +45,7 @@ async function appCheckResult(request, env, pathname) {
   const mode = String(env.APPCHECK_MODE || 'off').toLowerCase();
   if (mode !== 'monitor' && mode !== 'enforce') return null;
   const m = request.method;
-  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || pathname === '/broadcast' || pathname === '/csp-report') return null;   // /broadcast: GitHub Action, apna secret
+  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || pathname === '/broadcast' || pathname === '/csp-report' || pathname === '/drive/handoff') return null;   // /broadcast: GitHub Action, apna secret
   let pid = env.PROJECT_ID;
   if (!pid && env.SERVICE_ACCOUNT_JSON) { try { pid = JSON.parse(env.SERVICE_ACCOUNT_JSON).project_id; } catch (e) {} }
   if (!pid) return 'no-project';
@@ -1910,6 +1910,32 @@ async function authRegisterProfile(request, env, body, key) {
   } catch (e) { console.log('[register] studentCount increment error', e && e.message); }
   return true;
 }
+
+/* v432: Drive jodna APK me — Google ka popup WebView se app ko jawab nahi de pata. Isliye: app browser me login kholta hai, wapas aane wala page
+   (drive-return.html) token yahan rakhta hai, app apna secret `state` dekar wahi token ek baar utha leta hai. State 32+ random akshar (app ke paas hi rehta hai),
+   token sirf drive.file (app ki apni files) ka hota hai aur 2 minute baad apne aap mit jaata hai. */
+async function handleDriveHandoff(request, env) {
+  const origin = authOrigin(request, env), kv = authKV(env);
+  const out = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': origin || 'null', 'Vary': 'Origin', 'Cache-Control': 'no-store' } });
+  const url = new URL(request.url), STATE = /^[A-Za-z0-9_-]{32,128}$/;
+  try {
+    if (request.method === 'POST') {
+      let b; try { b = JSON.parse(await request.text()); } catch (e) { throw new HttpErr(400, 'Bad JSON'); }
+      if (!b || !STATE.test(String(b.state || ''))) throw new HttpErr(400, 'state galat hai');
+      const tok = String(b.access_token || '').slice(0, 4096), err = String(b.error || '').slice(0, 200);
+      if (!tok && !err) throw new HttpErr(400, 'token nahi mila');
+      await kv.put('dh:' + b.state, JSON.stringify({ t: tok, e: Math.min(+b.expires_in || 3600, 3600), er: err }), { expirationTtl: 120 });
+      return out({ ok: true });
+    }
+    if (request.method === 'GET') {
+      const st = String(url.searchParams.get('state') || ''); if (!STATE.test(st)) throw new HttpErr(400, 'state galat hai');
+      const raw = await kv.get('dh:' + st); if (!raw) return out({ ok: true, pending: true });
+      await kv.delete('dh:' + st);                      // ek baar hi milta hai
+      const d = JSON.parse(raw); return out({ ok: true, access_token: d.t, expires_in: d.e, error: d.er });
+    }
+    throw new HttpErr(405, 'GET/POST chahiye');
+  } catch (e) { const st = e instanceof HttpErr ? e.status : 500; return out({ ok: false, error: e instanceof HttpErr ? e.message : 'Server error' }, st); }
+}
 async function handleStudentAuth(request, env, pathname) {
   let origin = '';
   const out = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': origin || 'null', 'Vary': 'Origin', 'Cache-Control': 'no-store', ...(o && o.retryAfter ? { 'Retry-After': String(o.retryAfter) } : {}) } });
@@ -3104,6 +3130,7 @@ const worker = {
       }
       if (pathname === '/public/institutes' || pathname === '/public/institute') return await handlePublicInstitutes(request, env, ctx, pathname);   // v408
       if (pathname.indexOf('/apk/') === 0) return await handleApk(request, env, ctx, pathname);   // v288: tez APK download (Cloudflare edge cache)
+      if (pathname === '/drive/handoff') return await handleDriveHandoff(request, env);
       if (pathname.indexOf('/student/') === 0 || pathname.indexOf('/admin/otp-') === 0) return await handleStudentAuth(request, env, pathname);
       if (pathname === '/bank' || pathname === '/bank/meta' || pathname === '/bank/chunk') return await handleBank(request, env, pathname);
       if (pathname.indexOf('/files/') === 0) return await handleFiles(request, env, pathname, ctx);

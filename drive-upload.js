@@ -26,9 +26,35 @@
     return gsiP;
   }
 
+  /* v432: APK (Capacitor) me Google ka popup app ko jawab nahi de pata (account chunne ke baad "Processing…" par atak jaata tha).
+     Isliye APK me: browser me Google login -> drive-return.html token Worker me rakhta hai -> app apne secret `state` se ek baar utha leti hai. */
+  function isNative() { try { return !!(window.Capacitor && (Capacitor.isNativePlatform ? Capacitor.isNativePlatform() : Capacitor.getPlatform && Capacitor.getPlatform() !== "web")); } catch (e) { return false; } }
+  function rndState() { var a = new Uint8Array(24); (window.crypto || window.msCrypto).getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
+  function siteBase() { return String(C().siteUrl || "https://thevishnusharma.github.io").replace(/\/+$/, ""); }
+  function nativeToken(hint, consent) {
+    var state = rndState(), W = String(C().workerUrl || "").replace(/\/+$/, "");
+    if (!W) return Promise.reject(new Error("Worker URL set nahi hai"));
+    var u = "https://accounts.google.com/o/oauth2/v2/auth?client_id=" + enc(C().googleClientId) + "&redirect_uri=" + enc(siteBase() + "/drive-return.html") + "&response_type=token&scope=" + enc(SCOPE) +
+      "&state=" + state + "&prompt=select_account" + (hint ? "&login_hint=" + enc(hint) : "");
+    try { var B = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Browser; if (B && B.open) B.open({ url: u }); else window.open(u, "_system"); } catch (e) { window.open(u, "_blank"); }
+    return new Promise(function (res, rej) {
+      var t0 = Date.now(), stop = false;
+      (function poll() {
+        if (stop) return;
+        if (Date.now() - t0 > 180000) return rej(new Error("Google login ka time khatam — dobara try karein"));
+        fetch(W + "/drive/handoff?state=" + state, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+          if (j && j.access_token) { try { var B2 = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Browser; B2 && B2.close && B2.close(); } catch (e) {} return res(j); }
+          if (j && j.error) return rej(new Error(j.error === "access_denied" ? "Google Drive ki permission nahi di gayi" : "Google error: " + j.error));
+          setTimeout(poll, 1500);
+        }).catch(function () { setTimeout(poll, 2500); });
+      })();
+    });
+  }
+
   /* access token (1 ghante chalta hai). Pehli baar Google ka "Allow" popup aata hai, uske baad chup-chaap refresh. */
   function getToken(force, hint) {
     if (!force && tok && Date.now() < tokExp - 60000) return Promise.resolve(tok);
+    if (isNative()) return nativeToken(hint, !tok).then(function (r) { tok = r.access_token; tokExp = Date.now() + (+r.expires_in || 3600) * 1000; tokEmail = ""; return tok; });
     return loadGsi().then(function () {
       return new Promise(function (res, rej) {
         if (!tc) tc = google.accounts.oauth2.initTokenClient({ client_id: C().googleClientId, scope: SCOPE, callback: function () {} });
