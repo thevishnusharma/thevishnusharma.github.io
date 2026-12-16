@@ -343,6 +343,18 @@
       Promise.resolve(save(out)).then(function (ok) { ok === false ? (btn.disabled = false) : md.remove(); }).catch(function (e) { console.warn(e); btn.disabled = false; toast("Save nahi hua: " + (e.code || e.message)); });
     };
   }
+  /* batch me naya student judte hi roll no. 00001, 00002 … (batch ka counter rollSeq transaction se badhta hai) */
+  function assignRoll(batchId, mobile) {
+    var db = DB(), br = bref(A.inst, batchId), mr = br.collection("members").doc(mobile);
+    return db.runTransaction(function (t) {
+      return Promise.all([t.get(br), t.get(mr)]).then(function (r) {
+        var m = r[1].exists ? r[1].data() : {}; if (m.roll) return;
+        var seq = ((r[0].exists && r[0].data().rollSeq) || 0) + 1;
+        t.update(br, { rollSeq: seq });
+        t.set(mr, { roll: ("00000" + seq).slice(-5), rollNo: seq }, { merge: true });
+      });
+    }).catch(function (e) { console.warn("[roll]", e); });
+  }
   function sure(msg) { return confirm(msg); }
 
   /* ---------- Batches ---------- */
@@ -630,7 +642,7 @@
       var wb = db.batch(); wb.update(db.collection("students").doc(r.mobile), { batchIds: FV().arrayUnion(r.batchId) });
       wb.set(bref(A.inst, r.batchId).collection("members").doc(r.mobile), { mobile: r.mobile, name: r.name || "", instituteId: A.inst, enrolledAt: FV().serverTimestamp(), by: adminEmail() });
       if (isNew) wb.update(bref(A.inst, r.batchId), { enrolledCount: FV().increment(1) }); wb.delete(rr);
-      return fin(wb.commit(), " Student enroll ho gaya");
+      return fin(wb.commit().then(function () { return isNew ? assignRoll(r.batchId, r.mobile) : 0; }), " Student enroll ho gaya");
     }); };
     return go();
   }
@@ -643,7 +655,7 @@
       var sel = [].map.call(md.querySelectorAll("input:checked"), function (i) { return i.value; }), add = sel.filter(function (x) { return cur.indexOf(x) < 0; }), rem = cur.filter(function (x) { return sel.indexOf(x) < 0; });
       for (var k = 0; k < add.length; k++) { var bb = A.batches.filter(function (x) { return x.id === add[k]; })[0]; if (bb && bb.limit && (bb.enrolledCount || 0) >= bb.limit) return toast('"' + bb.name + '" ki limit poori ho chuki hai'); }
       var db = DB(), sref = db.collection("students").doc(mobile), exist = {}, step = Promise.all(add.concat(rem).map(function (id) { return bref(A.inst, id).collection("members").doc(mobile).get().then(function (d) { exist[id] = d.exists; }, function () { exist[id] = null; }); })).then(function () {});
-      if (add.length) step = step.then(function () { var wb = db.batch(); wb.update(sref, { batchIds: FV().arrayUnion.apply(FV(), add) }); add.forEach(function (id) { wb.set(bref(A.inst, id).collection("members").doc(mobile), { mobile: mobile, name: s.name || "", instituteId: A.inst, enrolledAt: FV().serverTimestamp(), by: adminEmail() }); if (exist[id] === false) wb.update(bref(A.inst, id), { enrolledCount: FV().increment(1) }); }); return wb.commit(); });
+      if (add.length) step = step.then(function () { var wb = db.batch(); wb.update(sref, { batchIds: FV().arrayUnion.apply(FV(), add) }); add.forEach(function (id) { wb.set(bref(A.inst, id).collection("members").doc(mobile), { mobile: mobile, name: s.name || "", instituteId: A.inst, enrolledAt: FV().serverTimestamp(), by: adminEmail() }); if (exist[id] === false) wb.update(bref(A.inst, id), { enrolledCount: FV().increment(1) }); }); return wb.commit().then(function () { return Promise.all(add.filter(function (id) { return exist[id] === false; }).map(function (id) { return assignRoll(id, mobile); })); }); });
       if (rem.length) step = step.then(function () { var wb = db.batch(); wb.update(sref, { batchIds: FV().arrayRemove.apply(FV(), rem) }); rem.forEach(function (id) { wb.delete(bref(A.inst, id).collection("members").doc(mobile)); if (exist[id] === true) wb.update(bref(A.inst, id), { enrolledCount: FV().increment(-1) }); }); return wb.commit(); });
       step.then(function () { s.batchIds = sel; audit("enroll.update", mobile); md.remove(); toast(" Enrollment update hua"); return loadAll(); }).then(function () { adminGo("students"); }).catch(function (e) { toast("Nahi hua: " + (e.code || e.message)); });
     };

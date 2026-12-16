@@ -161,7 +161,7 @@
   <link rel="stylesheet" href="neumorphism.css?v=1">
   <link rel="stylesheet" href="push-menu.css?v=12">
   <link rel="stylesheet" href="vs-ui.css?v=4">
-  <link rel="stylesheet" href="app-revamp.css?v=1">
+  <link rel="stylesheet" href="app-revamp.css?v=3">
 </head>
 <body>
 
@@ -1354,9 +1354,9 @@
                 <input id="bank-chapter" type="text" placeholder="Or type a new chapter..." style="flex:1;min-width:160px;" />
               </div>
             </div>
-            <div class="field-row"><label for="bank-question-hi">Question (HI)</label><textarea id="bank-question-hi" rows="2" oninput="updateMathPreview()"></textarea></div>
+            <div class="field-row"><label for="bank-question-hi">Question</label><textarea id="bank-question-hi" rows="3" oninput="updateMathPreview()"></textarea><small style="color:#6b7280;font-size:.74rem;display:block;margin-top:3px;">Math ke liye x^2, sqrt(16), 3/2 likhein — apne aap sahi dikhega.</small></div>
 
-            <div id="bank-math-mode-box" style="display:flex;flex-wrap:wrap;gap:10px;margin:-4px 0 10px;">
+            <div id="bank-math-mode-box" style="display:none!important;flex-wrap:wrap;gap:10px;margin:-4px 0 10px;">
               <div style="flex:1;min-width:260px;background:#eff6ff;border:1.5px dashed #93c5fd;border-radius:8px;padding:10px 12px;">
                 <div style="font-size:.72rem;font-weight:700;color:#2563eb;margin-bottom:4px;">📐 AUTOMATIC (default)</div>
                 <div id="bank-math-preview" style="display:none;font-size:.95rem;color:#1e3a8a;">
@@ -1379,10 +1379,10 @@
             </div>
             <div id="bank-mcq-fields">
               <div class="two-col">
-                <div class="field-row"><label for="bank-option-0-hi">A (HI)</label><input id="bank-option-0-hi" type="text" /></div>
-                <div class="field-row"><label for="bank-option-1-hi">B (HI)</label><input id="bank-option-1-hi" type="text" /></div>
-                <div class="field-row"><label for="bank-option-2-hi">C (HI)</label><input id="bank-option-2-hi" type="text" /></div>
-                <div class="field-row"><label for="bank-option-3-hi">D (HI)</label><input id="bank-option-3-hi" type="text" /></div>
+                <div class="field-row"><label for="bank-option-0-hi">Option A</label><input id="bank-option-0-hi" type="text" /></div>
+                <div class="field-row"><label for="bank-option-1-hi">Option B</label><input id="bank-option-1-hi" type="text" /></div>
+                <div class="field-row"><label for="bank-option-2-hi">Option C</label><input id="bank-option-2-hi" type="text" /></div>
+                <div class="field-row"><label for="bank-option-3-hi">Option D</label><input id="bank-option-3-hi" type="text" /></div>
               </div>
               <div class="field-row"><label for="bank-answer">Correct Answer</label>
                 <select id="bank-answer"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
@@ -1400,9 +1400,9 @@
                 <option value="hard">🔴 Hard</option>
               </select>
             </div>
-            <div class="field-row"><label for="bank-explanation-hi">Explanation (HI)</label><textarea id="bank-explanation-hi" rows="2"></textarea></div>
+            <div class="field-row"><label for="bank-explanation-hi">Explanation</label><textarea id="bank-explanation-hi" rows="2"></textarea></div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
-              <button type="submit" id="save-bank-question" class="btn-primary">💾 Update Question</button>
+              <button type="submit" id="save-bank-question" class="btn-primary">💾 Update</button>
               <button type="button" id="cancel-bank-edit" class="btn-secondary">Cancel</button>
             </div>
           </form>
@@ -1792,7 +1792,7 @@ B"></textarea>
         <div class="card">
           <h3 class="section-title">Student Result Sheets</h3>
           <button id="clear-records" class="btn-danger">🗑️ Clear All Records</button>
-          <button type="button" class="btn-secondary" onclick="window.print()" style="margin-left:8px;">🖨️ Print Results</button>
+          <button type="button" class="btn-secondary" onclick="window.print()" style="margin-left:8px;">📄 PDF / Share</button>
 
           <div class="field-row" style="margin-top:10px;">
             <label for="admin-result-test-select">📋 Select Test (for Excel/PDF/WhatsApp)</label>
@@ -2138,7 +2138,7 @@ B"></textarea>
 <div id="result-screen" class="hidden">
   <div class="result-wrap">
     <div id="board-result-sheet" class="board-result-sheet-wrap"></div>
-    <button type="button" class="btn-secondary rs-print-btn" onclick="window.print()">🖨️ Print Result Sheet</button>
+    <button type="button" class="btn-secondary rs-print-btn" onclick="window.print()">📄 PDF / Share Result Sheet</button>
 
     <div class="result-header-card">
       <div class="result-logo">🏆</div>
@@ -2311,7 +2311,7 @@ B"></textarea>
 <script type="module" src="modules/app.mjs"></script>
 <script defer src="student-session.js?v=1"></script>
 <script defer src="batch-catalog.js?v=1"></script>
-<script defer src="batch-system.js?v=5"></script>
+<script defer src="batch-system.js?v=6"></script>
 <script defer src="push-menu.js?v=12"></script>
 <script defer src="batch-phase2.js?v=1"></script>
 <script defer src="batch-v169.js?v=1"></script>
@@ -2320,7 +2320,9 @@ B"></textarea>
 <script defer src="attendance-v2.js?v=5"></script>
 <script defer src="attendance-v2-student.js?v=5"></script>
 <script defer src="student-att-classes.js?v=2"></script>
-<script defer src="institute-mgmt.js?v=2"></script>
+<script defer src="institute-mgmt.js?v=3"></script>
+<script defer src="pdf-share.js?v=2"></script>
+<script defer src="student-profile-ring.js?v=1"></script>
 <script defer src="class-schedule.js?v=1"></script>
 <script defer src="vs-files.js?v=1"></script>
 <script defer src="drive-upload.js?v=1"></script>

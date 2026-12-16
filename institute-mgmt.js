@@ -65,10 +65,10 @@
 
   function printOverlay(html) {
     var o = document.createElement("div"); o.className = "im-print";
-    o.innerHTML = '<div class="im-pbar"><button class="bm-btn" data-p> Print / PDF</button><button class="bm-btn sec" data-x>Band karein</button></div><div class="im-pbody">' + html + "</div>";
+    o.innerHTML = '<div class="im-pbar"><button class="bm-btn" data-p>📄 PDF / Share</button><button class="bm-btn sec" data-x>Band karein</button></div><div class="im-pbody">' + html + "</div>";
     document.body.appendChild(o);
     $("[data-x]", o).onclick = function () { o.remove(); };
-    $("[data-p]", o).onclick = function () { window.print(); };
+    $("[data-p]", o).onclick = function () { window.vsPdf ? window.vsPdf($(".im-pbody", o), "document") : window.print(); };
   }
 
   /* =============================================================
@@ -81,83 +81,121 @@
       X.fees = { map: map, at: Date.now() }; return map;
     });
   }
-  function feeState(f) { if (!f) return "none"; var due = (f.total || 0) - (f.paid || 0); return due <= 0 ? "paid" : (f.paid || 0) > 0 ? "partial" : "due"; }
+  /* ---- v2: Monthly / One-time, student ke card, split payment ---- */
+  function ym(d) { return d.getFullYear() + "-" + p2(d.getMonth() + 1); }
+  var MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function monthLbl(k) { var a = String(k).split("-"); return MN[(+a[1] || 1) - 1] + " " + String(a[0]).slice(2); }
+  function isMonthly(f) { return !!f && f.mode === "monthly"; }
+  function monthsOf(f) {            // start se current mahine tak (aur jis mahine ka payment likha hai)
+    var out = [], s = f.startMonth || ym(new Date()), a = s.split("-"), y = +a[0], m = +a[1], now = ym(new Date()), g = 0;
+    while (g++ < 120) { var k = y + "-" + p2(m); out.push(k); if (k >= now) break; m++; if (m > 12) { m = 1; y++; } }
+    (f.payments || []).forEach(function (p) { if (p.mo && out.indexOf(p.mo) < 0) out.push(p.mo); });
+    return out.sort();
+  }
+  function paidFor(f, mo) { return (f.payments || []).reduce(function (s, p) { return s + (p.mo === mo ? (+p.a || 0) : 0); }, 0); }
+  function totalOf(f) { return !f ? 0 : isMonthly(f) ? monthsOf(f).length * (+f.perMonth || 0) : (+f.total || 0); }
+  function dueOf(f) { return !f ? 0 : Math.max(0, totalOf(f) - (+f.paid || 0)); }
+  function feeState(f) { if (!f) return "none"; var d = dueOf(f); return d <= 0 ? "paid" : (f.paid || 0) > 0 ? "partial" : "due"; }
   function feeBadge(f) { var s = feeState(f); return s === "paid" ? '<span class="bm-badge g">Paid</span>' : s === "partial" ? '<span class="bm-badge o">Partial</span>' : s === "due" ? '<span class="bm-badge r">Due</span>' : '<span class="bm-badge">Set nahi</span>'; }
-  function feeMsg(s, f) { return "Namaste, " + (s.name || "student") + " ki " + inr((f.total || 0) - (f.paid || 0)) + " fees baaki hai. Kripya jama karein. Dhanyavaad. — " + inst(); }
+  function feeMsg(s, f) { return "Namaste, " + (s.name || "student") + " ki " + inr(dueOf(f)) + " fees baaki hai. Kripya jama karein. Dhanyavaad. — " + inst(); }
+  function sheet(html) { var md = document.createElement("div"); md.className = "bm-modal"; md.innerHTML = '<div class="bm-sheet">' + html + "</div>"; document.body.appendChild(md); md.addEventListener("click", function (ev) { if (ev.target === md) md.remove(); }); return md; }
 
   EXT.adminViews.fees = { icon: "₹", label: "Fees", render: function (m, c) {
     var F = X.f.fees = X.f.fees || { b: "all", st: "all", q: "" };
     m.innerHTML = '<div class="bm-empty">Loading…</div>';
+    var again = function () { X.fees = null; EXT.adminViews.fees.render(m, c); };
     Promise.all([students(c), loadFees(c)]).then(function (r) { draw(r[0], r[1]); }).catch(function (x) { fail(m, x); });
     function draw(stu, fm) {
-      var rows = stu.filter(function (s) { return inBatch(s, F.b) && (!F.q || (s.name + s.mobile).toLowerCase().indexOf(F.q.toLowerCase()) > -1); })
-        .map(function (s) { return { s: s, f: fm[s.mobile] }; }).filter(function (r) { return F.st === "all" || feeState(r.f) === F.st || (F.st === "due" && feeState(r.f) === "partial"); }).slice(0, 200);
-      var all = stu.filter(function (s) { return inBatch(s, F.b); }), got = 0, due = 0, dn = 0;
-      all.forEach(function (s) { var f = fm[s.mobile]; if (!f) return; got += f.paid || 0; var d = (f.total || 0) - (f.paid || 0); if (d > 0) { due += d; dn++; } });
+      var byM = {}; stu.forEach(function (s) { byM[s.mobile] = s; });
+      var rows = Object.keys(fm).map(function (k) { return { s: byM[k] || { mobile: k, name: fm[k].name }, f: fm[k] }; })
+        .filter(function (r) { return inBatch(r.s, F.b) || (F.b !== "all" && r.f.batchId === F.b); })
+        .filter(function (r) { return F.st === "all" || feeState(r.f) === F.st || (F.st === "due" && feeState(r.f) === "partial"); }).slice(0, 300);
+      var got = 0, due = 0, dn = 0;
+      rows.forEach(function (r) { got += r.f.paid || 0; var d = dueOf(r.f); if (d > 0) { due += d; dn++; } });
       m.innerHTML = '<div class="im-sum"><div class="g"><small>Mila</small><b>' + inr(got) + '</b></div><div class="r"><small>Baaki</small><b>' + inr(due) + "</b></div><div><small>Fees baaki wale</small><b>" + dn + "</b></div></div>" +
-        '<div class="bm-tools"><select id="im-fb">' + bopts(c, F.b, true) + '</select><input id="im-fq" placeholder="Naam ya mobile…" value="' + e(F.q) + '"><button class="bm-btn sm" id="im-fbulk">Batch ki fees set karo</button><button class="bm-btn sec sm" id="im-fref">↻</button></div>' +
-        '<div class="im-chips">' + [["all", "Sab"], ["due", "Baaki"], ["paid", "Paid"], ["none", "Set nahi"]].map(function (x) { return '<button data-st="' + x[0] + '" class="' + (F.st === x[0] ? "on" : "") + '">' + x[1] + "</button>"; }).join("") + "</div>" +
+        '<div class="bm-card" style="position:relative"><b style="font-size:.8rem">Student khojein (mobile / naam)</b><input id="im-fq" placeholder="🔍 Mobile no. ya naam likhein" inputmode="search" autocomplete="off" style="width:100%;box-sizing:border-box;margin-top:6px"><div id="im-fres"></div><small style="color:#64748b">Poori list nahi dikhti — likhne par hi student milte hain.</small></div>' +
+        '<div class="bm-tools"><select id="im-fb">' + bopts(c, F.b, true) + '</select><button class="bm-btn sec sm" id="im-fref">↻</button></div>' +
+        '<div class="im-chips">' + [["all", "Sab"], ["due", "Baaki"], ["paid", "Paid"]].map(function (x) { return '<button data-st="' + x[0] + '" class="' + (F.st === x[0] ? "on" : "") + '">' + x[1] + "</button>"; }).join("") + "</div>" +
         '<div class="bm-card">' + (rows.length ? rows.map(function (r, i) {
-          var f = r.f, d = f ? (f.total || 0) - (f.paid || 0) : 0;
-          return '<div class="bm-row"><div class="g"><b>' + e(r.s.name || ph(r.s.mobile)) + "</b><small>" + e(ph(r.s.mobile)) + (f ? " · " + inr(f.paid || 0) + " / " + inr(f.total || 0) + (d > 0 ? " · " + inr(d) + " baaki" : "") : "") + "</small>" +
-            '<div class="im-row2"><button class="bm-btn sm" data-pay="' + i + '">+ Payment</button><button class="bm-btn sec sm" data-tot="' + i + '">' + (f ? "Total badlo" : "Fees set karo") + "</button>" + (f && (f.payments || []).length ? '<button class="bm-btn sec sm" data-his="' + i + '">History</button>' : "") + (f && d > 0 ? '<button class="bm-btn sec sm" data-rem="' + i + '">WhatsApp</button>' : "") + "</div></div>" + feeBadge(f) + "</div>";
-        }).join("") : '<div class="bm-empty">Koi student nahi mila.</div>') + "</div>";
+          var f = r.f, d = dueOf(f);
+          return '<div class="bm-row" data-card="' + i + '" style="cursor:pointer"><div class="g"><b>' + e(r.s.name || ph(r.s.mobile)) + "</b><small>" + e(ph(r.s.mobile)) + " · " + (isMonthly(f) ? "Monthly " + inr(f.perMonth) : "One-time " + inr(f.total)) + (d > 0 ? " · " + inr(d) + " baaki" : "") + "</small></div>" + feeBadge(f) + "</div>";
+        }).join("") : '<div class="bm-empty">Abhi kisi student ki fees set nahi. Upar search karke student chunein.</div>') + "</div>";
       $("#im-fb", m).onchange = function () { F.b = this.value; draw(stu, fm); };
-      $("#im-fq", m).oninput = function () { F.q = this.value; var p = this.selectionStart; draw(stu, fm); var n = $("#im-fq", m); n.focus(); n.setSelectionRange(p, p); };
-      $("#im-fref", m).onclick = function () { X.fees = null; EXT.adminViews.fees.render(m, c); };
+      $("#im-fref", m).onclick = again;
       $$("[data-st]", m).forEach(function (b) { b.onclick = function () { F.st = b.dataset.st; draw(stu, fm); }; });
-      $("#im-fbulk", m).onclick = function () { bulkFee(c, stu, fm, F.b, function () { X.fees = null; EXT.adminViews.fees.render(m, c); }); };
-      var again = function () { X.fees = null; EXT.adminViews.fees.render(m, c); };
-      $$("[data-pay]", m).forEach(function (b) { b.onclick = function () { addPay(c, rows[+b.dataset.pay], again); }; });
-      $$("[data-tot]", m).forEach(function (b) { b.onclick = function () { setTotal(c, rows[+b.dataset.tot], again); }; });
-      $$("[data-his]", m).forEach(function (b) { b.onclick = function () { history(c, rows[+b.dataset.his], again); }; });
-      $$("[data-rem]", m).forEach(function (b) { b.onclick = function () { var r = rows[+b.dataset.rem], n = parentOf(r.s) || r.s.mobile; if (!wa(n, feeMsg(r.s, r.f))) c.toast("Number nahi mila"); }; });
+      $$("[data-card]", m).forEach(function (b) { b.onclick = function () { card(c, rows[+b.dataset.card], again); }; });
+      $("#im-fq", m).oninput = function () {
+        var q = this.value.trim().toLowerCase(), box = $("#im-fres", m);
+        if (!q) { box.innerHTML = ""; return; }
+        var L = stu.filter(function (s) { return String(s.name || "").toLowerCase().indexOf(q) > -1 || String(s.mobile).indexOf(q) > -1; }).slice(0, 8);
+        box.innerHTML = L.length ? L.map(function (s, i) { return '<div class="bm-row" data-pk="' + i + '" style="cursor:pointer"><div class="g"><b>' + e(s.name || "—") + "</b><small>" + e(ph(s.mobile)) + (fm[s.mobile] ? " · fees set hai" : "") + "</small></div></div>"; }).join("") : '<small style="color:#64748b">Koi student nahi mila</small>';
+        $$("[data-pk]", box).forEach(function (b) { b.onclick = function () { var s = L[+b.dataset.pk]; if (fm[s.mobile]) card(c, { s: s, f: fm[s.mobile] }, again); else pickMode(c, s, again); }; });
+      };
     }
   } };
-  function setTotal(c, r, done) {
-    c.form(r.f ? "Total fees badlo — " + (r.s.name || "") : "Fees set karo — " + (r.s.name || ""), [
-      { k: "total", l: "Total fees (₹)", t: "number", r: 1 },
-      { k: "batchId", l: "Batch", t: "select", o: (c.A.batches || []).map(function (b) { return [b.id, b.name]; }) }
-    ], { total: r.f ? r.f.total : "", batchId: (r.f && r.f.batchId) || (r.s.batchIds || [])[0] || "" }, function (v) {
-      var t = +v.total; if (!(t >= 0)) { c.toast("Sahi amount likhein"); return false; }
-      var data = { mobile: r.s.mobile, name: r.s.name || "", batchId: v.batchId || "", total: t, updatedAt: c.FV().serverTimestamp() };
-      if (!r.f) { data.paid = 0; data.payments = []; data.createdAt = c.FV().serverTimestamp(); }
-      return col(c, "fees").doc(r.s.mobile).set(data, { merge: true }).then(function () { c.audit("fees.total", r.s.mobile); c.toast("Save ho gaya"); done(); });
-    });
+  /* naye student: pehle Monthly ya One-time puchho */
+  function pickMode(c, s, done) {
+    var md = sheet("<h3>" + e(s.name || ph(s.mobile)) + '</h3><p style="margin:4px 0 12px;color:#64748b">Is student ki fees kaise leni hai?</p><div class="acts"><button class="bm-btn" data-m="monthly">📅 Monthly</button><button class="bm-btn" data-m="once">💰 One-time</button></div><div class="acts" style="margin-top:8px"><button class="bm-btn sec" data-c>Cancel</button></div>');
+    $("[data-c]", md).onclick = function () { md.remove(); };
+    $$("[data-m]", md).forEach(function (b) { b.onclick = function () { md.remove(); setFee(c, { s: s, f: null }, b.dataset.m, done); }; });
   }
-  function addPay(c, r, done) {
-    if (!r.f) return setTotal(c, r, done);
-    c.form("Payment likho — " + (r.s.name || ""), [
-      { k: "a", l: "Amount (₹)", t: "number", r: 1, h: "Baaki: " + inr((r.f.total || 0) - (r.f.paid || 0)) },
-      { k: "d", l: "Tareekh", t: "date" }, { k: "m", l: "Kaise mila", t: "select", o: ["Cash", "UPI", "Bank", "Cheque"] }, { k: "n", l: "Note (optional)" }
-    ], { d: today() }, function (v) {
+  function setFee(c, r, mode, done) {
+    var f = r.f, monthly = mode === "monthly", bs = (c.A.batches || []).map(function (b) { return [b.id, b.name]; });
+    var flds = monthly ? [{ k: "perMonth", l: "Har mahine kitni fees (₹)", t: "number", r: 1 }, { k: "startMonth", l: "Kis mahine se shuru", t: "month" }] : [{ k: "total", l: "Total fees (₹)", t: "number", r: 1 }];
+    if (bs.length) flds.push({ k: "batchId", l: "Batch", t: "select", o: bs });
+    c.form((f ? "Fees badlo — " : "Fees set karo — ") + (r.s.name || ""), flds,
+      { perMonth: f ? f.perMonth : "", startMonth: (f && f.startMonth) || ym(new Date()), total: f ? f.total : "", batchId: (f && f.batchId) || (r.s.batchIds || [])[0] || "" }, function (v) {
+        var a = +(monthly ? v.perMonth : v.total); if (!(a > 0)) { c.toast("Sahi amount likhein"); return false; }
+        var data = { mobile: r.s.mobile, name: r.s.name || "", batchId: v.batchId || "", mode: mode, updatedAt: c.FV().serverTimestamp() };
+        if (monthly) { data.perMonth = a; data.startMonth = (v.startMonth || ym(new Date())).slice(0, 7); } else data.total = a;
+        if (!f) { data.paid = 0; data.payments = []; data.createdAt = c.FV().serverTimestamp(); }
+        return col(c, "fees").doc(r.s.mobile).set(data, { merge: true }).then(function () { c.audit("fees.set", r.s.mobile); c.toast("Save ho gaya"); done(); });
+      });
+  }
+  /* student ka card: monthly me mahine-wise, one-time me kisht-wise */
+  function card(c, r, done) {
+    var f = r.f, mo = monthly(f), h = '<div style="display:flex;align-items:center;gap:8px"><h3 style="flex:1;margin:0">' + e(r.s.name || ph(r.s.mobile)) + '</h3><button class="bm-btn sec sm" data-c>✕</button></div><small style="color:#64748b">' + e(ph(r.s.mobile)) + " · " + (mo ? "Monthly " + inr(f.perMonth) + "/mahina" : "One-time " + inr(f.total)) + "</small>" +
+      '<div class="im-sum" style="margin-top:10px"><div><small>Kul</small><b>' + inr(totalOf(f)) + '</b></div><div class="g"><small>Jama</small><b>' + inr(f.paid || 0) + '</b></div><div class="r"><small>Baaki</small><b>' + inr(dueOf(f)) + "</b></div></div>";
+    function monthly(x) { return isMonthly(x); }
+    if (mo) {
+      h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0">' + monthsOf(f).map(function (k) {
+        var p = paidFor(f, k), ok = p >= f.perMonth, part = p > 0 && !ok;
+        return '<button class="bm-btn sm" data-mo="' + k + '" style="background:' + (ok ? "#dcfce7;color:#166534" : part ? "#fff7e0;color:#8a5a00" : "#fee2e2;color:#991b1b") + '">' + monthLbl(k) + "<br>" + (ok ? "✓ " + inr(p) : part ? inr(p) + "/" + inr(f.perMonth) : "Baaki") + "</button>";
+      }).join("") + "</div>";
+    } else if ((f.payments || []).length) {
+      h += "<b style=\"font-size:.8rem\">Payments (kisht)</b>" + f.payments.map(function (p, i) { return '<div class="bm-row"><div class="g"><b>' + inr(p.a) + "</b><small>Kisht " + (i + 1) + " · " + e(p.d) + " · " + e(p.m) + (p.n ? " · " + e(p.n) : "") + "</small></div></div>"; }).join("");
+    }
+    h += '<div class="acts" style="margin-top:10px"><button class="bm-btn" data-pay>+ Payment</button><button class="bm-btn sec" data-set>Fees badlo</button>' + ((f.payments || []).length ? '<button class="bm-btn sec" data-his>History</button>' : "") + (dueOf(f) > 0 ? '<button class="bm-btn sec" data-rem>WhatsApp</button>' : "") + "</div>";
+    var md = sheet(h), close = function () { md.remove(); };
+    $("[data-c]", md).onclick = close;
+    $("[data-pay]", md).onclick = function () { close(); addPay(c, r, done); };
+    $("[data-set]", md).onclick = function () { close(); setFee(c, r, f.mode === "monthly" ? "monthly" : "once", done); };
+    var hb = $("[data-his]", md); if (hb) hb.onclick = function () { close(); history(c, r, done); };
+    var rb = $("[data-rem]", md); if (rb) rb.onclick = function () { var n = parentOf(r.s) || r.s.mobile; if (!wa(n, feeMsg(r.s, f))) c.toast("Number nahi mila"); };
+    $$("[data-mo]", md).forEach(function (b) { b.onclick = function () { close(); addPay(c, r, done, b.dataset.mo); }; });
+  }
+  function addPay(c, r, done, mo0) {
+    var f = r.f, monthly = isMonthly(f), flds = [];
+    if (monthly) flds.push({ k: "mo", l: "Kis mahine ki fees", t: "select", o: monthsOf(f).map(function (k) { return [k, monthLbl(k) + " (baaki " + inr(Math.max(0, f.perMonth - paidFor(f, k))) + ")"]; }) });
+    flds.push({ k: "a", l: "Amount (₹) — poora ya kuch hissa (split)", t: "number", r: 1, h: "Baaki: " + inr(dueOf(f)) },
+      { k: "d", l: "Tareekh", t: "date" }, { k: "m", l: "Kaise mila", t: "select", o: ["Cash", "UPI", "Bank", "Cheque"] }, { k: "n", l: "Note (optional)" });
+    var init = { d: today() }; if (monthly) { var pm = mo0 || monthsOf(f).filter(function (k) { return paidFor(f, k) < f.perMonth; })[0] || monthsOf(f)[0]; init.mo = pm; init.a = Math.max(0, f.perMonth - paidFor(f, pm)) || ""; }
+    c.form("Payment likho — " + (r.s.name || ""), flds, init, function (v) {
       var a = +v.a; if (!(a > 0)) { c.toast("Sahi amount likhein"); return false; }
-      return col(c, "fees").doc(r.s.mobile).update({ paid: c.FV().increment(a), payments: c.FV().arrayUnion({ a: a, d: v.d || today(), m: v.m, n: v.n || "" }), updatedAt: c.FV().serverTimestamp() })
+      var p = { a: a, d: v.d || today(), m: v.m, n: v.n || "" }; if (monthly) p.mo = v.mo;
+      return col(c, "fees").doc(r.s.mobile).update({ paid: c.FV().increment(a), payments: c.FV().arrayUnion(p), updatedAt: c.FV().serverTimestamp() })
         .then(function () { c.audit("fees.pay", r.s.mobile + ":" + a); c.toast("Payment likh li"); done(); });
     });
   }
   function history(c, r, done) {
-    var md = document.createElement("div"); md.className = "bm-modal";
     var list = (r.f.payments || []);
-    md.innerHTML = '<div class="bm-sheet"><h3>Payment history — ' + e(r.s.name || "") + "</h3>" + list.map(function (p, i) { return '<div class="bm-row"><div class="g"><b>' + inr(p.a) + "</b><small>" + e(p.d) + " · " + e(p.m) + (p.n ? " · " + e(p.n) : "") + '</small></div><button class="bm-btn red sm" data-del="' + i + '">Hatao</button></div>'; }).join("") + '<div class="acts"><button class="bm-btn sec" data-c>Band</button></div></div>';
-    document.body.appendChild(md);
+    var md = sheet("<h3>Payment history — " + e(r.s.name || "") + "</h3>" + list.map(function (p, i) { return '<div class="bm-row"><div class="g"><b>' + inr(p.a) + "</b><small>" + e(p.d) + " · " + e(p.m) + (p.mo ? " · " + monthLbl(p.mo) : "") + (p.n ? " · " + e(p.n) : "") + '</small></div><button class="bm-btn red sm" data-del="' + i + '">Hatao</button></div>'; }).join("") + '<div class="acts"><button class="bm-btn sec" data-c>Band</button></div>');
     $("[data-c]", md).onclick = function () { md.remove(); };
     $$("[data-del]", md).forEach(function (b) { b.onclick = function () {
       if (!c.sure("Ye payment entry hata dein?")) return;
       var rest = list.filter(function (x, i) { return i !== +b.dataset.del; }), sum = rest.reduce(function (s, x) { return s + (+x.a || 0); }, 0);
       col(c, "fees").doc(r.s.mobile).update({ payments: rest, paid: sum, updatedAt: c.FV().serverTimestamp() }).then(function () { c.audit("fees.undo", r.s.mobile); md.remove(); c.toast("Hata diya"); done(); }).catch(function (x) { c.toast("Nahi hua: " + (x.code || x.message)); });
     }; });
-  }
-  function bulkFee(c, stu, fm, b, done) {
-    if (!b || b === "all") return c.toast("Pehle upar se ek batch chunein");
-    var todo = stu.filter(function (s) { return inBatch(s, b) && !fm[s.mobile]; });
-    if (!todo.length) return c.toast("Is batch ke sab students ki fees set hai");
-    c.form("Batch ki fees set karo (" + todo.length + " students)", [{ k: "total", l: "Har student ki total fees (₹)", t: "number", r: 1 }], {}, function (v) {
-      var t = +v.total; if (!(t >= 0)) { c.toast("Sahi amount likhein"); return false; }
-      var chunks = [], i; for (i = 0; i < todo.length; i += 400) chunks.push(todo.slice(i, i + 400));
-      return Promise.all(chunks.map(function (ch) { var wb = c.DB().batch(); ch.forEach(function (s) { wb.set(col(c, "fees").doc(s.mobile), { mobile: s.mobile, name: s.name || "", batchId: b, total: t, paid: 0, payments: [], createdAt: c.FV().serverTimestamp(), updatedAt: c.FV().serverTimestamp() }); }); return wb.commit(); }))
-        .then(function () { c.audit("fees.bulk", b); c.toast(todo.length + " students ki fees set ho gayi"); done(); });
-    });
   }
 
   /* =============================================================
@@ -309,7 +347,7 @@
     var ttP = Promise.all(batches.map(function (b) { return loadTT(c, b.id).catch(function () { return []; }); }));
     Promise.all([loadFees(c).catch(function () { return {}; }), loadLeads(c).catch(function () { return []; }), attP, ttP]).then(function (r) {
       var fm = r[0], ls = r[1], at = [].concat.apply([], r[2]), tt = r[3];
-      var due = 0, dn = 0; Object.keys(fm).forEach(function (k) { var d = (fm[k].total || 0) - (fm[k].paid || 0); if (d > 0) { due += d; dn++; } });
+      var due = 0, dn = 0; Object.keys(fm).forEach(function (k) { var d = dueOf(fm[k]); if (d > 0) { due += d; dn++; } });
       var pr = at.filter(function (x) { return /present|late/i.test(x.status || ""); }).length, ab = at.filter(function (x) { return /absent/i.test(x.status || ""); }).length;
       var rate = (pr + ab) ? Math.round(100 * pr / (pr + ab)) + "%" : "—", nl = ls.filter(function (l) { return (l.stage || "new") === "new"; }).length;
       var cls = []; batches.forEach(function (b, i) { (tt[i] || []).forEach(function (s) { if (s.day === td) cls.push({ b: b.name, s: s }); }); }); cls.sort(function (a, z) { return String(a.s.start).localeCompare(String(z.s.start)); });
@@ -332,7 +370,7 @@
   }
   function monthName(ym) { return new Date(+ym.slice(0, 4), +ym.slice(4) - 1, 1).toLocaleString("en-IN", { month: "long", year: "numeric" }); }
   function reportHtml(c, s, b, ym, att, fee, rep) {
-    var marks = (rep.marks || []).filter(function (x) { return x.t; }), due = fee ? (fee.total || 0) - (fee.paid || 0) : null;
+    var marks = (rep.marks || []).filter(function (x) { return x.t; }), due = fee ? dueOf(fee) : null;
     var last = marks.length ? marks[marks.length - 1] : null, first = marks[0];
     var auto = rep.remark || (att.rate != null && att.rate < 75 ? "Attendance badhane ki zaroorat hai." : last && first && marks.length > 1 && (last.s / last.x) > (first.s / first.x) ? "Pichhle test se behtar pradarshan. Isi tarah mehnat jaari rakhein." : "Niyamit padhai aur practice jaari rakhein.");
     return '<div class="im-doc"><div class="hd"><div><h3>' + e(inst()) + "</h3><small>Monthly Progress Report · " + monthName(ym) + '</small></div><div style="text-align:right"><b>' + e(s.name || "") + "</b><br><small>" + e(bname(c, b)) + " · " + e(ph(s.mobile)) + "</small></div></div>" +

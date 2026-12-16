@@ -171,6 +171,7 @@
       var x = d.exists ? d.data() : {};
       if (x.classId) { pfCur = x.classId; pfSet("pf-v-class", pfLabel(x.classId)); }
       pfSet("pf-v-roll", x.rollNumber ? String(x.rollNumber) : "");
+      try { x.__mobile = key; window.VSProfileRing && window.VSProfileRing.fill(x, sess); } catch (e0) {}
       var g = [x.guardianName, x.guardianMobile].filter(Boolean).join(" • "); pfSet("pf-v-guard", g);
       if (x.name) { pfSet("pf-v-name", x.name); pfSet("pf-nm", x.name); var av = $("pf-av"); if (av) av.textContent = initials(x.name); }
       var iid = x.instituteId || sess.instituteId || null;
@@ -229,6 +230,7 @@
       function kvi(k, v, ic, id, first) { return '<div class="ssp-kv' + (first ? " f" : "") + '"><div class="ssp-kvi">' + ico(ic) + '</div><div style="flex:1;min-width:0"><span>' + k + '</span><b id="' + id + '">' + v + "</b></div></div>"; }
       done("Mera Profile", "ID Card, details aur course",
         '<div class="ssp-hero" style="margin-bottom:12px"><div class="ssp-av" id="pf-av">' + esc(initials(nm)) + '</div><div style="position:relative;min-width:0"><b id="pf-nm">' + esc(nm) + '</b><small id="pf-sub">' + esc(shown) + '</small></div></div>' +
+        '<div class="ssp-card" id="pf-comp" style="padding:13px"></div><div class="ssp-card" id="pf-batches" style="padding:13px"></div>' +
         '<div class="ssp-card" style="padding:13px"><h4>' + ico("idc") + ' Aapka ID Card</h4><p style="margin:5px 0 11px">Photo par tap karke photo lagayein ya badlein. Admin ko turant dikhegi.</p><div data-borrow="student-idcard-outer"></div></div>' +
         '<div class="ssp-card"><h4>' + ico("user") + ' Meri Details</h4><div style="height:10px"></div>' +
         kvi("Naam", esc(nm), "user", "pf-v-name", 1) +
