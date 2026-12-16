@@ -1,0 +1,113 @@
+/* push-menu.css — "slide menu" (page chhota hokar side me khisakta hai, peeche menu dikhta hai)
+   Lagaya gaya: Batch Admin (#bm-admin), Paper Generator (#sidebar), Admin Panel (#pm-menu).
+   Rang: --pm-bg. Tilt (3D jhukav) chahiye to --pm-tilt ko -12deg kar do (thoda bhaari hai). Sirf mobile (<=820px). */
+:root{--pm-bg:linear-gradient(160deg,#2b3356 0%,#232b4a 55%,#1b2140 100%);--pm-txt:#e9ecf8;--pm-acc:linear-gradient(135deg,#e8631a,#c2410c);--pm-ease:cubic-bezier(.32,.72,0,1);--pm-t:.34s;--pm-tilt:0deg;--pm-shift:68%}
+.pm-x{position:absolute;top:18px;right:20px;width:40px;height:40px;border:0;border-radius:50%;background:var(--pm-acc);color:#fff;font-size:18px;font-weight:700;cursor:pointer;z-index:3}
+
+/* v270: desktop par bhi menu chhupa rahe (pehle ye rule sirf mobile media-query ke andar tha -> laptop par menu list bina style ke upar dikhti thi) */
+#pm-menu{display:none}
+@media(max-width:820px){
+/* ===== 1) BATCH ADMIN ===== */
+body #bm-admin{background:transparent!important;overflow:hidden}
+/* v410: Batch ab arc menu (#pm-menu) se khulta hai — container transparent + menu khula ho to touch neeche wale menu tak jaye */
+html.pm-open #bm-admin,html.pm-closing #bm-admin{pointer-events:none}
+html.pm-open #bm-admin .bm-main,html.pm-closing #bm-admin .bm-main{pointer-events:auto}
+body #bm-admin .bm-side{position:absolute!important;left:0;top:0;bottom:0;width:100%!important;transform:none!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:72px 30px 26px 30px!important;z-index:0;visibility:hidden}
+body #bm-admin.open .bm-side{visibility:visible}
+body #bm-admin .bm-logo{position:absolute;top:22px;left:30px;padding:0!important;font-size:.95rem}
+body #bm-admin .bm-nav{color:var(--pm-txt)!important;font-size:1.02rem!important;gap:18px!important;padding:13px 4px!important;background:none!important;box-shadow:none!important}
+body #bm-admin .bm-nav span:first-child{width:26px;text-align:center;font-size:1.2rem}
+body #bm-admin .bm-nav.on{font-weight:800;color:#ff9a5c!important}
+body #bm-admin .bm-burger{display:none!important}
+body #bm-admin .bm-me{position:absolute;left:30px;bottom:22px;border:0!important;color:#9aa5cc!important;padding:0!important}
+body #bm-admin .bm-main{position:relative;z-index:1;width:100%;background:var(--bm-bg,#f3f6fd)!important;transform-origin:0 50%;transition:transform var(--pm-t) var(--pm-ease),border-radius var(--pm-t) var(--pm-ease)}
+body #bm-admin.open .bm-main{transform:translate3d(var(--pm-shift),0,0) scale(.8);border-radius:var(--pm-r,28px);overflow:hidden!important;box-shadow:-8px 10px 22px rgba(0,0,0,.35)}
+
+/* ===== 2) PAPER GENERATOR (question-generator.html) ===== */
+body.pm-qg-open{background:var(--pm-bg)!important}
+body .app{overflow:hidden}
+body .qgen-options-btn,body .sidebar-logo .menu-btn{display:none!important}
+body #sidebar{z-index:0!important;transform:none!important;visibility:hidden;box-shadow:none!important;width:min(86vw,360px)!important;transition:none!important}
+body #sidebar.mobile-open{visibility:visible}
+body .main{position:relative;z-index:1;background:var(--bg,#0d1117);transform-origin:0 50%;transition:transform var(--pm-t) var(--pm-ease),border-radius var(--pm-t) var(--pm-ease)}
+body #sidebar.mobile-open ~ .main{transform:translate3d(min(86vw,360px),0,0) scale(.82);border-radius:var(--pm-r,26px);overflow:hidden;box-shadow:-8px 10px 22px rgba(0,0,0,.4)}
+
+/* ===== 3) ADMIN PANEL (index.html) — layout nahi badalta, sirf transform + clip ===== */
+#pm-menu{display:none;position:fixed;inset:0;z-index:0;background:var(--pm-bg);padding:76px 30px 26px;overflow:auto;contain:layout paint;transform-origin:0 50%;transition:transform var(--pm-t) var(--pm-ease),opacity var(--pm-t) var(--pm-ease);will-change:transform,opacity}
+html.pm-open #pm-menu{transform:none;opacity:1}
+html:not(.pm-open) #pm-menu{transform:translate3d(-9%,0,0) scale(.94);opacity:.35}
+html.pm-drag #pm-menu{transition:none}
+html.pm-open #pm-menu,html.pm-closing #pm-menu{display:block}
+#pm-menu .pm-who{position:absolute;top:24px;left:30px;color:#fff;font-weight:800;font-size:.95rem;display:flex;align-items:center;gap:10px}
+#pm-menu .pm-who img{width:32px;height:32px;border-radius:9px}
+#pm-menu button.pm-it{display:flex;align-items:center;gap:18px;width:100%;border:0;background:none;color:var(--pm-txt);font-size:1.02rem;font-weight:600;text-align:left;padding:13px 4px;cursor:pointer}
+#pm-menu button.pm-it i{font-style:normal;width:26px;text-align:center;font-size:1.2rem}
+html.pm-open,html.pm-closing{overflow:hidden!important}
+#home-screen{transform-origin:0 50%;transition:transform var(--pm-t) var(--pm-ease)}
+/* transition ab base par hai (pehle sirf .pm-open par thi, isliye band hote waqt page jhatke se wapas aata tha) */
+/* v412 ROOT FIX (aadhi screen white/blank): pehle poora LAMBA #home-screen (kai hazaar px) transform+clip-path+will-change ke saath scale hota tha.
+   Android WebView itni badi GPU layer ko kabhi-kabhi rasterize nahi kar paata (aadhi screen white) aur clip-path ka --pm-y/--pm-b hisaab
+   scroll/height badalte hi galat ho jaata tha. Ab menu khulte hi #home-screen ek SCREEN-SIZE fixed scroller ban jaata hai (scroll position scrollTop me
+   jaati hai) — bilkul full-screen pages (#sn-page) jaisa, jo hamesha theek chalte hain. Clip ab fixed inset(0) hai, kisi scroll/height par depend nahi. */
+html.pm-open:not(.pm-ovl) #home-screen,html.pm-closing:not(.pm-ovl) #home-screen{position:fixed;top:0;left:var(--pm-l,0);width:var(--pm-w,100%);height:100%;max-height:100%;box-sizing:border-box;overflow:hidden;z-index:1;background:var(--nm-bg,#eef1f7);clip-path:inset(0 round var(--pm-r,28px));will-change:transform;overscroll-behavior:none}
+html.pm-open:not(.pm-ovl) #home-screen{transform:translate3d(var(--pm-shift),0,0) scale(.8)}
+/* #an-nav (position:fixed) #home-screen ke andar hai: transform ke baad fixed ka matlab badal jaata hai aur wo page ke neeche chala jaata tha.
+   Isliye menu khulte waqt nav ko saaf fade-out karte hain, band hote hi wapas aa jaata hai. */
+#an-nav,#sn-nav{transition:opacity .16s ease}
+html.pm-open :is(#an-nav,#sn-nav,#vs-fab),html.pm-closing :is(#an-nav,#sn-nav,#vs-fab){opacity:0;pointer-events:none}
+html.pm-drag #home-screen,html.pm-drag .pm-tgt,html.pm-drag .bm-main,html.pm-drag .main{pointer-events:none}
+html.pm-drag{-webkit-user-select:none;user-select:none}
+/* v6: full-screen pages (#sn-page, #ssp-page, #asp-page, #bm-student) — wahi page seedha chhota hokar khisakta hai.
+   animation:none zaroori hai: smooth-ui ka snOvlIn ("both") transform ko hamesha ke liye pakad leta hai aur drag/scale ko rok deta tha. */
+.pm-tgt{animation:none!important;transform-origin:0 50%;transition:transform var(--pm-t) var(--pm-ease)}
+html.pm-ovl.pm-open .pm-tgt,html.pm-ovl.pm-closing .pm-tgt{clip-path:inset(0 round var(--pm-r,28px));will-change:transform}
+html.pm-ovl.pm-open .pm-tgt{transform:translate3d(var(--pm-shift),0,0) scale(.8)}
+html.pm-ovl.pm-open #pm-menu,html.pm-ovl.pm-closing #pm-menu{z-index:799}
+}
+
+/* ===== 4) PAPER GENERATOR — neeche ke buttons: patli bar + "⋯" sheet (mobile) ===== */
+#qg-bar{display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(185,194,214,.7);background:var(--bg,#e3e8f1);flex-shrink:0}
+#qg-bar .qb-ib{width:42px;height:42px;flex-shrink:0;border:0;border-radius:14px;background:var(--bg,#e3e8f1);color:var(--txt,#232b4a);font-size:1.05rem;box-shadow:3px 3px 7px #b9c2d6,-3px -3px 7px #fff;cursor:pointer}
+#qg-bar .qb-key{height:42px;border:0;border-radius:14px;padding:0 10px;font-weight:800;font-size:.72rem;color:#fff;background:linear-gradient(135deg,#e8631a,#c2410c);cursor:pointer;white-space:nowrap}
+#qg-bar .qb-pri{flex:1;min-width:0;height:42px;border:0;border-radius:14px;padding:0 6px;font-weight:800;font-size:.74rem;color:#fff;background:linear-gradient(135deg,#27ae60,#1f9d57);box-shadow:3px 3px 7px #b9c2d6;cursor:pointer;white-space:nowrap}
+#qg-sheet{display:none;position:fixed;inset:0;z-index:300;background:rgba(27,33,64,.5);align-items:flex-end}
+#qg-sheet.on{display:flex}
+#qg-sheet .qs-sh{width:100%;max-height:80dvh;overflow:auto;background:var(--bg,#e3e8f1);border-radius:26px 26px 0 0;padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px));animation:qgUp .28s ease}
+@keyframes qgUp{from{transform:translateY(100%)}}
+#qg-sheet .qs-grab{width:42px;height:4px;border-radius:9px;background:#b9c2d6;margin:0 auto 10px}
+#qg-sheet h4{margin:0 0 10px;font-size:.85rem;color:var(--txt2,#5d6786)}
+#qg-sheet .sidebar-actions{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;padding:0!important;border:0!important}
+#qg-sheet .sidebar-actions .btn{grid-column:auto!important;width:100%;min-height:62px;display:flex;align-items:center;justify-content:flex-start;border:0!important;border-radius:16px!important;padding:10px 12px!important;text-align:left;white-space:normal;line-height:1.25;font-size:.76rem!important;font-weight:800;background:var(--bg,#e3e8f1)!important;color:var(--txt,#232b4a)!important;box-shadow:4px 4px 9px #b9c2d6,-4px -4px 9px #fff!important}
+#qg-sheet .sidebar-actions .btn[onclick*="clearPaper"]{color:#c62828!important}
+#qg-sheet .sidebar-actions .btn.hidden{display:none!important}
+#qg-sheet [onclick*="goBackFromGenerator"],#qg-sheet [onclick*="switchMainTab"],#qg-sheet [onclick*="savePaperAsDraft"]{display:none!important}
+
+/* ===== 5) PAPER GENERATOR (iframe ke andar): layout kabhi scroll na ho — .app poori screen par pakka ===== */
+@media screen{
+  html:has(.app>#sidebar.sidebar),body:has(.app>#sidebar.sidebar){height:100%;overflow:hidden;overscroll-behavior:none}
+  body:has(.app>#sidebar.sidebar) .app{position:fixed;inset:0;width:100%;height:auto}
+  body:has(.app>#sidebar.sidebar) .main{min-height:0;min-width:0}
+}
+
+/* ===== 6) ADMIN PAGE: generator iframe fixed (bahar ka scroll lock) ===== */
+html.gen-open{overflow:hidden!important;overscroll-behavior:none}
+html.gen-open #generator-box{position:fixed;left:0;right:0;top:var(--gen-top,56px);bottom:calc(var(--snh,64px) + 24px + env(safe-area-inset-bottom,0px));z-index:700;background:#e3e8f1}
+html.gen-open #generator-box #qgen-iframe{display:block;width:100%;height:100%!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important}
+
+/* ===== v10: ARC MENU (Admin + Student) — same neumorphism theme, items gol arc par (curvature ka center LEFT me) ===== */
+@media(max-width:820px){
+#pm-menu{background:var(--nm-bg,#e3e8f1);padding:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#pm-menu .pm-who{color:var(--nm-ink,#232b4a);left:20px;top:22px;z-index:3}
+#pm-menu .pm-who img{border-radius:10px;box-shadow:var(--nm-out-sm,4px 4px 9px #b9c2d6,-4px -4px 9px #fff)}
+#pm-menu .pm-x{left:20px;right:auto;top:70px;width:40px;height:40px;background:var(--nm-bg,#e3e8f1);color:var(--nm-ink,#232b4a);box-shadow:var(--nm-out-sm,4px 4px 9px #b9c2d6,-4px -4px 9px #fff);font-size:16px;z-index:3}
+#pm-menu #pm-items{position:absolute;inset:0;--pm-lab:140px}
+#pm-menu .pm-track{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+#pm-menu .pm-hub{position:absolute;width:62px;height:62px;border-radius:50%;pointer-events:none;box-shadow:var(--nm-in-sm,inset 3px 3px 6px #b9c2d6,inset -3px -3px 6px #fff)}
+#pm-menu .pm-ai{position:absolute;left:0;top:0;display:flex;align-items:center;gap:12px;color:var(--nm-mut,#5d6786);white-space:nowrap;cursor:pointer;will-change:transform,opacity;transform-origin:23px 23px;touch-action:none}
+#pm-menu .pm-ic{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--nm-bg,#e3e8f1);box-shadow:var(--nm-out-sm,4px 4px 9px #b9c2d6,-4px -4px 9px #fff);transition:background .15s,color .15s,box-shadow .15s}
+#pm-menu .pm-ic svg{width:22px;height:22px;stroke:currentColor}
+#pm-menu .pm-lb{font-size:15px;font-weight:700;letter-spacing:.2px;max-width:var(--pm-lab);overflow:hidden;text-overflow:ellipsis;transition:color .15s}
+#pm-menu .pm-ai.sel{color:var(--nm-ink,#232b4a)}
+#pm-menu .pm-ai.sel .pm-ic{background:var(--nm-btn,linear-gradient(145deg,#dd530d,#b83a09));color:#fff;box-shadow:var(--nm-accent-glow,5px 5px 12px rgba(184,58,9,.35),-4px -4px 10px #fff)}
+#pm-menu .pm-ai.sel .pm-lb{font-weight:800}
+}

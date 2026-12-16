@@ -1,0 +1,16 @@
+Zip upload se GitHub par purani files delete NAHI hoti. Ye files GitHub repo me haath se delete karein (public repo me kisi ko nahi dikhni chahiye):
+
+  sign-apk.bat                 (isme keystore ke passwords + aapka Windows username hai — URGENT)
+  AUDIT_RESULT.md              (khule security ched ki list)
+  NOTES_v403_SECURITY.md
+  NOTES_v408.md
+  NOTES_v408_NO_ANON.md
+  NOTES_v409_PASSWORDS.md
+  docs/XSS_INVENTORY.md
+  docs/SECURITY_HARDENING_v409.md
+  docs/APP_CHECK.md
+  docs/DATA_BREACH_PLAYBOOK.md
+  DELETE_THESE.txt, DELETE_FROM_REPO.txt
+  own-live.js, read-meter.js, owner-reads.js   (purani, kahin use nahi)
+
+Ye sab files private-docs.zip me rakhi hain — apne PC par save kar lein.
