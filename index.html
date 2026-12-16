@@ -161,6 +161,7 @@
   <link rel="stylesheet" href="neumorphism.css?v=1">
   <link rel="stylesheet" href="push-menu.css?v=12">
   <link rel="stylesheet" href="vs-ui.css?v=4">
+  <link rel="stylesheet" href="app-revamp.css?v=1">
 </head>
 <body>
 
@@ -1160,8 +1161,8 @@
           <div class="cd-grid">
             <button type="button" class="cd-card cd-blue" onclick="showTestsSubTab('create')">
               <div class="cd-card-top"><div class="cd-icon-circle">➕</div><span class="cd-badge">New</span></div>
-              <div class="cd-card-title">Create Test</div>
-              <div class="cd-card-sub">Create or edit a test</div>
+              <div class="cd-card-title">Test Details</div>
+              <div class="cd-card-sub">Naam, marks, time set karein — questions baad me bhi jud sakte hain</div>
               <div class="cd-card-bottom"><span class="cd-arrow-btn">→</span></div>
             </button>
             <button type="button" class="cd-card cd-purple" onclick="showTestsSubTab('list')">
@@ -1185,14 +1186,15 @@
           <div id="create-drafts-legacy" style="margin-top:10px;"></div>
         </div>
         <form id="test-form" class="card">
-          <h3 class="section-title">Create / Edit Test</h3>
-          <div class="field-row"><label for="test-title">Test Title</label><input id="test-title" type="text" required /></div>
+          <h3 class="section-title">Test Details</h3>
+          <p class="muted-text" style="margin:0 0 10px;">Yahan se sirf test ka naam, marks aur time set hota hai. Questions Paper Generator ke draft se aate hain; bina question ka (upcoming) test bhi bana sakte hain.</p>
+          <div class="field-row"><label for="test-title">Test Title</label><input id="test-title" type="text" required placeholder="e.g. Weekly Test 1" /></div>
           <div class="field-row">
             <label for="test-category">Category (optional)</label>
             <input id="test-category" type="text" placeholder="e.g. Percentage, Ratio and Proportion" />
           </div>
-          <div class="field-row"><label for="test-minutes">Duration (min)</label><input id="test-minutes" type="number" value="30" /></div>
-          <div class="field-row"><label for="test-marks">Marks / Question</label><input id="test-marks" type="number" value="2" step="0.25" /></div>
+          <div class="field-row"><label for="test-minutes">Duration (min)</label><input id="test-minutes" type="number" min="1" required placeholder="e.g. 30" /></div>
+          <div class="field-row"><label for="test-marks">Marks / Question (MCQ default 1)</label><input id="test-marks" type="number" value="1" step="0.25" /></div>
           <div class="field-row">
             <label for="test-attempt-limit">MCQ Attempt Limit (optional)</label>
             <input id="test-attempt-limit" type="number" min="1" placeholder="e.g. 90 (blank = attempt all MCQs)" />
@@ -1226,7 +1228,8 @@
             </div>
           </div>
 
-          <div class="field-row" id="send-to-generator-row" style="margin-top:6px;">
+          <div class="field-row" id="rv-draft-row" style="margin-top:6px;"><label for="rv-draft-pick">Draft se questions jodein (optional)</label><select id="rv-draft-pick"><option value="">— Abhi koi question nahi (upcoming test) —</option></select></div>
+          <div class="field-row" id="send-to-generator-row" style="margin-top:6px;display:none;">
             <button type="button" id="send-to-generator-btn" class="btn-secondary" style="background:#1f9d8f;color:#fff;border:none;font-weight:700;">📄 Add Questions in Paper Generator →</button>
           </div>
           <div class="hidden">
@@ -1240,7 +1243,7 @@
               <select id="active-section-select"></select>
             </div>
           </div>
-          <hr />
+          <div id="rv-addq-hidden" style="display:none"><hr />
           <h4>Add Questions</h4>
           <!-- From bank -->
           <div class="field-row">
@@ -1258,7 +1261,7 @@
               <button type="button" id="delete-chapter-btn" onclick="deleteSelectedChapter()" style="display:none;background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:.8rem;cursor:pointer;font-weight:700;white-space:nowrap;">🗑️ Delete Chapter</button>
             </div>
           </div>
-          <div id="test-bank-list" class="list-box"></div>
+          <div id="test-bank-list" class="list-box"></div></div>
           <hr />
           <div class="hidden">
             <h4>Manual Question (HI)</h4>
@@ -1297,7 +1300,7 @@
           <div id="draft-count" class="badge-info">0 questions added</div>
           <div id="draft-list" class="list-box"></div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px;">
-            <button type="submit" class="btn-primary">💾 Save Test Online</button>
+            <button type="submit" class="btn-primary">💾 Save Test</button>
             <button type="button" id="save-draft-btn" class="btn-draft">📝 Save as Draft</button>
           </div>
           <div id="draft-save-status" style="display:none;margin-top:8px;padding:8px 12px;border-radius:8px;font-size:.85rem;font-weight:600;"></div>
@@ -2371,5 +2374,6 @@ B"></textarea>
 <script src="vs-ui.js?v=4" defer></script>
 <script src="student-settings-pro.js" defer></script>
 <script src="smooth-ui.js?v=5" defer></script>
+<script src="app-revamp.js?v=1" defer></script>
 </body>
 </html>

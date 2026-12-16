@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="qgen-style.css?v=20261018-sets"/>
 <link rel="stylesheet" href="neumorphism-qgen.css?v=1">
 <link rel="stylesheet" href="push-menu.css?v=6">
+<link rel="stylesheet" href="qgen-revamp.css?v=1">
 </head>
 <body>
 
@@ -40,11 +41,11 @@
 
     <!-- Tab Switcher -->
     <div class="side-tabs">
-      <button class="side-tab active" id="stab-bank" onclick="switchSideTab('bank')">📄 Generator</button>
+      <button class="side-tab active" id="stab-bank" onclick="switchSideTab('bank')">📚 Questions</button>
       <button class="side-tab" id="stab-add"  onclick="switchSideTab('add')">✏️ Add New</button>
       <button class="side-tab" id="stab-bulk" onclick="switchSideTab('bulk')">📦 Bulk Add</button>
       <button class="side-tab" id="stab-draftedit" onclick="switchSideTab('draftedit')">📋 Draft Edit</button>
-      <button class="side-tab" id="stab-settings" onclick="switchSideTab('settings')">⚙️ Settings</button>
+      <button class="side-tab" id="stab-settings" onclick="switchSideTab('settings')">📝 Test Details</button>
     </div>
 
     <!-- Section tabs (shown when section mode is ON) -->
@@ -302,22 +303,22 @@ Model Answer: समाजवाद एक आर्थिक व्यवस्
 
     <!-- ── SETTINGS TAB ── -->
     <div class="side-panel hidden" id="panel-settings">
-      <div class="form-group">
+      <div class="form-group" style="display:none">
         <label>Test Number</label>
-        <input id="testNo" type="text" value="4" oninput="syncHeader()"/>
+        <input id="testNo" type="text" value="" oninput="syncHeader()"/>
       </div>
       <div class="form-group">
-        <label>Subject / Topic</label>
-        <input id="subject" type="text" value="Combined AUB" oninput="syncHeader()"/>
+        <label>Test ka naam</label>
+        <input id="subject" type="text" value="" placeholder="e.g. Weekly Test 1" oninput="syncHeader()"/>
       </div>
       <div class="form-row">
         <div class="form-group">
           <label>Max Marks</label>
-          <input id="maxMarks" type="number" value="100" oninput="syncHeader()"/>
+          <input id="maxMarks" type="number" min="1" value="" placeholder="e.g. 100" oninput="syncHeader()"/>
         </div>
         <div class="form-group">
           <label>Time (min)</label>
-          <input id="timeMin" type="number" value="27" oninput="syncHeader()"/>
+          <input id="timeMin" type="number" min="1" value="" placeholder="e.g. 30" oninput="syncHeader()"/>
         </div>
       </div>
       <div class="form-group">
@@ -326,7 +327,7 @@ Model Answer: समाजवाद एक आर्थिक व्यवस्
       </div>
       <div class="form-group">
         <label>Instructions (Hindi)</label>
-        <textarea id="instructions" rows="2">सभी प्रश्न अनिवार्य हैं। प्रत्येक प्रश्न के लिए एक ही सही उत्तर है।</textarea>
+        <textarea id="instructions" rows="2" placeholder="Students ke liye instructions (optional)" oninput="syncHeader()"></textarea>
       </div>
       <div class="form-group qg-sets-box" id="qgSetsBox">
         <label>Number of Sets (Multiple Sets)</label>
@@ -341,7 +342,7 @@ Model Answer: समाजवाद एक आर्थिक व्यवस्
         <button type="button" class="btn btn-sm btn-outline full" id="setRegenBtn" style="display:none" onclick="window.QGSets&amp;&amp;QGSets.regenerate()">🔀 Sets dobara shuffle karein</button>
         <div class="qg-set-info" id="setInfo">1 set = purana tareeka. 2–5 chunne par Set B–E auto-shuffle se banenge.</div>
       </div>
-      <button class="btn btn-success full" onclick="syncHeader()">✅ Apply Settings</button>
+      <div class="form-row"><button class="btn btn-outline full" onclick="qgClearAll()">✕ Clear</button><button class="btn btn-success full" onclick="savePaperAsDraft()">☁️ Save as Draft</button></div>
     </div>
 
     <!-- Actions bar -->
@@ -386,8 +387,8 @@ Model Answer: समाजवाद एक आर्थिक व्यवस्
 
           <div class="paper-header">
             <div class="paper-header-top">
-              <span class="hbadge">TEST NO. <span id="h-testno">4</span><span id="h-setlabel"></span></span>
-              <span class="htopic" id="h-subject">COMBINED AUB.</span>
+              <span class="hbadge">TEST<span id="h-testno" style="display:none"></span><span id="h-setlabel"></span></span>
+              <span class="htopic" id="h-subject">—</span>
               <span class="hbadge">ON <span id="h-date">——</span></span>
             </div>
             <div class="paper-header-meta">
@@ -460,7 +461,7 @@ Model Answer: समाजवाद एक आर्थिक व्यवस्
 <script src="paper-sets.js?v=1"></script>
 <script src="qgen-sets.js?v=1"></script>
 <script src="qgen-reconcile.js?v=3"></script>
-<script>document.write('<script src="qgen-app.js?v=20261126"><\/script>');</script>
+<script>document.write('<script src="qgen-app.js?v=20261216-rv1"><\/script>');</script>
 <script>document.write('<script src="paper-format-word.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="paper-format-pdf.js?v=' + Date.now() + '"><\/script>');</script>
 <script src="question-slides.js?v=8"></script>
@@ -479,5 +480,6 @@ function updateDraftEditPreview() {
 
 
 <script src="push-menu.js?v=6"></script>
+<script src="qgen-revamp.js?v=1"></script>
 </body>
 </html>
