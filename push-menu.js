@@ -506,8 +506,8 @@
       bar = document.createElement("div"); bar.id = "qg-bar";
       bar.innerHTML = '<button type="button" class="qb-ib" data-f="goBackFromGenerator" aria-label="Admin Panel par wapas">\u2190</button>' +
         '<button type="button" class="qb-key" data-f="switchMainTab">\uD83D\uDD11 Answer Key</button>' +
-        '<button type="button" class="qb-clr" data-f="qgClear">\uD83D\uDDD1\uFE0F Clear</button>' +
-        '<button type="button" class="qb-pri" data-f="qgSave">\u2601\uFE0F Save Draft</button>';
+        '<button type="button" class="qb-pri" data-f="qgSave">\u2601\uFE0F Save Draft</button>' +
+        '<button type="button" class="qb-clr" data-f="qgClear">\uD83D\uDDD1\uFE0F Clear</button>';
       sheet = document.createElement("div"); sheet.id = "qg-sheet";
       sheet.innerHTML = '<div class="qs-sh"><div class="qs-grab"></div><h4>Export aur aur options</h4></div>';
       bar.onclick = function (e) {

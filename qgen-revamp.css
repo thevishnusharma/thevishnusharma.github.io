@@ -74,7 +74,9 @@ body.qg-akey #qgInsFab,body.pm-qg-open #qgInsFab{display:none}
   #panel-bank .bank-search-wrap #bankSearch{grid-column:1/-1}
   #panel-bank .bank-search-wrap select{min-width:0}
   #panel-bank .bank-item{padding:10px}
-  /* neeche ki bar ab paper ke neeche (Back · Answer Key · Clear · Save Draft) */
-  #qg-bar .qb-key{padding:0 9px}
-  #qg-bar .qb-clr{height:42px;border:0;border-radius:14px;padding:0 10px;font-weight:800;font-size:.72rem;color:#c62828;background:var(--bg,#e3e8f1);box-shadow:3px 3px 7px #b9c2d6,-3px -3px 7px #fff;cursor:pointer;white-space:nowrap}
+  /* neeche ki bar (Back · Answer Key · Save Draft · Clear): push-menu.css me */
 }
+
+/* upar ke tabs (Questions · Draft Edit · Sets) chhote */
+.side-tabs{gap:6px!important;padding:5px 12px 3px!important}
+.side-tab{padding:4px 3px!important;font-size:9.6px!important;border-radius:12px!important;white-space:nowrap}

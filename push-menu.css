@@ -66,10 +66,13 @@ html.pm-ovl.pm-open #pm-menu,html.pm-ovl.pm-closing #pm-menu{z-index:799}
 }
 
 /* ===== 4) PAPER GENERATOR — neeche ke buttons: patli bar + "⋯" sheet (mobile) ===== */
-#qg-bar{display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(185,194,214,.7);background:var(--bg,#e3e8f1);flex-shrink:0}
-#qg-bar .qb-ib{width:42px;height:42px;flex-shrink:0;border:0;border-radius:14px;background:var(--bg,#e3e8f1);color:var(--txt,#232b4a);font-size:1.05rem;box-shadow:3px 3px 7px #b9c2d6,-3px -3px 7px #fff;cursor:pointer}
-#qg-bar .qb-key{height:42px;border:0;border-radius:14px;padding:0 10px;font-weight:800;font-size:.72rem;color:#fff;background:linear-gradient(135deg,#e8631a,#c2410c);cursor:pointer;white-space:nowrap}
-#qg-bar .qb-pri{flex:1;min-width:0;height:42px;border:0;border-radius:14px;padding:0 6px;font-weight:800;font-size:.74rem;color:#fff;background:linear-gradient(135deg,#27ae60,#1f9d57);box-shadow:3px 3px 7px #b9c2d6;cursor:pointer;white-space:nowrap}
+#qg-bar{container-type:inline-size;display:flex;gap:5px;align-items:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(185,194,214,.7);background:var(--bg,#e3e8f1);flex-shrink:0}
+#qg-bar .qb-ib{flex:0 0 30px;width:30px;height:30px;border:0;border-radius:10px;padding:0;background:var(--bg,#e3e8f1);color:var(--txt,#232b4a);font-size:.8rem;box-shadow:3px 3px 7px #b9c2d6,-3px -3px 7px #fff;cursor:pointer}
+/* teeno bade button barabar chaude; text bar ki chaudai ke hisaab se chhota-bada hota hai, isliye kabhi katta nahi */
+#qg-bar :is(.qb-key,.qb-pri,.qb-clr){flex:1 1 auto;min-width:0;height:30px;border:0;border-radius:10px;padding:0 2px;font:800 clamp(7px,2.5cqw,9.5px)/1 inherit;white-space:nowrap;overflow:visible;text-align:center;cursor:pointer}
+#qg-bar .qb-key{color:#fff;background:linear-gradient(135deg,#e8631a,#c2410c);box-shadow:3px 3px 7px #b9c2d6}
+#qg-bar .qb-pri{color:#fff;background:linear-gradient(135deg,#27ae60,#1f9d57);box-shadow:3px 3px 7px #b9c2d6}
+#qg-bar .qb-clr{color:#c62828;background:var(--bg,#e3e8f1);box-shadow:3px 3px 7px #b9c2d6,-3px -3px 7px #fff}
 #qg-sheet{display:none;position:fixed;inset:0;z-index:300;background:rgba(27,33,64,.5);align-items:flex-end}
 #qg-sheet.on{display:flex}
 #qg-sheet .qs-sh{width:100%;max-height:80dvh;overflow:auto;background:var(--bg,#e3e8f1);border-radius:26px 26px 0 0;padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px));animation:qgUp .28s ease}
@@ -91,7 +94,9 @@ html.pm-ovl.pm-open #pm-menu,html.pm-ovl.pm-closing #pm-menu{z-index:799}
 
 /* ===== 6) ADMIN PAGE: generator iframe fixed (bahar ka scroll lock) ===== */
 html.gen-open{overflow:hidden!important;overscroll-behavior:none}
-html.gen-open #generator-box{position:fixed;left:0;right:0;top:var(--gen-top,56px);bottom:calc(var(--snh,64px) + 24px + env(safe-area-inset-bottom,0px));z-index:700;background:#e3e8f1}
+html.gen-open #generator-box{position:fixed;left:0;right:0;top:var(--gen-top,56px);bottom:0;z-index:700;background:#e3e8f1}
+/* Paper Generator par neeche ka floating nav (Home / Batch / ...) nahi dikhega */
+html.gen-open :is(#an-nav,#sn-nav,#vs-fab){display:none!important}
 html.gen-open #generator-box #qgen-iframe{display:block;width:100%;height:100%!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important}
 
 /* ===== v10: ARC MENU (Admin + Student) — same neumorphism theme, items gol arc par (curvature ka center LEFT me) ===== */
