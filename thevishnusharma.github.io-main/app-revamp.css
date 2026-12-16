@@ -1,8 +1,0 @@
-/* Admin revamp: profile form admin se hata, result sheet saaf aur full width */
-#student-proof-overlay,[onclick*="openStudentProofForm"],label[for="students-directory-only-incomplete-proof"],#students-directory-only-incomplete-proof{display:none!important}
-#admin-result-test-select ~ div [onclick*="exportToExcel"],[onclick*="exportToExcel()"],[onclick*="exportToPdf()"],[onclick*="bulkSendWhatsApp()"]{display:none!important}
-button[onclick*="window.print()"][style*="margin-left:8px"]{padding:6px 12px!important;font-size:.78rem!important;margin:0 0 0 6px!important;width:auto!important}
-#clear-records{padding:6px 12px!important;font-size:.78rem!important;width:auto!important}
-.board-result-sheet-wrap{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important}
-.board-result-sheet-wrap table{width:100%}
-.board-result-sheet-wrap{overflow:visible!important}
