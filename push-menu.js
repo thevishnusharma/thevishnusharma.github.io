@@ -142,11 +142,11 @@
     sync();
   }
   swipe({
-    scale: 0.82, radius: 26, edge: 0.4,
+    scale: 1, radius: 0, edge: 0.4,
     enabled: function () { return !!qs(); },
     isOpen: function () { var s = qs(); return !!s && s.classList.contains("mobile-open"); },
     el: function () { return document.querySelector(".main"); },
-    shift: function () { return Math.min(window.innerWidth * 0.86, 360); },
+    shift: function () { return window.innerWidth; },
     open: function (silent) { var s = qs(); s.classList.remove("collapsed"); s.classList.add("mobile-open"); if (silent) document.body.classList.add("pm-qg-open"); },
     close: function () { qs().classList.remove("mobile-open"); }
   });
@@ -506,14 +506,16 @@
       bar = document.createElement("div"); bar.id = "qg-bar";
       bar.innerHTML = '<button type="button" class="qb-ib" data-f="goBackFromGenerator" aria-label="Admin Panel par wapas">\u2190</button>' +
         '<button type="button" class="qb-key" data-f="switchMainTab">\uD83D\uDD11 Answer Key</button>' +
-        '<button type="button" class="qb-pri" data-f="savePaperAsDraft">\u2601\uFE0F Save Draft</button>' +
-        '<button type="button" class="qb-ib" id="qg-more" aria-label="Aur options">\u22EF</button>';
+        '<button type="button" class="qb-clr" data-f="qgClear">\uD83D\uDDD1\uFE0F Clear</button>' +
+        '<button type="button" class="qb-pri" data-f="qgSave">\u2601\uFE0F Save Draft</button>';
       sheet = document.createElement("div"); sheet.id = "qg-sheet";
       sheet.innerHTML = '<div class="qs-sh"><div class="qs-grab"></div><h4>Export aur aur options</h4></div>';
       bar.onclick = function (e) {
         var b = e.target.closest("button"); if (!b) return;
-        if (b.id === "qg-more") { sheet.classList.add("on"); return; }
-        var o = orig(b.getAttribute("data-f")); o && o.click();
+        var f0 = b.getAttribute("data-f");
+        if (f0 === "qgClear") { window.qgClearAll && window.qgClearAll(); return; }
+        if (f0 === "qgSave") { window.savePaperAsDraft && window.savePaperAsDraft(); return; }
+        var o = orig(f0); o && o.click();
         if (b.getAttribute("data-f") === "switchMainTab") aside.classList.remove("mobile-open");
       };
       sheet.addEventListener("click", function (e) {
@@ -525,7 +527,7 @@
     function layout() {
       if (!build()) return;
       if (mq.matches && !inSheet) {
-        sheet.querySelector(".qs-sh").appendChild(acts); document.body.appendChild(sheet); aside.appendChild(bar); inSheet = true;
+        sheet.querySelector(".qs-sh").appendChild(acts); document.body.appendChild(sheet); (document.querySelector(".main") || aside).appendChild(bar); inSheet = true;
       } else if (!mq.matches && inSheet) {
         sheet.classList.remove("on"); aside.appendChild(acts); bar.remove(); sheet.remove(); inSheet = false;
       }

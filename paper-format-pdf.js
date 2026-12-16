@@ -51,6 +51,7 @@
     ".pfp-head{text-align:center;background:#E7E6E6;font-weight:bold;font-size:" + (FONT_PX + 1.3) + "px;line-height:" + LH + ";margin:3px 0 4px;}",
     ".pfp-tag{box-sizing:border-box;border:1px solid #000;font-weight:bold;font-size:10px;line-height:13px;text-align:center;width:50px;margin:0 0 3px auto;}",
     ".pfp-instr{font-weight:bold;font-style:italic;font-size:11.3px;line-height:1.35;text-align:center;margin:2px 0 4px;}",
+    ".pfp-ins{font-weight:bold;font-style:italic;font-size:11.3px;line-height:1.35;margin:2px 0 4px;}",
     ".pfp-instr-r{font-weight:bold;font-style:italic;font-size:11.3px;line-height:1.35;text-align:right;margin:0 0 6px;}",
     ".pfp-hdr{display:block;width:" + INNER_W + "px;height:" + Math.round(INNER_W * 63 / 451) + "px;}",
     ".pfp-sheet .katex{font-size:1.05em;}"
@@ -88,20 +89,26 @@
     if (html != null) d.innerHTML = html;
     return d;
   }
+  function insTop(wrap, q) { (q.__ins || []).forEach(function (t) { wrap.appendChild(mk("div", "pfp-ins", esc(t))); }); }
+  function insBottom(wrap, q) { (q.__insAfter || []).forEach(function (t) { wrap.appendChild(mk("div", "pfp-ins", esc(t))); }); }
   function mcqEl(n, q, heading) {
     var wrap = mk("div", "pfp-q");
     if (heading) wrap.appendChild(mk("div", "pfp-head", esc(heading)));
+    insTop(wrap, q);
     wrap.appendChild(mk("div", "pfp-stem", '<span class="pfp-n">' + n + ". </span>" + esc(q.text)));
     var o = q.opts || [], L = ["A", "B", "C", "D"], g = mk("div", "pfp-opts");
     for (var i = 0; i < 4; i++) g.appendChild(mk("div", "pfp-opt", "[" + L[i] + "] " + esc(o[i])));
     wrap.appendChild(g);
+    insBottom(wrap, q);
     mathify(wrap);
     return wrap;
   }
   function subEl(n, q, heading) {
     var wrap = mk("div", "pfp-sub");
     if (heading) wrap.appendChild(mk("div", "pfp-head", esc(heading)));
+    insTop(wrap, q);
     wrap.appendChild(mk("div", "", '<span class="pfp-n">' + n + ". </span>" + esc(q.text)));
+    insBottom(wrap, q);
     mathify(wrap);
     return wrap;
   }
@@ -144,6 +151,7 @@
 
   /* ---- ek set ke sheets (HTML) ----------------------------------------- */
   function buildSheets(all, hd, pngUrl, host, H) {
+    try { if (window.QGInsApi) all = QGInsApi.withIns(all); } catch (e) {}
     var secMap = H.sectionMap(all.length), mcq = [], mcqSec = [], sub = [], subSec = [];
     all.forEach(function (q, i) {
       if (q.qType === "subjective") { sub.push(q); subSec.push(secMap ? secMap[i] : ""); }

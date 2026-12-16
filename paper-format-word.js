@@ -175,7 +175,7 @@
       })
     };
   }
-  function mcqBlock(n, q) {
+  function mcqBlock0(n, q) {
     var sh = mathToWordHtml(q.text || ""), s = est(sh, n + ". ", TXT_W, PT);
     var out = [new docx.Paragraph({
       spacing: sp(s.math, 20),
@@ -195,7 +195,7 @@
     }));
     return { children: out, h: (h + SPACER + BLOCK_PAD) * SAFETY };
   }
-  function subBlock(n, q) {
+  function subBlock0(n, q) {
     var html = mathToWordHtml(q.text || ""), e = est(html, n + ". ", INNER_W - 40, PT + 0.5);
     return {
       h: (e.h + e.lines * 20 + 100 + BLOCK_PAD) * SAFETY,
@@ -205,6 +205,26 @@
       })]
     };
   }
+  /* ---- instructions (paper me kahin bhi) — QGInsApi (qgen-revamp.js) se ---- */
+  function insBlock(texts, width) {
+    var paras = [], h = 0;
+    texts.forEach(function (t) {
+      var lines = Math.max(1, Math.ceil(String(t).length * PT * 10 * 1.08 / Math.max(1000, width)));
+      paras.push(new docx.Paragraph({
+        spacing: { line: LH, lineRule: docx.LineRuleType.EXACT, before: 20, after: 60 },
+        children: [new docx.TextRun({ text: String(t), bold: true, italics: true, size: SZ })]
+      }));
+      h += lines * LH + 80;
+    });
+    return { paras: paras, h: h };
+  }
+  function withIns(b, q, width) {
+    if (q.__ins && q.__ins.length) { var pre = insBlock(q.__ins, width); b.children = pre.paras.concat(b.children); b.h += pre.h * SAFETY; }
+    if (q.__insAfter && q.__insAfter.length) { var post = insBlock(q.__insAfter, width); b.children = b.children.concat(post.paras); b.h += post.h * SAFETY; }
+    return b;
+  }
+  function mcqBlock(n, q) { return withIns(mcqBlock0(n, q), q, TXT_W); }
+  function subBlock(n, q) { return withIns(subBlock0(n, q), q, INNER_W - 40); }
   function colCell(blocks, w, isRight, extra) {
     var kids = [];
     blocks.forEach(function (b, i) {
@@ -385,6 +405,7 @@
 
   /* ---- ek set ka Word document banao ---------------------------------- */
   function buildPaperDoc(all, hdrData, png, askDrop) {
+    try { if (window.QGInsApi) all = QGInsApi.withIns(all); } catch (e) {}
     var secMap = sectionMap(all.length), mcq = [], mcqSec = [], sub = [], subSec = [];
     all.forEach(function (q, i) {
       if (q.qType === "subjective") { sub.push(q); subSec.push(secMap ? secMap[i] : ""); }
