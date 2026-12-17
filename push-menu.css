@@ -94,7 +94,7 @@ html.pm-ovl.pm-open #pm-menu,html.pm-ovl.pm-closing #pm-menu{z-index:799}
 
 /* ===== 6) ADMIN PAGE: generator iframe fixed (bahar ka scroll lock) ===== */
 html.gen-open{overflow:hidden!important;overscroll-behavior:none}
-html.gen-open #generator-box{position:fixed;left:0;right:0;top:var(--gen-top,56px);bottom:0;z-index:700;background:#e3e8f1}
+html.gen-open #generator-box{position:fixed;left:0;right:0;top:0;bottom:0;z-index:700;background:#e3e8f1}
 /* Paper Generator par neeche ka floating nav (Home / Batch / ...) nahi dikhega */
 html.gen-open :is(#an-nav,#sn-nav,#vs-fab){display:none!important}
 html.gen-open #generator-box #qgen-iframe{display:block;width:100%;height:100%!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important}

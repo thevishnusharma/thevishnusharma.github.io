@@ -80,3 +80,17 @@ body.qg-akey #qgInsFab,body.pm-qg-open #qgInsFab{display:none}
 /* upar ke tabs (Questions · Draft Edit · Sets) chhote */
 .side-tabs{gap:6px!important;padding:5px 12px 3px!important}
 .side-tab{padding:4px 3px!important;font-size:9.6px!important;border-radius:12px!important;white-space:nowrap}
+
+/* ═════ Paper page ka upar ka bar — slide preview jaisa (mobile) ═════ */
+.qg-exit{display:none}
+@media(max-width:820px){
+  html body .topbar{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;padding:max(10px,env(safe-area-inset-top,0px)) 12px 8px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+  html body .topbar .main-tabs{display:flex!important;grid-template-columns:none!important;flex:0 1 auto!important;width:auto!important;gap:8px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+  html body .topbar .main-tabs>button{width:auto!important;min-width:0!important;min-height:0!important;height:38px!important;margin:0!important;padding:0 14px!important;border:0!important;border-radius:14px!important;background:var(--qg-bg)!important;color:var(--qg-o2)!important;box-shadow:var(--qg-sh)!important;font:800 .78rem Inter,system-ui,sans-serif!important;white-space:nowrap!important;line-height:1!important}
+  html body .topbar .main-tabs>.qg-exit{display:inline-flex!important;align-items:center;justify-content:center;width:38px!important;padding:0!important;font-size:1.05rem!important;color:var(--qg-ink)!important}
+  html body .topbar .main-tabs>.qgen-options-btn{width:38px!important;padding:0!important;font-size:1.05rem!important}
+  html body .topbar #mtab-answerkey{display:none!important}
+  html body .topbar .topbar-right{display:flex!important;grid-template-columns:none!important;width:auto!important;margin-left:auto!important;gap:0!important}
+  html body .topbar .topbar-right>:not(.badge){display:none!important}
+  html body .topbar .topbar-right .badge{display:flex!important;align-items:center;width:auto!important;min-height:0!important;height:34px!important;margin:0!important;padding:0 12px!important;border:0!important;border-radius:20px!important;background:var(--qg-bg)!important;color:var(--qg-o2)!important;box-shadow:inset 3px 3px 7px #b9c2d6,inset -3px -3px 7px #fff!important;font:800 .78rem Inter,system-ui,sans-serif!important;white-space:nowrap!important}
+}

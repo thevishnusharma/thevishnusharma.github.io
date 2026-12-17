@@ -9,11 +9,28 @@
   function top() {
     /* v411: Attendance/Classes (sac-ov) aur Question Reports (qra-ov) ab Back se band hote hain */
     if (vis($("qra-ov"))) return "qra-ov";
+    if (genOn()) return "generator-box";
     if (vis($("sac-ov"))) return "sac-ov";
     if (vis($("bm-admin"))) return "bm-admin";
     if (vis($("bm-student"))) return "bm-student";
     var p = $("sn-page"); if (p && p.style.display === "block") return "sn-page";
     return "";
+  }
+  /* Paper Generator (admin ke andar iframe, full screen): Back = pehle panel/sheet band, phir Answer Key se Preview, phir Admin Panel */
+  function genOn() { var g = $("generator-box"); return !!g && g.isConnected && !g.classList.contains("hidden") && g.getClientRects().length > 0; }
+  function genBack() {
+    try {
+      var f = $("qgen-iframe"), w = f && f.contentWindow, d = w && w.document;
+      if (d) {
+        var sb = d.getElementById("sidebar");
+        if (sb && sb.classList.contains("mobile-open")) { sb.classList.remove("mobile-open"); d.body.classList.remove("pm-qg-open"); return true; }
+        var sh = d.getElementById("qg-sheet");
+        if (sh && sh.classList.contains("on")) { sh.classList.remove("on"); return true; }
+        if (d.body.classList.contains("qg-akey") && w.switchMainTab) { w.switchMainTab("preview"); return true; }
+      }
+    } catch (e) {}
+    try { if (window.vsAdminHome) window.vsAdminHome(); else if (window.backToAdminDashboard) window.backToAdminDashboard(); } catch (e) {}
+    return false;
   }
   function ctx() { try { return window.VSBatch && window.VSBatch.ctx ? window.VSBatch.ctx() : null; } catch (e) { return null; } }
   function push() { try { history.pushState(Object.assign({}, history.state || {}, { ov: 1 }), "", location.href); pushed = true; } catch (e) {} }
@@ -24,7 +41,7 @@
   }
   function sched() { if (!raf) raf = requestAnimationFrame(check); }
   function attach() {
-    ["bm-admin", "bm-student", "sn-page", "sac-ov", "qra-ov"].forEach(function (id) {
+    ["bm-admin", "bm-student", "sn-page", "sac-ov", "qra-ov", "generator-box"].forEach(function (id) {
       var el = $(id); if (el && watched[id] !== el) { watched[id] = el; new MutationObserver(sched).observe(el, { attributes: true, attributeFilter: ["class", "style"] }); }
     });
     sched();
@@ -38,6 +55,7 @@
 
   /* Back dabane par: true = overlay abhi bhi khula (ek level peeche gaye), false = band ho gaya */
   function back(t) {
+    if (t === "generator-box") return genBack();
     if (t === "qra-ov") { var q = $("qra-ov"); q && (q.style.display = "none"); return false; }
     if (t === "sac-ov") { var a0 = $("sac-ov"); a0 && a0.classList.add("sac-hide"); return false; }
     var c = ctx();
