@@ -142,11 +142,11 @@
     sync();
   }
   swipe({
-    scale: 1, radius: 0, edge: 0.4,
+    scale: 0.88, radius: 26, edge: 0.4,
     enabled: function () { return !!qs(); },
     isOpen: function () { var s = qs(); return !!s && s.classList.contains("mobile-open"); },
     el: function () { return document.querySelector(".main"); },
-    shift: function () { return window.innerWidth; },
+    shift: function () { return window.innerWidth * 0.86; },
     open: function (silent) { var s = qs(); s.classList.remove("collapsed"); s.classList.add("mobile-open"); if (silent) document.body.classList.add("pm-qg-open"); },
     close: function () { qs().classList.remove("mobile-open"); }
   });
@@ -527,7 +527,7 @@
     function layout() {
       if (!build()) return;
       if (mq.matches && !inSheet) {
-        sheet.querySelector(".qs-sh").appendChild(acts); document.body.appendChild(sheet); (document.querySelector(".main") || aside).appendChild(bar); inSheet = true;
+        sheet.querySelector(".qs-sh").appendChild(acts); document.body.appendChild(sheet); aside.appendChild(bar); inSheet = true;
       } else if (!mq.matches && inSheet) {
         sheet.classList.remove("on"); aside.appendChild(acts); bar.remove(); sheet.remove(); inSheet = false;
       }
