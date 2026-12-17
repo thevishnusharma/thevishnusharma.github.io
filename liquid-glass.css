@@ -60,7 +60,7 @@ a{color:var(--lg-blue)}
 /* coloured dashboard cards: keep glass, add a soft tint */
 :is(#student-dashboard-home,#admin-dashboard-home,.cd-grid) .cd-card.cd-blue{background:linear-gradient(145deg,rgba(255,255,255,.6),rgba(120,185,255,.34))!important}
 :is(#student-dashboard-home,#admin-dashboard-home,.cd-grid) .cd-card.cd-green{background:linear-gradient(145deg,rgba(255,255,255,.6),rgba(190,150,255,.34))!important}
-:is(#student-dashboard-home,#admin-dashboard-home,.cd-grid) .cd-card.cd-orange{background:linear-gradient(145deg,rgba(255,255,255,.6),rgba(255,170,150,.34))!important}
+:is(#student-dashboard-home,#admin-dashboard-home,.cd-grid) .cd-card.cd-orange{background:linear-gradient(145deg,rgba(255,255,255,.6),rgba(190,155,250,.34))!important}
 :is(#student-dashboard-home,#admin-dashboard-home,.cd-grid) .cd-card.cd-teal{background:linear-gradient(145deg,rgba(255,255,255,.6),rgba(130,235,200,.34))!important}
 :is(#student-dashboard-home,#admin-dashboard-home,.cd-grid) .cd-card.cd-purple,:is(#student-dashboard-home,#admin-dashboard-home,.cd-grid) .cd-card.cd-indigo{background:linear-gradient(145deg,rgba(255,255,255,.6),rgba(160,160,255,.34))!important}
 :is(#student-dashboard-home,#admin-dashboard-home,.cd-grid) .cd-card.cd-gold,:is(#student-dashboard-home,#admin-dashboard-home,.cd-grid) .cd-card.cd-pink,:is(#student-dashboard-home,#admin-dashboard-home,.cd-grid) .cd-card.cd-red{background:linear-gradient(145deg,rgba(255,255,255,.6),rgba(255,200,130,.34))!important}

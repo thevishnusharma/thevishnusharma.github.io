@@ -29,7 +29,7 @@
   function loadHol(c) { return c.authReady().then(function () { return holDoc(c).get(); }).then(function (d) { return d.exists ? (d.data().list || []) : []; }); }
   function saveHol(c, list) { return holDoc(c).set({ list: list, updatedAt: c.FV().serverTimestamp() }); }
 
-  var SUBC = ["#e8641c", "#0e9f8e", "#3b6fd4", "#d1456b", "#c98a12", "#7a5c3e", "#2c7a9b"];
+  var SUBC = ["#2645de", "#0e9f8e", "#3b6fd4", "#d1456b", "#c98a12", "#7a5c3e", "#2c7a9b"];
   function subC(n) { var h = 0; String(n || "").toLowerCase().split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return SUBC[h % SUBC.length]; }
   function modeChip(s) { return s.mode === "both" ? "Offline + Online" : s.mode === "online" ? "Online" : "Offline"; }
 

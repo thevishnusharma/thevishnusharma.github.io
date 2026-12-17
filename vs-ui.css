@@ -52,7 +52,7 @@ html.vs-q-open #vs-qmenu button{opacity:1;transform:none;pointer-events:auto}
 #vs-tip{position:fixed;right:14px;bottom:calc(10px + var(--vs-fab,58px) + 20px + env(safe-area-inset-bottom,0px));width:min(280px,calc(100vw - 28px));box-sizing:border-box;z-index:1190;
   padding:14px 16px 12px;border-radius:22px;background:var(--nm-grad);color:#fff;box-shadow:var(--nm-accent-glow);opacity:0;transform:translateY(10px) scale(.96);transform-origin:bottom right;transition:opacity .2s,transform .28s cubic-bezier(.3,1.4,.5,1)}
 #vs-tip.in{opacity:1;transform:none}
-#vs-tip:after{content:"";position:absolute;right:calc(var(--vs-fab,58px)/2 - 8px);bottom:-7px;width:16px;height:16px;background:#c2410c;transform:rotate(45deg);border-radius:3px}
+#vs-tip:after{content:"";position:absolute;right:calc(var(--vs-fab,58px)/2 - 8px);bottom:-7px;width:16px;height:16px;background:#3615b9;transform:rotate(45deg);border-radius:3px}
 .vs-tip-h{display:flex;align-items:center;gap:8px;font-size:.92rem}
 #vs-tip p{margin:6px 0 10px;font-size:.8rem;line-height:1.4;opacity:.96;color:#fff}
 .vs-tip-b{display:flex;justify-content:flex-end;gap:8px}

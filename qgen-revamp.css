@@ -1,5 +1,5 @@
 /* Paper Generator revamp v2 — app ka wahi orange neumorphism theme */
-:root{--qg-o1:#e8631a;--qg-o2:#c2410c;--qg-ink:#232b4a;--qg-mut:#5d6786;--qg-bg:#e3e8f1;--qg-sh:5px 5px 12px #b9c2d6,-4px -4px 10px #fff}
+:root{--qg-o1:#2445de;--qg-o2:#3615b9;--qg-ink:#232b4a;--qg-mut:#5d6786;--qg-bg:#e3e8f1;--qg-sh:5px 5px 12px #b9c2d6,-4px -4px 10px #fff}
 
 /* sirf draft banane/edit karne wala flow: add/bulk tabs aur extra buttons nahi */
 #stab-add,#stab-bulk,#panel-add,#panel-bulk{display:none!important}
@@ -45,7 +45,7 @@
 .qg-b.o{color:#fff;background:linear-gradient(145deg,var(--qg-o1),var(--qg-o2));box-shadow:var(--qg-sh)}
 .qg-b.g{color:#fff;background:linear-gradient(145deg,#2ab56a,#1a8a4b);box-shadow:var(--qg-sh)}
 .qg-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
-.qg-chips button{border:0;border-radius:14px;padding:7px 11px;background:#ffe9d6;color:var(--qg-o2);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.qg-chips button{border:0;border-radius:14px;padding:7px 11px;background:#d8eefd;color:var(--qg-o2);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 .qg-mi{display:block;width:100%;text-align:left;border:0;border-radius:12px;padding:13px;margin-bottom:6px;background:var(--qg-bg);color:var(--qg-ink);font:inherit;font-weight:700;font-size:14px;box-shadow:var(--qg-sh);cursor:pointer}
 .qg-mi.red{color:#c62828}.qg-mi.mut{text-align:center;color:var(--qg-mut);box-shadow:none}
 @media(min-width:821px){.qg-ov{align-items:center}.qg-sheet{border-radius:22px}}
@@ -95,7 +95,7 @@ body.qg-akey #qgInsFab,body.pm-qg-open #qgInsFab{display:none}
   html body .topbar #mtab-preview.active{box-shadow:var(--qg-ish,inset 3px 3px 7px #b9c2d6,inset -3px -3px 7px #fff)!important}
   html body .topbar .badge{order:5;margin-left:auto!important;border-radius:14px!important;color:var(--qg-o2)!important;box-shadow:inset 3px 3px 7px #b9c2d6,inset -3px -3px 7px #fff!important}
   html body .topbar .topbar-right>.btn{order:7;flex:1 1 0!important;height:26px!important;border-radius:9px!important;padding:0 3px!important}
-  html body .topbar .topbar-right>[onclick*="exportPaperFormatWord"]{order:8;background:linear-gradient(145deg,#e8631a,#c2410c)!important;color:#fff!important}
+  html body .topbar .topbar-right>[onclick*="exportPaperFormatWord"]{order:8;background:linear-gradient(145deg,#2445de,#3615b9)!important;color:#fff!important}
   html body .topbar .topbar-right>[onclick*="exportPaperFormatPDF"]{order:9;background:linear-gradient(145deg,#e5484d,#c62828)!important;color:#fff!important}
   html body .topbar .topbar-right>[onclick*="openQuestionSlides"]{order:10;background:linear-gradient(145deg,#2d8cf0,#1d5fd0)!important;color:#fff!important}
 }

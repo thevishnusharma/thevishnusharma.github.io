@@ -38,7 +38,7 @@
     idc: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.8-2 5.2-2 6 0M14 9h4M14 13h4"/>'
   };
   var ico = function (n) { return '<svg class="ssp-i" viewBox="0 0 24 24">' + (IC[n] || "") + "</svg>"; };
-  var TILE = { pur: "#8cd0c7", orc: "linear-gradient(135deg,#fb923c,#c2410c)", idg: "#818cf8", ind: "#3d5a80", amb: "linear-gradient(135deg,#fbbf24,#ea580c)", tea: "linear-gradient(135deg,#2dd4bf,#0f766e)", blu: "linear-gradient(135deg,#60a5fa,#1d4ed8)", gry: "linear-gradient(135deg,#94a3b8,#475569)", pnk: "linear-gradient(135deg,#f472b6,#be185d)", red: "linear-gradient(135deg,#f87171,#b91c1c)" };
+  var TILE = { pur: "#8cd0c7", orc: "linear-gradient(135deg,#46aaf1,#3615b9)", idg: "#818cf8", ind: "#3d5a80", amb: "linear-gradient(135deg,#fbbf24,#172cdf)", tea: "linear-gradient(135deg,#2dd4bf,#0f766e)", blu: "linear-gradient(135deg,#60a5fa,#1d4ed8)", gry: "linear-gradient(135deg,#94a3b8,#475569)", pnk: "linear-gradient(135deg,#f472b6,#be185d)", red: "linear-gradient(135deg,#f87171,#b91c1c)" };
   var OPT_OUT = "vishnu_push_optout_v1";
   function txt(id) { var e = $(id); return e ? String(e.textContent || "").trim() : ""; }
   function initials(n) { var p = String(n || "S").trim().split(/\s+/); return ((p[0] || "S")[0] + (p[1] ? p[1][0] : "")).toUpperCase(); }
@@ -72,19 +72,19 @@
       ".ssp-kv{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #f1f5f9}.ssp-kv:last-child{border:0;padding-bottom:0}.ssp-kv.f{padding-top:10px}" +
       ".ssp-kvi{width:34px;height:34px;border-radius:10px;background:#e8edf4;color:#1b2f4a;display:flex;align-items:center;justify-content:center;flex:none}.ssp-kvi .ssp-i{width:17px;height:17px}" +
       ".ssp-kv>div>span:first-child{display:block;font-size:.72rem;color:#94a3b8;font-weight:600}.ssp-kv b{display:block;font-size:.88rem;margin-top:1px;word-break:break-all}" +
-      ".ssp-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ssp-btn{flex:1;min-width:120px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border:0;border-radius:13px;padding:12px;font-weight:700;font-size:.9rem;cursor:pointer;background:linear-gradient(135deg,#f97316,#c2410c);color:#fff;box-shadow:0 6px 14px rgba(234,88,12,.3)}.ssp-btn .ssp-i{width:18px;height:18px}" +
+      ".ssp-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ssp-btn{flex:1;min-width:120px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border:0;border-radius:13px;padding:12px;font-weight:700;font-size:.9rem;cursor:pointer;background:linear-gradient(135deg,#2189ee,#3615b9);color:#fff;box-shadow:0 6px 14px rgba(23,44,223,.3)}.ssp-btn .ssp-i{width:18px;height:18px}" +
       ".ssp-btn.g{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 6px 14px rgba(22,163,74,.28)}.ssp-btn.o{background:#e8edf4;color:#16263d;box-shadow:none}.ssp-btn.r{background:#fee2e2;color:#b91c1c;box-shadow:none}" +
       ".ssp-ok{color:#15803d;font-weight:700}.ssp-bad{color:#b91c1c;font-weight:700}.ssp-h{font-weight:800;font-size:1.05rem;margin:2px 0 8px;color:var(--text,#0f172a)}" +
-      ".ssp-bell{width:74px;height:74px;border-radius:50%;margin:4px auto 14px;background:linear-gradient(135deg,#fbbf24,#ea580c);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 8px #ffedd5,0 0 0 16px #fff7ed}.ssp-bell .ssp-i{width:34px;height:34px}" +
+      ".ssp-bell{width:74px;height:74px;border-radius:50%;margin:4px auto 14px;background:linear-gradient(135deg,#fbbf24,#172cdf);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 8px #ffedd5,0 0 0 16px #fff7ed}.ssp-bell .ssp-i{width:34px;height:34px}" +
       ".ssp-stat{display:flex;align-items:center;justify-content:space-between;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:13px;padding:11px 13px;margin-top:12px;font-size:.85rem;font-weight:700}.ssp-stat .l{display:flex;align-items:center;gap:10px}.ssp-stat .ssp-pill{margin:0}" +
       ".ssp-ping{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 5px rgba(34,197,94,.25)}.ssp-stat.bad{background:#fef2f2;border-color:#fecaca}.ssp-stat.bad .ssp-ping{background:#ef4444;box-shadow:0 0 0 5px rgba(239,68,68,.2)}.ssp-stat.wait{background:#f8fafc;border-color:#e2e8f0}.ssp-stat.wait .ssp-ping{background:#94a3b8;box-shadow:0 0 0 5px rgba(148,163,184,.2)}" +
-      ".ssp-note{display:flex;gap:10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:13px;padding:11px 12px;margin-top:12px;font-size:.78rem;color:#9a3412;line-height:1.5}.ssp-note .ssp-i{width:18px;height:18px;margin-top:1px}" +
+      ".ssp-note{display:flex;gap:10px;background:#fff7ed;border:1px solid #aedafa;border-radius:13px;padding:11px 12px;margin-top:12px;font-size:.78rem;color:#461993;line-height:1.5}.ssp-note .ssp-i{width:18px;height:18px;margin-top:1px}" +
       ".ssp-ver{display:flex;align-items:center;gap:14px}.ssp-ver img{width:54px;height:54px;border-radius:15px}.ssp-sep{height:1px;background:#f1f5f9;margin:14px 0}" +
       ".ssp-line{display:flex;align-items:flex-start;gap:12px}.ssp-line .ssp-tx p{margin-top:3px}.ssp-mini{font-size:.76rem;font-weight:700;padding:9px 14px;border-radius:10px;white-space:nowrap;align-self:center;border:0;cursor:pointer;background:#e8edf4;color:#16263d}.ssp-mini.g{background:#16a34a;color:#fff}" +
       ".ssp-tag{font-size:.66rem;font-weight:700;color:#64748b;background:#f1f5f9;padding:2px 8px;border-radius:6px;margin-top:6px;display:inline-block}" +
       ".ssp-big{width:62px;height:62px;border-radius:50%;margin:0 auto 8px;background:linear-gradient(135deg,#4ade80,#15803d);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 7px #dcfce7,0 0 0 14px #f0fdf4}.ssp-big.off{background:linear-gradient(135deg,#94a3b8,#475569);box-shadow:0 0 0 7px #f1f5f9,0 0 0 14px #f8fafc}.ssp-big .ssp-i{width:28px;height:28px}" +
       ".ssp-code{display:inline-block;background:#f1f5f9;border:1.5px dashed #94a3b8;border-radius:10px;padding:7px 16px;font-weight:800;letter-spacing:.18em;font-size:1rem;margin-top:6px;color:#1e1b4b}" +
-      ".ssp-lbl{font-size:.68rem;font-weight:800;color:#c2410c;letter-spacing:.06em;margin:14px 0 6px}" +
+      ".ssp-lbl{font-size:.68rem;font-weight:800;color:#3615b9;letter-spacing:.06em;margin:14px 0 6px}" +
       "body.dark-mode .ssp-row,body.dark-mode .ssp-card,body.dark-mode .ssp-grp,[data-theme=dark] .ssp-row,[data-theme=dark] .ssp-card,[data-theme=dark] .ssp-grp{background:#1e293b;color:#e2e8f0;border-color:#334155}" +
       "body.dark-mode .ssp-card p,[data-theme=dark] .ssp-card p{color:#94a3b8}body.dark-mode .ssp-kvi,[data-theme=dark] .ssp-kvi{background:#334155;color:#a5b4fc}body.dark-mode .ssp-btn.o,[data-theme=dark] .ssp-btn.o,body.dark-mode .ssp-mini,[data-theme=dark] .ssp-mini{background:#334155;color:#b6c4d8}" +
       "body.dark-mode #ssp-page,[data-theme=dark] #ssp-page{background:#0f172a;color:#e2e8f0}" +
@@ -126,7 +126,7 @@
   function apkState() { var u = window.VSAppUpdate; return u && u.state && u.state.available ? u.state : null; }
   function apkCard() {
     var st = apkState(); if (!st) return "";
-    return '<div class="ssp-card" style="border:1.5px solid #fdba74;background:linear-gradient(135deg,#fff7ed,#fff)"><div class="ssp-line"><div class="ssp-ic" style="background:' + TILE.amb + '">' + ico("dl") + '</div><div class="ssp-tx"><b>New APK available' + (st.name ? " (" + esc(st.name) + ")" : "") + '</b><p>' + esc(st.notes || "A new version of the app is ready.") + '</p></div></div><div class="ssp-act"><button type="button" class="ssp-btn" data-sgo="apkdl">' + ico("dl") + ' Download &amp; Update</button></div></div>';
+    return '<div class="ssp-card" style="border:1.5px solid #7bc3f6;background:linear-gradient(135deg,#fff7ed,#fff)"><div class="ssp-line"><div class="ssp-ic" style="background:' + TILE.amb + '">' + ico("dl") + '</div><div class="ssp-tx"><b>New APK available' + (st.name ? " (" + esc(st.name) + ")" : "") + '</b><p>' + esc(st.notes || "A new version of the app is ready.") + '</p></div></div><div class="ssp-act"><button type="button" class="ssp-btn" data-sgo="apkdl">' + ico("dl") + ' Download &amp; Update</button></div></div>';
   }
 
   /* ---------- Profile page helpers (details + course change) ---------- */
@@ -391,7 +391,7 @@
     var card = $("student-settings-card"); if (!card || $("ssp-menu")) return;
     css();
     var m = document.createElement("div"); m.id = "ssp-menu"; m.className = "ssp-wrap";
-    m.innerHTML = '<div class="ssp-hero"><div class="ssp-av" id="ssp-hero-av">S</div><div style="position:relative;min-width:0"><b id="ssp-hero-nm">Student</b><small id="ssp-hero-sub">Student</small><span class="ssp-pill" id="ssp-hero-st" style="background:#ffedd5;color:#c2410c;display:none"><i></i></span></div></div>' +
+    m.innerHTML = '<div class="ssp-hero"><div class="ssp-av" id="ssp-hero-av">S</div><div style="position:relative;min-width:0"><b id="ssp-hero-nm">Student</b><small id="ssp-hero-sub">Student</small><span class="ssp-pill" id="ssp-hero-st" style="background:#ffedd5;color:#3615b9;display:none"><i></i></span></div></div>' +
       '<div class="ssp-sec">ACCOUNT</div><div class="ssp-grp">' + row("user", "ind", "Profile & ID Card", "ID Card, photo, class, session", "profile") + "</div>" +
       '<div class="ssp-sec">PREFERENCES</div><div class="ssp-grp">' + row("bell", "amb", "Notifications", "Naye test ka alert • " + (pnOn() ? "ON" : "OFF"), "notif", "ssp-pn-sub") + row("palette", "pur", "Display & Exam", "Text size, screen on", "display") + "</div>" +
       '<div class="ssp-sec">DATA</div><div class="ssp-grp">' + row("phone", "idg", "App & Data", syncSub(), "data", "ssp-data-sub") + row("shield", "blu", "Privacy & Legal", "Privacy Policy and Terms", "privacy") + row("trash", "red", "Delete Account & Data", "Account aur linked data permanently delete karein", "delete") + "</div>" +

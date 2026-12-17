@@ -4,7 +4,7 @@
 .bm-btn{border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:.82rem;cursor:pointer;background:linear-gradient(135deg,var(--bm-blue),var(--bm-purple));color:#fff}
 .bm-btn.sec{background:#e8edf4;color:#16263d}.bm-btn.red{background:#fee2e2;color:#b91c1c}.bm-btn.sm{padding:6px 10px;font-size:.74rem}.bm-btn[disabled]{opacity:.5}
 .bm-badge{display:inline-block;border-radius:999px;padding:3px 9px;font-size:.68rem;font-weight:800;background:#e2e8f0;color:#334155}
-.bm-badge.g{background:#dcfce7;color:#15803d}.bm-badge.b{background:#dbeafe;color:#1d4ed8}.bm-badge.o{background:#ffedd5;color:#c2410c}.bm-badge.r{background:#fee2e2;color:#b91c1c}.bm-badge.p{background:#d5ece8;color:#0a5f56}
+.bm-badge.g{background:#dcfce7;color:#15803d}.bm-badge.b{background:#dbeafe;color:#1d4ed8}.bm-badge.o{background:#ffedd5;color:#3615b9}.bm-badge.r{background:#fee2e2;color:#b91c1c}.bm-badge.p{background:#d5ece8;color:#0a5f56}
 .bm-live{background:#ef4444;color:#fff;animation:bmp 1.4s infinite}@keyframes bmp{50%{opacity:.6}}
 .bm-empty{padding:28px 14px;text-align:center;color:var(--bm-mut);font-size:.86rem}
 .bm-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1e1b4b;color:#fff;padding:10px 18px;border-radius:999px;font-size:.82rem;z-index:100000}
@@ -127,15 +127,15 @@
 
 /* v428: Classes tab — phone par saaf, text kabhi nahi pisega (button hamesha neeche) */
 .cw-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
-.cw-b{border:0;border-radius:12px;padding:9px 13px;font-family:inherit;font-weight:700;font-size:12.5px;background:#e8641c;color:#fff;cursor:pointer;box-shadow:3px 3px 8px #c9a58c,-3px -3px 8px #fff;white-space:nowrap}
+.cw-b{border:0;border-radius:12px;padding:9px 13px;font-family:inherit;font-weight:700;font-size:12.5px;background:#2645de;color:#fff;cursor:pointer;box-shadow:3px 3px 8px #c9a58c,-3px -3px 8px #fff;white-space:nowrap}
 .cw-b.g{background:#e5e9ef;color:#243b5a;box-shadow:3px 3px 7px #c3c9d4,-3px -3px 7px #fff}.cw-b.red{background:#c0392b;box-shadow:3px 3px 8px #cf9d97}
 .cw-card{background:#e5e9ef;border-radius:20px;padding:13px;margin-bottom:12px;box-shadow:6px 6px 13px #c3c9d4,-6px -6px 13px #fff}
 .cw-card h3{margin:0 0 10px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:#5d6b7e}
-.cw-it{display:flex;flex-direction:column;gap:3px;border-left:5px solid #e8641c;border-radius:14px;padding:11px 12px;margin-bottom:10px;background:#e5e9ef;box-shadow:inset 3px 3px 7px #c3c9d4,inset -3px -3px 7px #fff;min-width:0}
+.cw-it{display:flex;flex-direction:column;gap:3px;border-left:5px solid #2645de;border-radius:14px;padding:11px 12px;margin-bottom:10px;background:#e5e9ef;box-shadow:inset 3px 3px 7px #c3c9d4,inset -3px -3px 7px #fff;min-width:0}
 .cw-top{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;color:#5d6b7e}
 .cw-sub{font-size:16px;color:#16202e}.cw-it small{font-size:12px;color:#5d6b7e;overflow-wrap:anywhere}
 .cw-t.live{color:#c0392b}.cw-t.up{color:#0e7c70}
-.cw-chip{align-self:flex-start;font-size:10.5px;font-weight:800;padding:3px 10px;border-radius:20px;margin-top:4px;color:#fff;background:#e8641c}.cw-chip.bo{background:#243b5a}.cw-chip.on{background:#0e9f8e}
+.cw-chip{align-self:flex-start;font-size:10.5px;font-weight:800;padding:3px 10px;border-radius:20px;margin-top:4px;color:#fff;background:#2645de}.cw-chip.bo{background:#243b5a}.cw-chip.on{background:#0e9f8e}
 .cw-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .cw-hol{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f1e5cc;color:#7a5410;border-radius:14px;padding:11px 12px;margin-bottom:8px}.cw-hol small{display:block;font-size:12px;opacity:.85}
 .cw-empty{padding:16px 6px;text-align:center;color:#5d6b7e;font-size:13px}

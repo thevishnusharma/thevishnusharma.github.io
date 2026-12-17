@@ -329,17 +329,23 @@
     }
     return true;
   }
+  /* Download-madad sirf tab dikhta hai jab download SACH ME fail ho, aur sirf browser (Chrome) me.
+     App (Capacitor) me kabhi nahi: wahan file seedha Documents/TheVishnuSharma me save hoti hai. */
+  function isApp(){
+    var w=[window];try{if(window.parent&&window.parent!==window)w.push(window.parent)}catch(e){}try{if(window.top&&window.top!==window)w.push(window.top)}catch(e){}
+    for(var i=0;i<w.length;i++){try{var c=w[i].Capacitor;if(c&&(typeof c.nativePromise==="function"||(typeof c.isNativePlatform==="function"&&c.isNativePlatform())))return true}catch(e){}}
+    return false;
+  }
   function help(){
+    if(isApp())return;
+    var mob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"");
     var b=$("qg-dlhelp");
-    if(!b){
-      b=document.createElement("div");b.id="qg-dlhelp";
-      b.innerHTML='<button type="button" aria-label="Band karein">×</button><b>Download nahi hua?</b><br>'+
-        '• <b>Chrome (laptop):</b> address bar me 🔒 → Site settings → <b>Automatic downloads → Allow</b>, fir dobara dabayein.<br>'+
-        '• <b>Chrome (mobile):</b> Settings → Site settings → Downloads → Allow; phone Settings → Apps → Chrome → Permissions → <b>Files/Storage → Allow</b>.<br>'+
-        '• Sab sets (A, B, …) ek click me alag-alag file me aate hain; "multiple downloads" puche to <b>Allow</b> karein.';
-      b.firstChild.onclick=function(){b.style.display="none"};
-      document.body.appendChild(b);
-    }
+    if(!b){b=document.createElement("div");b.id="qg-dlhelp";document.body.appendChild(b)}
+    b.innerHTML='<button type="button" aria-label="Band karein">×</button><b>Download nahi hua?</b><br>'+
+      (mob?'• <b>Chrome (mobile):</b> Settings → Site settings → Downloads → Allow; phone Settings → Apps → Chrome → Permissions → <b>Files/Storage → Allow</b>.<br>'
+          :'• <b>Chrome (laptop):</b> address bar me 🔒 → Site settings → <b>Automatic downloads → Allow</b>, fir dobara dabayein.<br>')+
+      '• Sab sets (A, B, …) ek click me alag-alag file me aate hain; "multiple downloads" puche to <b>Allow</b> karein.';
+    b.firstChild.onclick=function(){b.style.display="none"};
     b.style.display="block";clearTimeout(b._t);b._t=setTimeout(function(){b.style.display="none"},14000);
   }
   function wrap(name){
@@ -347,7 +353,7 @@
     if(!o||o.__qgw)return;
     var w=async function(){
       if(!savedOk())return;
-      try{await o.apply(this,arguments);help()}catch(e){console.error(e);help();throw e}
+      try{await o.apply(this,arguments)}catch(e){console.error(e);help();throw e}
     };
     w.__qgw=true;window[name]=w;
   }

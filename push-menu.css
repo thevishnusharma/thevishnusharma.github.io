@@ -1,7 +1,7 @@
 /* push-menu.css — "slide menu" (page chhota hokar side me khisakta hai, peeche menu dikhta hai)
    Lagaya gaya: Batch Admin (#bm-admin), Paper Generator (#sidebar), Admin Panel (#pm-menu).
    Rang: --pm-bg. Tilt (3D jhukav) chahiye to --pm-tilt ko -12deg kar do (thoda bhaari hai). Sirf mobile (<=820px). */
-:root{--pm-bg:linear-gradient(160deg,#2b3356 0%,#232b4a 55%,#1b2140 100%);--pm-txt:#e9ecf8;--pm-acc:linear-gradient(135deg,#e8631a,#c2410c);--pm-ease:cubic-bezier(.32,.72,0,1);--pm-t:.34s;--pm-tilt:0deg;--pm-shift:68%}
+:root{--pm-bg:linear-gradient(160deg,#2b3356 0%,#232b4a 55%,#1b2140 100%);--pm-txt:#e9ecf8;--pm-acc:linear-gradient(135deg,#2445de,#3615b9);--pm-ease:cubic-bezier(.32,.72,0,1);--pm-t:.34s;--pm-tilt:0deg;--pm-shift:68%}
 .pm-x{position:absolute;top:18px;right:20px;width:40px;height:40px;border:0;border-radius:50%;background:var(--pm-acc);color:#fff;font-size:18px;font-weight:700;cursor:pointer;z-index:3}
 
 /* v270: desktop par bhi menu chhupa rahe (pehle ye rule sirf mobile media-query ke andar tha -> laptop par menu list bina style ke upar dikhti thi) */
@@ -17,7 +17,7 @@ body #bm-admin.open .bm-side{visibility:visible}
 body #bm-admin .bm-logo{position:absolute;top:22px;left:30px;padding:0!important;font-size:.95rem}
 body #bm-admin .bm-nav{color:var(--pm-txt)!important;font-size:1.02rem!important;gap:18px!important;padding:13px 4px!important;background:none!important;box-shadow:none!important}
 body #bm-admin .bm-nav span:first-child{width:26px;text-align:center;font-size:1.2rem}
-body #bm-admin .bm-nav.on{font-weight:800;color:#ff9a5c!important}
+body #bm-admin .bm-nav.on{font-weight:800;color:#6495f7!important}
 body #bm-admin .bm-burger{display:none!important}
 body #bm-admin .bm-me{position:absolute;left:30px;bottom:22px;border:0!important;color:#9aa5cc!important;padding:0!important}
 body #bm-admin .bm-main{position:relative;z-index:1;width:100%;background:var(--bm-bg,#f3f6fd)!important;transform-origin:0 50%;transition:transform var(--pm-t) var(--pm-ease),border-radius var(--pm-t) var(--pm-ease)}
@@ -70,7 +70,7 @@ html.pm-ovl.pm-open #pm-menu,html.pm-ovl.pm-closing #pm-menu{z-index:799}
 #qg-bar .qb-ib{flex:0 0 30px;width:30px;height:30px;border:0;border-radius:10px;padding:0;background:var(--bg,#e3e8f1);color:var(--txt,#232b4a);font-size:.8rem;box-shadow:3px 3px 7px #b9c2d6,-3px -3px 7px #fff;cursor:pointer}
 /* teeno bade button barabar chaude; text bar ki chaudai ke hisaab se chhota-bada hota hai, isliye kabhi katta nahi */
 #qg-bar :is(.qb-key,.qb-pri,.qb-clr){flex:1 1 auto;min-width:0;height:30px;border:0;border-radius:10px;padding:0 2px;font:800 clamp(7px,2.5cqw,9.5px)/1 inherit;white-space:nowrap;overflow:visible;text-align:center;cursor:pointer}
-#qg-bar .qb-key{color:#fff;background:linear-gradient(135deg,#e8631a,#c2410c);box-shadow:3px 3px 7px #b9c2d6}
+#qg-bar .qb-key{color:#fff;background:linear-gradient(135deg,#2445de,#3615b9);box-shadow:3px 3px 7px #b9c2d6}
 #qg-bar .qb-pri{color:#fff;background:linear-gradient(135deg,#27ae60,#1f9d57);box-shadow:3px 3px 7px #b9c2d6}
 #qg-bar .qb-clr{color:#c62828;background:var(--bg,#e3e8f1);box-shadow:3px 3px 7px #b9c2d6,-3px -3px 7px #fff}
 #qg-sheet{display:none;position:fixed;inset:0;z-index:300;background:rgba(27,33,64,.5);align-items:flex-end}
@@ -113,6 +113,6 @@ html.gen-open #generator-box #qgen-iframe{display:block;width:100%;height:100%!i
 #pm-menu .pm-ic svg{width:22px;height:22px;stroke:currentColor}
 #pm-menu .pm-lb{font-size:15px;font-weight:700;letter-spacing:.2px;max-width:var(--pm-lab);overflow:hidden;text-overflow:ellipsis;transition:color .15s}
 #pm-menu .pm-ai.sel{color:var(--nm-ink,#232b4a)}
-#pm-menu .pm-ai.sel .pm-ic{background:var(--nm-btn,linear-gradient(145deg,#dd530d,#b83a09));color:#fff;box-shadow:var(--nm-accent-glow,5px 5px 12px rgba(184,58,9,.35),-4px -4px 10px #fff)}
+#pm-menu .pm-ai.sel .pm-ic{background:var(--nm-btn,linear-gradient(145deg,#1724d3,#3c12af));color:#fff;box-shadow:var(--nm-accent-glow,5px 5px 12px rgba(60,18,175,.35),-4px -4px 10px #fff)}
 #pm-menu .pm-ai.sel .pm-lb{font-weight:800}
 }

@@ -35,7 +35,7 @@
     idc: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.8-2 5.2-2 6 0M14 9h4M14 13h4"/>'
   };
   var ico = function (n) { return '<svg class="asp-i" viewBox="0 0 24 24">' + (IC[n] || "") + "</svg>"; };
-  var TILE = { pur: "#8cd0c7", orc: "linear-gradient(135deg,#fb923c,#c2410c)", idg: "#818cf8", ind: "#3d5a80", amb: "linear-gradient(135deg,#fbbf24,#ea580c)", tea: "linear-gradient(135deg,#2dd4bf,#0f766e)", blu: "linear-gradient(135deg,#60a5fa,#1d4ed8)", gry: "linear-gradient(135deg,#94a3b8,#475569)", pnk: "linear-gradient(135deg,#f472b6,#be185d)", red: "linear-gradient(135deg,#f87171,#b91c1c)" };
+  var TILE = { pur: "#8cd0c7", orc: "linear-gradient(135deg,#46aaf1,#3615b9)", idg: "#818cf8", ind: "#3d5a80", amb: "linear-gradient(135deg,#fbbf24,#172cdf)", tea: "linear-gradient(135deg,#2dd4bf,#0f766e)", blu: "linear-gradient(135deg,#60a5fa,#1d4ed8)", gry: "linear-gradient(135deg,#94a3b8,#475569)", pnk: "linear-gradient(135deg,#f472b6,#be185d)", red: "linear-gradient(135deg,#f87171,#b91c1c)" };
 
   function css() {
     if ($("asp-css")) return;
@@ -62,20 +62,20 @@
       ".asp-kv{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #f1f5f9}.asp-kv:last-child{border:0;padding-bottom:0}.asp-kv.f{padding-top:10px}" +
       ".asp-kvi{width:34px;height:34px;border-radius:10px;background:#e8edf4;color:#1b2f4a;display:flex;align-items:center;justify-content:center;flex:none}.asp-kvi .asp-i{width:17px;height:17px}" +
       ".asp-kv>div>span:first-child{display:block;font-size:.72rem;color:#94a3b8;font-weight:600}.asp-kv b{display:block;font-size:.88rem;margin-top:1px;word-break:break-all}" +
-      ".asp-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.asp-btn{flex:1;min-width:120px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border:0;border-radius:13px;padding:12px;font-weight:700;font-size:.9rem;cursor:pointer;background:linear-gradient(135deg,#f97316,#c2410c);color:#fff;box-shadow:0 6px 14px rgba(234,88,12,.3)}.asp-btn .asp-i{width:18px;height:18px}" +
+      ".asp-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.asp-btn{flex:1;min-width:120px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border:0;border-radius:13px;padding:12px;font-weight:700;font-size:.9rem;cursor:pointer;background:linear-gradient(135deg,#2189ee,#3615b9);color:#fff;box-shadow:0 6px 14px rgba(23,44,223,.3)}.asp-btn .asp-i{width:18px;height:18px}" +
       ".asp-btn.g{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 6px 14px rgba(22,163,74,.28)}.asp-btn.o{background:#e8edf4;color:#16263d;box-shadow:none}.asp-btn.r{background:#fee2e2;color:#b91c1c;box-shadow:none}" +
       ".asp-ok{color:#15803d;font-weight:700}.asp-bad{color:#b91c1c;font-weight:700}.asp-h{font-weight:800;font-size:1.05rem;margin:2px 0 8px;color:var(--text,#0f172a)}" +
-      ".asp-bell{width:74px;height:74px;border-radius:50%;margin:4px auto 14px;background:linear-gradient(135deg,#fbbf24,#ea580c);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 8px #ffedd5,0 0 0 16px #fff7ed}.asp-bell .asp-i{width:34px;height:34px}" +
+      ".asp-bell{width:74px;height:74px;border-radius:50%;margin:4px auto 14px;background:linear-gradient(135deg,#fbbf24,#172cdf);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 8px #ffedd5,0 0 0 16px #fff7ed}.asp-bell .asp-i{width:34px;height:34px}" +
       ".asp-stat{display:flex;align-items:center;justify-content:space-between;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:13px;padding:11px 13px;margin-top:12px;font-size:.85rem;font-weight:700}.asp-stat .l{display:flex;align-items:center;gap:10px}.asp-stat .asp-pill{margin:0}" +
       ".asp-ping{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 5px rgba(34,197,94,.25)}.asp-stat.bad{background:#fef2f2;border-color:#fecaca}.asp-stat.bad .asp-ping{background:#ef4444;box-shadow:0 0 0 5px rgba(239,68,68,.2)}.asp-stat.wait{background:#f8fafc;border-color:#e2e8f0}.asp-stat.wait .asp-ping{background:#94a3b8;box-shadow:0 0 0 5px rgba(148,163,184,.2)}" +
-      ".asp-note{display:flex;gap:10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:13px;padding:11px 12px;margin-top:12px;font-size:.78rem;color:#9a3412;line-height:1.5}.asp-note .asp-i{width:18px;height:18px;margin-top:1px}" +
+      ".asp-note{display:flex;gap:10px;background:#fff7ed;border:1px solid #aedafa;border-radius:13px;padding:11px 12px;margin-top:12px;font-size:.78rem;color:#461993;line-height:1.5}.asp-note .asp-i{width:18px;height:18px;margin-top:1px}" +
       ".asp-ver{display:flex;align-items:center;gap:14px}.asp-ver img{width:54px;height:54px;border-radius:15px}.asp-sep{height:1px;background:#f1f5f9;margin:14px 0}" +
       ".asp-line{display:flex;align-items:flex-start;gap:12px}.asp-line .asp-tx p{margin-top:3px}.asp-mini{font-size:.76rem;font-weight:700;padding:9px 14px;border-radius:10px;white-space:nowrap;align-self:center;border:0;cursor:pointer;background:#e8edf4;color:#16263d}.asp-mini.g{background:#16a34a;color:#fff}" +
       ".asp-tag{font-size:.66rem;font-weight:700;color:#64748b;background:#f1f5f9;padding:2px 8px;border-radius:6px;margin-top:6px;display:inline-block}" +
       "#settings-box>*:not(#asp-menu){display:none!important}" +
       ".asp-big{width:62px;height:62px;border-radius:50%;margin:0 auto 8px;background:linear-gradient(135deg,#4ade80,#15803d);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 7px #dcfce7,0 0 0 14px #f0fdf4}.asp-big.off{background:linear-gradient(135deg,#94a3b8,#475569);box-shadow:0 0 0 7px #f1f5f9,0 0 0 14px #f8fafc}.asp-big .asp-i{width:28px;height:28px}" +
       ".asp-code{display:inline-block;background:#f1f5f9;border:1.5px dashed #94a3b8;border-radius:10px;padding:7px 16px;font-weight:800;letter-spacing:.18em;font-size:1rem;margin-top:6px;color:#1e1b4b}" +
-      ".asp-lbl{font-size:.68rem;font-weight:800;color:#c2410c;letter-spacing:.06em;margin:14px 0 6px}" +
+      ".asp-lbl{font-size:.68rem;font-weight:800;color:#3615b9;letter-spacing:.06em;margin:14px 0 6px}" +
       "#asp-page #institute-joincode-input{width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:12px 13px;font-size:.95rem;letter-spacing:.05em;text-transform:uppercase;color:#0f172a;margin:0}" +
       "#asp-page #seed-questions-btn{display:flex;align-items:center;justify-content:center;width:100%;margin:12px 0 0;border:0;border-radius:13px;padding:12px;font-weight:700;font-size:.88rem;color:#fff;cursor:pointer;background:linear-gradient(135deg,#3b82f6,#1d4ed8)!important;box-shadow:0 6px 14px rgba(37,99,235,.3)}" +
       "#asp-page #admin-idcard-outer{margin:0}#asp-page #admin-institute-logo-status{margin:8px 0 0;font-size:.78rem;color:#64748b}" +
@@ -165,7 +165,7 @@
     },
     pwd: function (done) {
       done("Admin Password", "Password aur recovery",
-        '<div class="asp-card asp-ctr" style="padding:20px 15px"><div class="asp-bell" style="background:linear-gradient(135deg,#fb923c,#c2410c);box-shadow:0 0 0 8px #ffedd5,0 0 0 16px #fff7ed">' + ico("lock") + '</div><div style="font-size:1rem;font-weight:800">Aapka password surakshit hai</div><p>Password online save hota hai, isliye har device par same rahega.</p></div>' +
+        '<div class="asp-card asp-ctr" style="padding:20px 15px"><div class="asp-bell" style="background:linear-gradient(135deg,#46aaf1,#3615b9);box-shadow:0 0 0 8px #ffedd5,0 0 0 16px #fff7ed">' + ico("lock") + '</div><div style="font-size:1rem;font-weight:800">Aapka password surakshit hai</div><p>Password online save hota hai, isliye har device par same rahega.</p></div>' +
         '<div class="asp-grp">' + row2("refresh", "orc", "Change Password", "Naya password set karein", "pw") + row2("info", "blu", "Recovery Info", "Password bhool jaayein to kaise milega", "rec") + '</div>' +
         '<button type="button" class="asp-row asp-logout" data-go="lo" style="margin-top:14px"><span class="asp-ic" style="background:' + TILE.red + '">' + ico("out") + '</span><span class="asp-tx"><b style="color:#b91c1c">Admin Logout</b><small>Is device se admin logout</small></span></button>');
     },
@@ -174,7 +174,7 @@
   function apkState() { var u = window.VSAppUpdate; return u && u.state && u.state.available ? u.state : null; }
   function apkCard() {
     var st = apkState(); if (!st) return "";
-    return '<div class="asp-card" style="border:1.5px solid #fdba74;background:linear-gradient(135deg,#fff7ed,#fff)"><div class="asp-line"><div class="asp-ic" style="background:' + TILE.amb + '">' + ico("dl") + '</div><div class="asp-tx"><b>New APK available' + (st.name ? " (" + esc(st.name) + ")" : "") + '</b><p>' + esc(st.notes || "A new version of the app is ready.") + '</p></div></div><div class="asp-act"><button type="button" class="asp-btn" data-go="apkdl">' + ico("dl") + ' Download &amp; Update</button></div></div>';
+    return '<div class="asp-card" style="border:1.5px solid #7bc3f6;background:linear-gradient(135deg,#fff7ed,#fff)"><div class="asp-line"><div class="asp-ic" style="background:' + TILE.amb + '">' + ico("dl") + '</div><div class="asp-tx"><b>New APK available' + (st.name ? " (" + esc(st.name) + ")" : "") + '</b><p>' + esc(st.notes || "A new version of the app is ready.") + '</p></div></div><div class="asp-act"><button type="button" class="asp-btn" data-go="apkdl">' + ico("dl") + ' Download &amp; Update</button></div></div>';
   }
   function row2(ic, bg, t, sub, go) { return '<button type="button" class="asp-row" data-go="' + go + '"><span class="asp-ic" style="background:' + TILE[bg] + '">' + ico(ic) + '</span><span class="asp-tx"><b>' + t + '</b><small>' + sub + '</small></span><span class="asp-ch">' + ico("chev") + '</span></button>'; }
   /* purane elements (ID Card, join-code box, seed button) ko naye page me "udhaar" lete hain — original id/handlers waise hi rehte hain */

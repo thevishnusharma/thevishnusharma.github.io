@@ -88,7 +88,7 @@
   function isMonthly(f) { return !!f && f.mode === "monthly"; }
   function monthsOf(f) {            // start se current mahine tak (aur jis mahine ka payment likha hai)
     var out = [], s = f.startMonth || ym(new Date()), a = s.split("-"), y = +a[0], m = +a[1], now = ym(new Date()), g = 0;
-    while (g++ < 120) { var k = y + "-" + p2(m); out.push(k); if (k >= now) break; m++; if (m > 12) { m = 1; y++; } }
+    var cap = +f.months || 0; while (g++ < 120) { var k = y + "-" + p2(m); out.push(k); if (k >= now || (cap && out.length >= cap)) break; m++; if (m > 12) { m = 1; y++; } }
     (f.payments || []).forEach(function (p) { if (p.mo && out.indexOf(p.mo) < 0) out.push(p.mo); });
     return out.sort();
   }
@@ -100,58 +100,173 @@
   function feeMsg(s, f) { return "Namaste, " + (s.name || "student") + " ki " + inr(dueOf(f)) + " fees baaki hai. Kripya jama karein. Dhanyavaad. — " + inst(); }
   function sheet(html) { var md = document.createElement("div"); md.className = "bm-modal"; md.innerHTML = '<div class="bm-sheet">' + html + "</div>"; document.body.appendChild(md); md.addEventListener("click", function (ev) { if (ev.target === md) md.remove(); }); return md; }
 
+  /* =============================================================
+     FEE MANAGEMENT v3 — Neumorphism (blue-violet) UI
+     Data model wahi (institutes/{i}/fees/{mobile}); naye optional fields: title, payDay, months, dueDate
+     ============================================================= */
+  var FMS = { b: "all", st: "all", q: "", fl: false, sr: false };
+  var FM_I = {
+    back: '<svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+    wallet: '<svg viewBox="0 0 24 24"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16.5" cy="14" r="1.2"/></svg>',
+    clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3a6.5 6.5 0 0 1 3.5 5.7"/></svg>',
+    search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    filter: '<svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>',
+    next: '<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',
+    plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M8 15h.01M12 15h.01"/></svg>',
+    layers: '<svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" opacity=".7"/></svg>',
+    tick: '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'
+  };
+  (function () {
+    var s = document.createElement("style");
+    s.textContent = ".fm,.fm-scr{--fb:#eef0fa;--fi:#1d2340;--fmut:#69708f;--p1:#3f6df0;--p2:#7a5af0;--fsh:6px 6px 16px rgba(150,160,205,.36),-5px -5px 13px rgba(255,255,255,.95);--fish:inset 3px 3px 7px rgba(150,160,205,.35),inset -3px -3px 7px #fff;--fcard:linear-gradient(145deg,#fff,#f0f1fb);color:var(--fi);font-family:Inter,system-ui,-apple-system,'Noto Sans Devanagari',sans-serif}" +
+      ".fm *,.fm-scr *{box-sizing:border-box}.fm svg,.fm-scr svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.fm button,.fm-scr button{font:inherit;color:inherit;border:0;cursor:pointer}" +
+      ".fm-st{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 9px}.fm-s{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:16px;box-shadow:var(--fsh)}.fm-s i{flex:none;width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.85);display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.06)}.fm-s i svg{width:17px;height:17px}.fm-s small{display:block;font-size:.62rem;font-weight:600;color:#3a4160}.fm-s b{display:block;font-size:1.05rem;font-weight:800}" +
+      ".fm-s.g{background:linear-gradient(145deg,#e4f8ea,#d2f1dc)}.fm-s.g i{color:#16a34a}.fm-s.r{background:linear-gradient(145deg,#fdebeb,#fadada)}.fm-s.r i{color:#e5484d}.fm-s.r b{color:#d6303a}.fm-s.b{background:linear-gradient(145deg,#e7f1ff,#dbeafb)}.fm-s.b i{color:#3f6df0}.fm-s.v{background:linear-gradient(145deg,#f0eaff,#e5dcfb)}.fm-s.v i{color:#7a5af0}" +
+      ".fm-srch{width:100%;height:42px;border-radius:15px;background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff!important;font-weight:800;font-size:.86rem;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 18px rgba(95,100,240,.38),inset 0 1px 0 rgba(255,255,255,.35)}.fm-srch svg{width:19px;height:19px}" +
+      ".fm-sb{display:none;margin:8px 0 0}.fm-sb.on{display:block}.fm-sb input,.fm-scr .fm-f{width:100%;height:38px;border:0;border-radius:12px;padding:0 12px;background:var(--fb);box-shadow:var(--fish);font:600 .86rem inherit;color:var(--fi);outline:0;appearance:none;-webkit-appearance:none}" +
+      ".fm-sec{display:flex;align-items:center;gap:8px;margin:11px 0 8px;padding:5px 5px 5px 9px;border-radius:15px;background:var(--fcard);box-shadow:var(--fsh)}.fm-sec>svg{width:21px;height:21px;color:var(--p1)}.fm-sec b{flex:1;font-size:.84rem;font-weight:800}.fm-sec button{width:32px;height:32px;border-radius:11px;background:var(--fcard);box-shadow:var(--fsh);display:grid;place-items:center}.fm-sec button svg{width:17px;height:17px}" +
+      ".fm-fl{display:none;gap:6px;flex-wrap:wrap;margin:-2px 0 8px}.fm-fl.on{display:flex}.fm-fl button{flex:1;min-width:64px;height:28px;border-radius:10px;background:var(--fb);box-shadow:var(--fsh);font-weight:700;font-size:.68rem;color:var(--fmut)}.fm-fl button.on{color:var(--p1);box-shadow:var(--fish)}.fm-fl select{width:100%;height:32px;border:0;border-radius:10px;background:var(--fb);box-shadow:var(--fish);font:600 .74rem inherit;color:var(--fi);padding:0 8px}" +
+      ".fm-row{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:8px;border-radius:16px;background:var(--fcard);box-shadow:var(--fsh);cursor:pointer}.fm-row:active{transform:scale(.99)}.fm-av{flex:none;width:42px;height:42px;border-radius:50%;overflow:hidden;box-shadow:var(--fsh);display:grid;place-items:center;color:#fff;font-weight:800;font-size:1rem}.fm-av img{width:100%;height:100%;object-fit:cover}" +
+      ".fm-ri{flex:1;min-width:0}.fm-ri b{display:block;font-size:.88rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fm-ri span{display:block;color:var(--fmut);font-size:.72rem}.fm-ri p{margin:3px 0 0;font-size:.66rem;color:#2a3150;font-weight:600}.fm-ri p i{font-style:normal;color:#a9aec8;margin:0 4px}.fm-ri p em{font-style:normal;font-weight:500}" +
+      ".fm-pill{padding:3px 11px;border-radius:12px;font-size:.68rem;font-weight:800;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);white-space:nowrap}.fm-pill.paid{background:#cdf3d8;color:#128a3e}.fm-pill.pend{background:#fcd6d8;color:#d6303a}.fm-pill.part{background:#fdf0c6;color:#946200}.fm-pill.none{background:#e4e7f5;color:#69708f}.fm-ch{color:#2a3150}.fm-ch svg{width:17px;height:17px}.fm-empty{text-align:center;color:var(--fmut);padding:26px 0;font-size:.85rem}" +
+      ".fm-fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff!important;display:grid;place-items:center;box-shadow:0 10px 22px rgba(95,100,240,.5);z-index:30}.fm-fab svg{width:22px;height:22px;stroke-width:2.4}" +
+      ".fm-scr{position:fixed;inset:0;z-index:2500;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top,0px)) 12px 0;background:linear-gradient(180deg,#f4f5fd 0%,#eceefa 100%)}" +
+      ".fm-hd{display:flex;align-items:center;gap:10px;padding-bottom:6px}.fm-ib{width:36px;height:36px;flex:none;border-radius:12px;background:var(--fcard);box-shadow:var(--fsh);display:grid;place-items:center}.fm-ib svg{width:19px;height:19px}.fm-hd h1{flex:1;margin:0;text-align:center;padding-right:36px;font-size:.92rem;font-weight:800}" +
+      ".fm-bd{flex:1;overflow:auto;padding:2px 2px 84px;-webkit-overflow-scrolling:touch}.fm-stu{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:17px;background:var(--fcard);box-shadow:var(--fsh);margin-bottom:10px}.fm-stu .fm-av{width:46px;height:46px}.fm-stu b{display:block;font-size:.92rem;font-weight:800}.fm-stu span{display:block;color:var(--fmut);font-size:.74rem}.fm-stu em{display:block;font-style:normal;font-weight:700;color:var(--p1);font-size:.72rem;margin-top:3px}" +
+      ".fm-scr h2{text-align:center;margin:6px 0 9px;font-size:.96rem;font-weight:800}.fm-opt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:11px;margin-bottom:9px;border-radius:16px;background:var(--fcard);box-shadow:var(--fsh);border:2px solid transparent}.fm-opt.on{border-color:var(--p1);box-shadow:var(--fsh),0 0 0 3px rgba(63,109,240,.12)}.fm-oi{flex:none;width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,#f3f0ff,#e6e3fb);color:var(--p1);display:grid;place-items:center;box-shadow:var(--fish)}.fm-oi svg{width:22px;height:22px}.fm-ot{flex:1}.fm-ot b{display:block;font-size:.88rem;font-weight:800}.fm-ot span{display:block;color:var(--fmut);font-size:.7rem;margin-top:1px;line-height:1.3}" +
+      ".fm-rd{flex:none;width:21px;height:21px;border-radius:50%;border:2px solid #c3c8e0;display:grid;place-items:center;color:#fff}.fm-rd svg{width:13px;height:13px;stroke-width:3;opacity:0}.fm-opt.on .fm-rd{background:linear-gradient(135deg,var(--p1),var(--p2));border-color:transparent}.fm-opt.on .fm-rd svg{opacity:1}" +
+      ".fm-ft{position:absolute;left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom,0px));padding:7px;border-radius:19px;background:linear-gradient(145deg,#fff,#eff0fb);box-shadow:var(--fsh)}.fm-cta{width:100%;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff!important;font-weight:800;font-size:.9rem;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 6px 14px rgba(95,100,240,.4),inset 0 1px 0 rgba(255,255,255,.35)}.fm-cta svg{width:18px;height:18px}" +
+      ".fm-seg{display:flex;gap:5px;padding:4px;border-radius:16px;background:var(--fcard);box-shadow:var(--fsh);margin-bottom:10px}.fm-seg button{flex:1;height:34px;border-radius:12px;background:none;font-weight:700;font-size:.78rem;color:#2a3150}.fm-seg button.on{color:#fff;background:linear-gradient(135deg,var(--p1),var(--p2));box-shadow:0 6px 14px rgba(95,100,240,.4)}.fm-scr label{display:block;font-size:.66rem;font-weight:700;color:#2a3150;margin:0 0 4px 3px}" +
+      ".fm-scr select.fm-f{background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%232a3150' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\");background-repeat:no-repeat;background-position:right 10px center;padding-right:32px}.fm-g2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}.fm-mt{margin-top:9px}" +
+      ".fm-info{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:10px 11px;border-radius:15px;background:var(--fcard);box-shadow:var(--fsh);font-size:.7rem;line-height:1.4;color:#2a3150}.fm-info svg{flex:none;width:18px;height:18px;color:var(--p1)}";
+    document.head.appendChild(s);
+  })();
+  function fmHue(n) { var h = 0, t = String(n || "?"); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 90; return 205 + h; }
+  function fmAv(s) {
+    var u = s.photo || s.photoURL || s.photoUrl || s.avatar || s.profilePic;
+    if (u && /^(https?:|data:image)/.test(u)) return '<div class="fm-av"><img src="' + e(u) + '" alt=""></div>';
+    var h = fmHue(s.name || s.mobile), ch = String(s.name || "?").trim().charAt(0).toUpperCase() || "?";
+    return '<div class="fm-av" style="background:linear-gradient(135deg,hsl(' + h + ',72%,66%),hsl(' + (h + 28) + ',70%,58%))">' + e(ch) + "</div>";
+  }
+  function fmDue(f) {
+    if (!f) return "--";
+    if (isMonthly(f)) {
+      var ms = monthsOf(f), k = ms.filter(function (x) { return paidFor(f, x) < (+f.perMonth || 0); })[0];
+      if (!k) { var a = ms[ms.length - 1].split("-"), y = +a[0], mm = +a[1] + 1; if (mm > 12) { mm = 1; y++; } k = y + "-" + p2(mm); }
+      return (+f.payDay || 1) + " " + MN[+k.split("-")[1] - 1];
+    }
+    if (f.dueDate) { var d = String(f.dueDate).split("-"); return (+d[2]) + " " + MN[+d[1] - 1]; }
+    return "--";
+  }
+  function fmPill(f) { var s = feeState(f); return s === "paid" ? '<span class="fm-pill paid">Paid</span>' : s === "partial" ? '<span class="fm-pill part">Partial</span>' : s === "due" ? '<span class="fm-pill pend">Pending</span>' : '<span class="fm-pill none">Not set</span>'; }
+  function fmBatch(c, s, f) { var id = (f && f.batchId) || (s.batchIds || [])[0]; var b = (c.A.batches || []).filter(function (x) { return x.id === id; })[0]; return b ? ((b.classLabel ? b.classLabel + " (" : "") + b.name + (b.classLabel ? ")" : "")) : "—"; }
+
   EXT.adminViews.fees = { icon: "₹", label: "Fees", render: function (m, c) {
-    var F = X.f.fees = X.f.fees || { b: "all", st: "all", q: "" };
     m.innerHTML = '<div class="bm-empty">Loading…</div>';
     var again = function () { X.fees = null; EXT.adminViews.fees.render(m, c); };
     Promise.all([students(c), loadFees(c)]).then(function (r) { draw(r[0], r[1]); }).catch(function (x) { fail(m, x); });
     function draw(stu, fm) {
-      var byM = {}; stu.forEach(function (s) { byM[s.mobile] = s; });
-      var rows = Object.keys(fm).map(function (k) { return { s: byM[k] || { mobile: k, name: fm[k].name }, f: fm[k] }; })
-        .filter(function (r) { return inBatch(r.s, F.b) || (F.b !== "all" && r.f.batchId === F.b); })
-        .filter(function (r) { return F.st === "all" || feeState(r.f) === F.st || (F.st === "due" && feeState(r.f) === "partial"); }).slice(0, 300);
-      var got = 0, due = 0, dn = 0;
-      rows.forEach(function (r) { got += r.f.paid || 0; var d = dueOf(r.f); if (d > 0) { due += d; dn++; } });
-      m.innerHTML = '<div class="im-sum"><div class="g"><small>Mila</small><b>' + inr(got) + '</b></div><div class="r"><small>Baaki</small><b>' + inr(due) + "</b></div><div><small>Fees baaki wale</small><b>" + dn + "</b></div></div>" +
-        '<div class="bm-card" style="position:relative"><b style="font-size:.8rem">Student khojein (mobile / naam)</b><input id="im-fq" placeholder="🔍 Mobile no. ya naam likhein" inputmode="search" autocomplete="off" style="width:100%;box-sizing:border-box;margin-top:6px"><div id="im-fres"></div><small style="color:#64748b">Poori list nahi dikhti — likhne par hi student milte hain.</small></div>' +
-        '<div class="bm-tools"><select id="im-fb">' + bopts(c, F.b, true) + '</select><button class="bm-btn sec sm" id="im-fref">↻</button></div>' +
-        '<div class="im-chips">' + [["all", "Sab"], ["due", "Baaki"], ["paid", "Paid"]].map(function (x) { return '<button data-st="' + x[0] + '" class="' + (F.st === x[0] ? "on" : "") + '">' + x[1] + "</button>"; }).join("") + "</div>" +
-        '<div class="bm-card">' + (rows.length ? rows.map(function (r, i) {
-          var f = r.f, d = dueOf(f);
-          return '<div class="bm-row" data-card="' + i + '" style="cursor:pointer"><div class="g"><b>' + e(r.s.name || ph(r.s.mobile)) + "</b><small>" + e(ph(r.s.mobile)) + " · " + (isMonthly(f) ? "Monthly " + inr(f.perMonth) : "One-time " + inr(f.total)) + (d > 0 ? " · " + inr(d) + " baaki" : "") + "</small></div>" + feeBadge(f) + "</div>";
-        }).join("") : '<div class="bm-empty">Abhi kisi student ki fees set nahi. Upar search karke student chunein.</div>') + "</div>";
-      $("#im-fb", m).onchange = function () { F.b = this.value; draw(stu, fm); };
-      $("#im-fref", m).onclick = again;
-      $$("[data-st]", m).forEach(function (b) { b.onclick = function () { F.st = b.dataset.st; draw(stu, fm); }; });
-      $$("[data-card]", m).forEach(function (b) { b.onclick = function () { card(c, rows[+b.dataset.card], again); }; });
-      $("#im-fq", m).oninput = function () {
-        var q = this.value.trim().toLowerCase(), box = $("#im-fres", m);
-        if (!q) { box.innerHTML = ""; return; }
-        var L = stu.filter(function (s) { return String(s.name || "").toLowerCase().indexOf(q) > -1 || String(s.mobile).indexOf(q) > -1; }).slice(0, 8);
-        box.innerHTML = L.length ? L.map(function (s, i) { return '<div class="bm-row" data-pk="' + i + '" style="cursor:pointer"><div class="g"><b>' + e(s.name || "—") + "</b><small>" + e(ph(s.mobile)) + (fm[s.mobile] ? " · fees set hai" : "") + "</small></div></div>"; }).join("") : '<small style="color:#64748b">Koi student nahi mila</small>';
-        $$("[data-pk]", box).forEach(function (b) { b.onclick = function () { var s = L[+b.dataset.pk]; if (fm[s.mobile]) card(c, { s: s, f: fm[s.mobile] }, again); else pickMode(c, s, again); }; });
-      };
+      var seen = {}, rows = [];
+      stu.forEach(function (s) { seen[s.mobile] = 1; if (inBatch(s, FMS.b)) rows.push({ s: s, f: fm[s.mobile] || null }); });
+      Object.keys(fm).forEach(function (k) { if (!seen[k] && (FMS.b === "all" || fm[k].batchId === FMS.b)) rows.push({ s: { mobile: k, name: fm[k].name }, f: fm[k] }); });
+      var got = 0, due = 0, pc = 0, pn = 0;
+      rows.forEach(function (r) { if (!r.f) return; got += +r.f.paid || 0; var d = dueOf(r.f); if (d > 0) { due += d; pn++; } else pc++; });
+      m.innerHTML = '<div class="fm">' +
+        '<div class="fm-st"><div class="fm-s g"><i>' + FM_I.wallet + '</i><div><small>Total Collected</small><b>' + inr(got) + '</b></div></div>' +
+        '<div class="fm-s r"><i>' + FM_I.clock + '</i><div><small>Total Pending</small><b>' + inr(due) + '</b></div></div>' +
+        '<div class="fm-s b"><i>' + FM_I.users + '</i><div><small>Paid Students</small><b>' + pc + '</b></div></div>' +
+        '<div class="fm-s v"><i>' + FM_I.wallet + '</i><div><small>Pending Students</small><b>' + pn + '</b></div></div></div>' +
+        '<button class="fm-srch" id="fm-sbtn">' + FM_I.search + 'Search Registered Student</button>' +
+        '<div class="fm-sb' + (FMS.sr ? " on" : "") + '" id="fm-sb"><input id="fm-q" placeholder="Naam ya mobile number likhein…" inputmode="search" autocomplete="off" value="' + e(FMS.q) + '"></div>' +
+        '<div class="fm-sec">' + FM_I.users + '<b id="fm-cnt"></b><button id="fm-fbtn" aria-label="Filter">' + FM_I.filter + '</button></div>' +
+        '<div class="fm-fl' + (FMS.fl ? " on" : "") + '" id="fm-fl">' + [["all", "All"], ["paid", "Paid"], ["due", "Pending"], ["none", "Not set"]].map(function (x) { return '<button data-st="' + x[0] + '" class="' + (FMS.st === x[0] ? "on" : "") + '">' + x[1] + "</button>"; }).join("") +
+        ((c.A.batches || []).length ? '<select id="fm-b" style="flex:1 0 100%">' + bopts(c, FMS.b, true) + "</select>" : "") + "</div>" +
+        '<div id="fm-list"></div></div><button class="fm-fab fm" id="fm-fab" aria-label="Add fee">' + FM_I.plus + "</button>";
+      var box = $("#fm-list", m);
+      function paint() {
+        var q = (FMS.q || "").trim().toLowerCase();
+        var L = rows.filter(function (r) {
+          var s = feeState(r.f);
+          if (FMS.st === "paid" && s !== "paid") return false;
+          if (FMS.st === "due" && s !== "due" && s !== "partial") return false;
+          if (FMS.st === "none" && s !== "none") return false;
+          return !q || String(r.s.name || "").toLowerCase().indexOf(q) > -1 || String(r.s.mobile).indexOf(q) > -1;
+        });
+        $("#fm-cnt", m).textContent = (FMS.st === "all" ? "All" : FMS.st === "paid" ? "Paid" : FMS.st === "due" ? "Pending" : "Not set") + " Registered Students (" + L.length + ")";
+        box.innerHTML = L.length ? L.slice(0, 300).map(function (r, i) {
+          var f = r.f;
+          return '<div class="fm-row" data-i="' + i + '">' + fmAv(r.s) + '<div class="fm-ri"><b>' + e(r.s.name || ph(r.s.mobile)) + "</b><span>" + e(ph(r.s.mobile)) + "</span><p>Fee Plan : <em>" + (f ? (isMonthly(f) ? "Monthly" : "One Time") : "—") + "</em><i>|</i><em>Due : " + e(fmDue(f)) + "</em></p></div>" + fmPill(f) + '<span class="fm-ch">' + FM_I.next + "</span></div>";
+        }).join("") : '<div class="fm-empty">Koi student nahi mila</div>';
+        $$("[data-i]", box).forEach(function (b) { b.onclick = function () { var r = L[+b.dataset.i]; if (r.f) card(c, r, again); else openFlow(c, r.s, null, again); }; });
+      }
+      paint();
+      $("#fm-sbtn", m).onclick = function () { FMS.sr = !FMS.sr; $("#fm-sb", m).classList.toggle("on", FMS.sr); if (FMS.sr) $("#fm-q", m).focus(); else { FMS.q = ""; $("#fm-q", m).value = ""; paint(); } };
+      $("#fm-fab", m).onclick = function () { FMS.sr = true; $("#fm-sb", m).classList.add("on"); $("#fm-q", m).focus(); c.toast("Student chunein, phir fee set karein"); };
+      $("#fm-q", m).oninput = function () { FMS.q = this.value; paint(); };
+      $("#fm-fbtn", m).onclick = function () { FMS.fl = !FMS.fl; $("#fm-fl", m).classList.toggle("on", FMS.fl); };
+      $$("[data-st]", m).forEach(function (b) { b.onclick = function () { FMS.st = b.dataset.st; $$("[data-st]", m).forEach(function (x) { x.classList.toggle("on", x === b); }); paint(); }; });
+      var bs = $("#fm-b", m); if (bs) bs.onchange = function () { FMS.b = this.value; draw(stu, fm); };
     }
   } };
-  /* naye student: pehle Monthly ya One-time puchho */
-  function pickMode(c, s, done) {
-    var md = sheet("<h3>" + e(s.name || ph(s.mobile)) + '</h3><p style="margin:4px 0 12px;color:#64748b">Is student ki fees kaise leni hai?</p><div class="acts"><button class="bm-btn" data-m="monthly">📅 Monthly</button><button class="bm-btn" data-m="once">💰 One-time</button></div><div class="acts" style="margin-top:8px"><button class="bm-btn sec" data-c>Cancel</button></div>');
-    $("[data-c]", md).onclick = function () { md.remove(); };
-    $$("[data-m]", md).forEach(function (b) { b.onclick = function () { md.remove(); setFee(c, { s: s, f: null }, b.dataset.m, done); }; });
+
+  /* ---- Add Fee (2 steps): 1) payment type  2) configure plan — full screen ---- */
+  function openFlow(c, s, f, done) {
+    var edit = !!f, T = { t: f ? (isMonthly(f) ? "m" : "o") : "m", step: edit ? 3 : 2 };
+    var old = document.getElementById("fm-scr"); if (old) old.remove();
+    var ov = document.createElement("div"); ov.className = "fm-scr"; ov.id = "fm-scr"; document.body.appendChild(ov);
+    function close() { ov.remove(); window.__fmBack = null; }
+    window.__fmBack = function () { if (T.step === 3 && !edit) { T.step = 2; render(); return true; } close(); return false; };
+    function stuCard() { return '<div class="fm-stu">' + fmAv(s) + "<div><b>" + e(s.name || ph(s.mobile)) + "</b><span>" + e(ph(s.mobile)) + "</span><em>" + e(fmBatch(c, s, f)) + "</em></div></div>"; }
+    function hd() { return '<div class="fm-hd"><button class="fm-ib" id="fm-bk" aria-label="Wapas">' + FM_I.back + "</button><h1>Add Fee for Student</h1></div>"; }
+    function monthOpts(sel) { var out = "", d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 6); for (var i = 0; i < 20; i++) { var k = ym(d); out += '<option value="' + k + '"' + (k === sel ? " selected" : "") + ">" + MN[d.getMonth()] + " " + d.getFullYear() + "</option>"; d.setMonth(d.getMonth() + 1); } return out; }
+    function render() {
+      if (T.step === 2) {
+        ov.innerHTML = hd() + '<div class="fm-bd">' + stuCard() + "<h2>Select Payment Type</h2>" +
+          '<button class="fm-opt' + (T.t === "m" ? " on" : "") + '" data-t="m"><span class="fm-oi">' + FM_I.cal + '</span><span class="fm-ot"><b>Monthly Payment</b><span>Recurring payment (e.g. ₹500 per month)</span></span><span class="fm-rd">' + FM_I.tick + "</span></button>" +
+          '<button class="fm-opt' + (T.t === "o" ? " on" : "") + '" data-t="o"><span class="fm-oi">' + FM_I.layers + '</span><span class="fm-ot"><b>One Time Payment</b><span>Single payment for a fixed period</span></span><span class="fm-rd">' + FM_I.tick + "</span></button></div>" +
+          '<div class="fm-ft"><button class="fm-cta" id="fm-go">Continue ' + FM_I.arrow + "</button></div>";
+        $$("[data-t]", ov).forEach(function (b) { b.onclick = function () { T.t = b.dataset.t; render(); }; });
+        $("#fm-go", ov).onclick = function () { T.step = 3; render(); };
+      } else {
+        var mo = T.t === "m", bs = (c.A.batches || []), bsel = (f && f.batchId) || (s.batchIds || [])[0] || "";
+        var dur = [1, 2, 3, 4, 6, 9, 12, 18, 24, 36], cur = f && +f.months; if (cur && dur.indexOf(cur) < 0) dur.push(cur);
+        dur.sort(function (a, b) { return a - b; });
+        var dsel = cur || 12, pd = (f && +f.payDay) || 5, pdo = ""; for (var i = 1; i <= 28; i++) pdo += '<option value="' + i + '"' + (i === pd ? " selected" : "") + ">" + i + (i % 10 === 1 && i !== 11 ? "st" : i % 10 === 2 && i !== 12 ? "nd" : i % 10 === 3 && i !== 13 ? "rd" : "th") + "</option>";
+        ov.innerHTML = hd() + '<div class="fm-bd">' + stuCard() + "<h2>" + (edit ? "Edit Fee Plan" : "Configure Fee Plan") + "</h2>" +
+          (edit ? "" : '<div class="fm-seg"><button data-t="m" class="' + (mo ? "on" : "") + '">Monthly Payment</button><button data-t="o" class="' + (!mo ? "on" : "") + '">One Time Payment</button></div>') +
+          '<label>Fee Title (e.g. Tuition Fee)</label><input class="fm-f" id="fm-title" value="' + e((f && f.title) || (mo ? "Tuition Fee" : "Admission Fee")) + '">' +
+          (mo ? '<div class="fm-g2"><div><label>Amount Per Month (₹)</label><input class="fm-f" id="fm-amt" type="number" inputmode="numeric" value="' + e((f && f.perMonth) || "") + '" placeholder="500"></div><div><label>Start Month</label><select class="fm-f" id="fm-sm">' + monthOpts((f && f.startMonth) || ym(new Date())) + "</select></div></div>" +
+            '<div class="fm-g2"><div><label>Payment Day</label><select class="fm-f" id="fm-pd">' + pdo + '</select></div><div><label>Total Duration</label><select class="fm-f" id="fm-du">' + dur.map(function (x) { return '<option value="' + x + '"' + (x === dsel ? " selected" : "") + ">" + x + " Month" + (x > 1 ? "s" : "") + "</option>"; }).join("") + "</select></div></div>"
+            : '<div class="fm-g2"><div><label>Total Amount (₹)</label><input class="fm-f" id="fm-amt" type="number" inputmode="numeric" value="' + e((f && f.total) || "") + '" placeholder="3000"></div><div><label>Due Date</label><input class="fm-f" id="fm-dt" type="date" value="' + e((f && f.dueDate) || "") + '"></div></div>') +
+          (bs.length ? '<div class="fm-mt"><label>Batch</label><select class="fm-f" id="fm-bt">' + bs.map(function (b) { return '<option value="' + e(b.id) + '"' + (b.id === bsel ? " selected" : "") + ">" + e(b.name) + "</option>"; }).join("") + "</select></div>" : "") +
+          '<div class="fm-info">' + FM_I.info + '<span id="fm-sum"></span></div></div><div class="fm-ft"><button class="fm-cta" id="fm-save">Save Fee Plan</button></div>';
+        $$("[data-t]", ov).forEach(function (b) { b.onclick = function () { T.t = b.dataset.t; render(); }; });
+        var sum = function () {
+          var a = +($("#fm-amt", ov).value) || 0, el = $("#fm-sum", ov);
+          if (mo) { var n = +$("#fm-du", ov).value || 1, sm = $("#fm-sm", ov); el.textContent = "This will create a monthly fee of " + inr(a) + " for " + n + " months starting from " + sm.options[sm.selectedIndex].text + " (Total: " + inr(a * n) + ")."; }
+          else { var dv = $("#fm-dt", ov).value, ds = dv ? dv.split("-")[2] + " " + MN[+dv.split("-")[1] - 1] + " " + dv.split("-")[0] : "—"; el.textContent = "This will create a one-time fee of " + inr(a) + " due on " + ds + "."; }
+        };
+        $$("#fm-amt,#fm-sm,#fm-du,#fm-dt", ov).forEach(function (x) { x.oninput = sum; x.onchange = sum; }); sum();
+        $("#fm-save", ov).onclick = function () {
+          var a = +($("#fm-amt", ov).value); if (!(a > 0)) { c.toast("Sahi amount likhein"); return; }
+          var btn = this; btn.disabled = true;
+          var data = { mobile: s.mobile, name: s.name || "", batchId: ($("#fm-bt", ov) || {}).value || (f && f.batchId) || "", mode: mo ? "monthly" : "once", title: ($("#fm-title", ov).value || "").trim(), updatedAt: c.FV().serverTimestamp() };
+          if (mo) { data.perMonth = a; data.startMonth = $("#fm-sm", ov).value; data.payDay = +$("#fm-pd", ov).value; data.months = +$("#fm-du", ov).value; }
+          else { data.total = a; data.dueDate = $("#fm-dt", ov).value || ""; }
+          if (!f) { data.paid = 0; data.payments = []; data.createdAt = c.FV().serverTimestamp(); }
+          col(c, "fees").doc(s.mobile).set(data, { merge: true }).then(function () { c.audit("fees.set", s.mobile); c.toast("Fee plan save ho gaya ✓"); close(); done(); })
+            .catch(function (x) { btn.disabled = false; c.toast("Nahi hua: " + (x.code || x.message)); });
+        };
+      }
+      $("#fm-bk", ov).onclick = function () { window.__fmBack && window.__fmBack(); };
+    }
+    render();
   }
-  function setFee(c, r, mode, done) {
-    var f = r.f, monthly = mode === "monthly", bs = (c.A.batches || []).map(function (b) { return [b.id, b.name]; });
-    var flds = monthly ? [{ k: "perMonth", l: "Har mahine kitni fees (₹)", t: "number", r: 1 }, { k: "startMonth", l: "Kis mahine se shuru", t: "month" }] : [{ k: "total", l: "Total fees (₹)", t: "number", r: 1 }];
-    if (bs.length) flds.push({ k: "batchId", l: "Batch", t: "select", o: bs });
-    c.form((f ? "Fees badlo — " : "Fees set karo — ") + (r.s.name || ""), flds,
-      { perMonth: f ? f.perMonth : "", startMonth: (f && f.startMonth) || ym(new Date()), total: f ? f.total : "", batchId: (f && f.batchId) || (r.s.batchIds || [])[0] || "" }, function (v) {
-        var a = +(monthly ? v.perMonth : v.total); if (!(a > 0)) { c.toast("Sahi amount likhein"); return false; }
-        var data = { mobile: r.s.mobile, name: r.s.name || "", batchId: v.batchId || "", mode: mode, updatedAt: c.FV().serverTimestamp() };
-        if (monthly) { data.perMonth = a; data.startMonth = (v.startMonth || ym(new Date())).slice(0, 7); } else data.total = a;
-        if (!f) { data.paid = 0; data.payments = []; data.createdAt = c.FV().serverTimestamp(); }
-        return col(c, "fees").doc(r.s.mobile).set(data, { merge: true }).then(function () { c.audit("fees.set", r.s.mobile); c.toast("Save ho gaya"); done(); });
-      });
-  }
+
   /* student ka card: monthly me mahine-wise, one-time me kisht-wise */
   function card(c, r, done) {
     var f = r.f, mo = monthly(f), h = '<div style="display:flex;align-items:center;gap:8px"><h3 style="flex:1;margin:0">' + e(r.s.name || ph(r.s.mobile)) + '</h3><button class="bm-btn sec sm" data-c>✕</button></div><small style="color:#64748b">' + e(ph(r.s.mobile)) + " · " + (mo ? "Monthly " + inr(f.perMonth) + "/mahina" : "One-time " + inr(f.total)) + "</small>" +
@@ -169,7 +284,7 @@
     var md = sheet(h), close = function () { md.remove(); };
     $("[data-c]", md).onclick = close;
     $("[data-pay]", md).onclick = function () { close(); addPay(c, r, done); };
-    $("[data-set]", md).onclick = function () { close(); setFee(c, r, f.mode === "monthly" ? "monthly" : "once", done); };
+    $("[data-set]", md).onclick = function () { close(); openFlow(c, r.s, f, done); };
     var hb = $("[data-his]", md); if (hb) hb.onclick = function () { close(); history(c, r, done); };
     var rb = $("[data-rem]", md); if (rb) rb.onclick = function () { var n = parentOf(r.s) || r.s.mobile; if (!wa(n, feeMsg(r.s, f))) c.toast("Number nahi mila"); };
     $$("[data-mo]", md).forEach(function (b) { b.onclick = function () { close(); addPay(c, r, done, b.dataset.mo); }; });

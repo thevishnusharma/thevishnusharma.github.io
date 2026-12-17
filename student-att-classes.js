@@ -119,7 +119,7 @@
       var nm = { P: "Present", A: "Absent", L: "Late" };
       box.innerHTML =
         '<div class="sac-card"><div class="sac-row"><span class="sac-lbl">Is mahine ka summary</span><span class="sac-chip"><button id="sac-pv">‹</button>' + esc(title) + '<button id="sac-nx"' + (ST.off >= 0 ? " disabled" : "") + ">›</button></span></div>" +
-        '<div class="sac-row" style="margin-top:14px;gap:18px"><div class="sac-ring" style="background:conic-gradient(#d9480f ' + pc + '%,#e4e8f2 0)"><i>' + pc + '%</i></div><div class="sac-stats"><div class="sac-stat"><b style="color:#1f9d63">' + P + '</b>Present</div><div class="sac-stat"><b style="color:#d64545">' + A + '</b>Absent</div><div class="sac-stat"><b style="color:#c27a08">' + L + '</b>Late</div><div class="sac-stat"><b>' + tot + '</b>Total class</div></div></div>' +
+        '<div class="sac-row" style="margin-top:14px;gap:18px"><div class="sac-ring" style="background:conic-gradient(#4819cf ' + pc + '%,#e4e8f2 0)"><i>' + pc + '%</i></div><div class="sac-stats"><div class="sac-stat"><b style="color:#1f9d63">' + P + '</b>Present</div><div class="sac-stat"><b style="color:#d64545">' + A + '</b>Absent</div><div class="sac-stat"><b style="color:#c27a08">' + L + '</b>Late</div><div class="sac-stat"><b>' + tot + '</b>Total class</div></div></div>' +
         '<div class="sac-sub" style="margin-top:14px">' + (!tot ? "Is mahine ka koi record nahi." : pc >= 75 ? "Minimum 75% chahiye. Aap safe zone me ho." : "Minimum 75% chahiye. Attendance thodi kam hai, regular aayein.") + "</div></div>" +
         '<div class="sac-card"><span class="sac-lbl">Calendar</span><div class="sac-cal">' + cells + '</div><div class="sac-leg"><span><i style="background:#1f9d63"></i>Present</span><span><i style="background:#d64545"></i>Absent</span><span><i style="background:#c27a08"></i>Late</span></div></div>' +
         '<div class="sac-card"><span class="sac-lbl">Recent record</span><div style="margin-top:6px">' + (rec.length ? rec.map(function (x) { return '<div class="sac-li"><div><b>' + esc(x.t || "Class") + "</b><small>" + esc(x.d) + (x.st ? " · " + tm(x.st) : "") + (x.k ? " · " + esc(x.k) : "") + '</small></div><span class="sac-tag ' + esc(x.s || "") + '">' + (nm[x.s] || "—") + "</span></div>"; }).join("") : '<div class="sac-empty">Abhi koi record nahi.</div>') + "</div></div>";
@@ -135,7 +135,7 @@
   }
 
   /* ---------- Classes ---------- */
-  var SUBC = ["#e8641c", "#0e9f8e", "#3b6fd4", "#d1456b", "#c98a12", "#7a5c3e", "#2c7a9b"];
+  var SUBC = ["#2645de", "#0e9f8e", "#3b6fd4", "#d1456b", "#c98a12", "#7a5c3e", "#2c7a9b"];
   function subC(n) { var h = 0; String(n || "").toLowerCase().split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return SUBC[h % SUBC.length]; }
   /* v428: mahine ka calendar — class wale din (hara), sirf offline (orange), chhutti (peela) */
   function drawMonth(b, today) {

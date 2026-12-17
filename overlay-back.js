@@ -10,6 +10,7 @@
     /* v411: Attendance/Classes (sac-ov) aur Question Reports (qra-ov) ab Back se band hote hain */
     if (vis($("qra-ov"))) return "qra-ov";
     if (genOn()) return "generator-box";
+    if ($("fm-scr")) return "fm-scr";
     if (vis($("sac-ov"))) return "sac-ov";
     if (vis($("bm-admin"))) return "bm-admin";
     if (vis($("bm-student"))) return "bm-student";
@@ -56,6 +57,7 @@
   /* Back dabane par: true = overlay abhi bhi khula (ek level peeche gaye), false = band ho gaya */
   function back(t) {
     if (t === "generator-box") return genBack();
+    if (t === "fm-scr") { try { if (window.__fmBack) return window.__fmBack(); } catch (e) {} var o = $("fm-scr"); o && o.remove(); return false; }
     if (t === "qra-ov") { var q = $("qra-ov"); q && (q.style.display = "none"); return false; }
     if (t === "sac-ov") { var a0 = $("sac-ov"); a0 && a0.classList.add("sac-hide"); return false; }
     var c = ctx();
