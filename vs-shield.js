@@ -67,7 +67,7 @@
   function showBar(left) {
     if (!bar) {
       bar = document.createElement("div");
-      bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:2147483000;background:#1b2140;color:#fff;border-radius:16px;padding:12px 16px;font:600 .9rem system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);text-align:center";
+      bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:2147483000;background:#0a2268;color:#fff;border-radius:16px;padding:12px 16px;font:600 .9rem system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);text-align:center";
       bar.addEventListener("click", touch);
       document.body.appendChild(bar);
     }

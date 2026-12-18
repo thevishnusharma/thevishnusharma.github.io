@@ -22,7 +22,7 @@
 
   <meta charset="UTF-8" />
   <meta name="color-scheme" content="light" />
-  <style id="vs-critical">html{background:#e3e8f1;color-scheme:light}body{margin:0;background:#e3e8f1}#app-splash-screen{position:fixed;inset:0;z-index:99999;background:#e3e8f1;display:flex;align-items:center;justify-content:center;transition:opacity .22s ease}</style>
+  <style id="vs-critical">html{background:#e4eeff;color-scheme:light}body{margin:0;background:#e4eeff}#app-splash-screen{position:fixed;inset:0;z-index:99999;background:#e4eeff;display:flex;align-items:center;justify-content:center;transition:opacity .22s ease}</style>
 
   <!-- ══════════════════════════════════════════════════════════════
        AUTO HARD-REFRESH
@@ -40,7 +40,7 @@
   <script src="inline/index-inline-03.js"></script>
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#e3e8f1" />
+  <meta name="theme-color" content="#e4eeff" />
   <!-- PERF FIX: splash-screen.jpg hi is page ka LCP (Largest Contentful
        Paint) element hai, lekin <body> mein kaafi neeche (~165 lines)
        likha hai. Preload karne se browser HTML parse hote hi (turant)
@@ -207,7 +207,7 @@
   <div id="app-install-modal" class="hidden" style="position:fixed;inset:0;background:rgba(15,15,30,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;">
     <div style="background:#fff;border-radius:16px;max-width:380px;width:100%;padding:22px 20px;box-shadow:0 12px 40px rgba(0,0,0,.3);text-align:center;">
       <div style="font-size:2.4rem;line-height:1;margin-bottom:8px;">📲</div>
-      <h3 role="heading" aria-level="2" style="margin:0 0 8px;color:#1e1b4b;font-size:1.1rem;">Install The Vishnu Sharma App</h3>
+      <h3 role="heading" aria-level="2" style="margin:0 0 8px;color:#1a2d4c;font-size:1.1rem;">Install The Vishnu Sharma App</h3>
       <p id="app-install-modal-text" style="margin:0 0 16px;color:#374151;font-size:.9rem;line-height:1.5;"></p>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
         <button id="app-install-modal-action-btn" type="button" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:none;border-radius:10px;padding:10px 20px;font-weight:600;cursor:pointer;font-size:.9rem;">⬇️ Install</button>
@@ -243,7 +243,7 @@
             <input id="login-password" type="password" placeholder="Password" required />
           </div>
           <button type="submit" class="btn-primary">Login</button>
-          <button type="button" id="student-forgot-link" style="background:none;border:none;color:#2563eb;text-decoration:underline;cursor:pointer;margin-top:10px;font-size:.85rem;display:block;">Forgot password?</button>
+          <button type="button" id="student-forgot-link" style="background:none;border:none;color:#2170ef;text-decoration:underline;cursor:pointer;margin-top:10px;font-size:.85rem;display:block;">Forgot password?</button>
         </form>
 
         <!-- REGISTER -->
@@ -337,7 +337,7 @@
             <input id="forgot-new-password-confirm" type="password" placeholder="Re-enter password" required />
           </div>
           <button type="submit" class="btn-primary">Reset Password</button>
-          <button type="button" id="student-forgot-back-link" style="background:none;border:none;color:#2563eb;text-decoration:underline;cursor:pointer;margin-top:10px;font-size:.85rem;display:block;">← Back to login</button>
+          <button type="button" id="student-forgot-back-link" style="background:none;border:none;color:#2170ef;text-decoration:underline;cursor:pointer;margin-top:10px;font-size:.85rem;display:block;">← Back to login</button>
         </form>
       </div>
     </div>
@@ -345,7 +345,7 @@
     <!-- ── STUDENT FORM ── -->
     <form id="student-form" class="hidden" autocomplete="off">
       <!-- ── CREATIVE STUDENT DASHBOARD HOME ── -->
-      <button type="button" id="student-back-btn" class="hidden" onclick="(window.vsStudentBack||backToStudentDashboard)()" style="display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #b6c4d8;color:#1b2f4a;font-weight:700;border-radius:999px;padding:9px 18px;margin-bottom:14px;cursor:pointer;font-size:.85rem;">← Back to Dashboard</button>
+      <button type="button" id="student-back-btn" class="hidden" onclick="(window.vsStudentBack||backToStudentDashboard)()" style="display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #b6c4d8;color:#1a2d4b;font-weight:700;border-radius:999px;padding:9px 18px;margin-bottom:14px;cursor:pointer;font-size:.85rem;">← Back to Dashboard</button>
 
       <div class="cd-wrap" id="student-dashboard-home">
         <div class="cd-hero">
@@ -556,7 +556,7 @@
         </div>
 
         <div id="student-welcome-bar" style="display:flex;align-items:center;justify-content:space-between;background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:10px 14px;margin-bottom:14px;">
-          <span>👋 <strong id="student-welcome-name"></strong> <span id="student-streak-badge" style="display:none;background:#fff7ed;border:1px solid #7bc3f6;color:#3615b9;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;margin-left:6px;"></span></span>
+          <span>👋 <strong id="student-welcome-name"></strong> <span id="student-streak-badge" style="display:none;background:#fff7ed;border:1px solid #7bc3f6;color:#1253bc;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;margin-left:6px;"></span></span>
         </div>
 
         <button type="button" id="student-logout-btn" class="btn-secondary" style="color:#dc2626;border-color:#fecaca;">🚪 Logout</button>
@@ -1012,7 +1012,7 @@
         <input id="admin-password" type="password" placeholder="Password" />
       </div>
       <button type="submit" class="btn-primary">Login</button>
-      <button type="button" id="forgot-password-link" style="background:none;border:none;color:#2563eb;text-decoration:underline;cursor:pointer;margin-top:10px;font-size:.85rem;display:block;">🔑 Forgot password?</button>
+      <button type="button" id="forgot-password-link" style="background:none;border:none;color:#2170ef;text-decoration:underline;cursor:pointer;margin-top:10px;font-size:.85rem;display:block;">🔑 Forgot password?</button>
 
       <!-- Owner ke liye — Owner ke paas Admin ka login/password nahi
            hota (wo bilkul alag role hai, apne khud ke email/password se
@@ -1029,7 +1029,7 @@
 
     <!-- ── ADMIN PANEL ── -->
     <div id="admin-panel" class="hidden">
-      <button type="button" id="admin-back-btn" class="hidden" onclick="(window.vsAdminBack||backToAdminDashboard)()" style="display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #b6c4d8;color:#1b2f4a;font-weight:700;border-radius:999px;padding:9px 18px;margin-bottom:14px;cursor:pointer;font-size:.85rem;">← Back to Dashboard</button>
+      <button type="button" id="admin-back-btn" class="hidden" onclick="(window.vsAdminBack||backToAdminDashboard)()" style="display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #b6c4d8;color:#1a2d4b;font-weight:700;border-radius:999px;padding:9px 18px;margin-bottom:14px;cursor:pointer;font-size:.85rem;">← Back to Dashboard</button>
 
       <!-- ── CREATIVE ADMIN DASHBOARD HOME ── -->
       <div class="cd-wrap" id="admin-dashboard-home">
@@ -1139,7 +1139,7 @@
       </div>
 
       <div class="admin-tabs">
-        <button id="tests-tab" class="tab active" style="background: linear-gradient(135deg,#2563eb,#1d4ed8); color: white;">📋 Tests</button>
+        <button id="tests-tab" class="tab active" style="background: linear-gradient(135deg,#2170ef,#1964dc); color: white;">📋 Tests</button>
         <button id="bank-tab" class="tab" style="background: #243b5a; color: white;">🏦 Question Bank</button>
         <button id="bulk-upload-tab" class="tab" style="background: linear-gradient(135deg,#0284c7,#075985); color: white;">📦 Bulk Upload</button>
         <button id="records-tab" class="tab" style="background: linear-gradient(135deg,#64748b,#334155); color: white;">📁 Records</button>
@@ -1357,15 +1357,15 @@
             <div class="field-row"><label for="bank-question-hi">Question</label><textarea id="bank-question-hi" rows="3" oninput="updateMathPreview()"></textarea><small style="color:#6b7280;font-size:.74rem;display:block;margin-top:3px;">Math ke liye x^2, sqrt(16), 3/2 likhein — apne aap sahi dikhega.</small></div>
 
             <div id="bank-math-mode-box" style="display:none!important;flex-wrap:wrap;gap:10px;margin:-4px 0 10px;">
-              <div style="flex:1;min-width:260px;background:#eff6ff;border:1.5px dashed #93c5fd;border-radius:8px;padding:10px 12px;">
-                <div style="font-size:.72rem;font-weight:700;color:#2563eb;margin-bottom:4px;">📐 AUTOMATIC (default)</div>
-                <div id="bank-math-preview" style="display:none;font-size:.95rem;color:#1e3a8a;">
+              <div style="flex:1;min-width:260px;background:#eff5ff;border:1.5px dashed #91bbff;border-radius:8px;padding:10px 12px;">
+                <div style="font-size:.72rem;font-weight:700;color:#2170ef;margin-bottom:4px;">📐 AUTOMATIC (default)</div>
+                <div id="bank-math-preview" style="display:none;font-size:.95rem;color:#1c478c;">
                   <div id="bank-math-preview-body"></div>
                 </div>
               </div>
               <div style="flex:1;min-width:260px;background:#fff7ed;border:1.5px dashed #7bc3f6;border-radius:8px;padding:10px 12px;">
-              <label style="display:flex;align-items:center;gap:6px;font-size:.82rem;font-weight:700;color:#461993;cursor:pointer;user-select:none;margin-bottom:4px;" for="bank-manual-latex">
-                  <input type="checkbox" id="bank-manual-latex" onchange="updateMathPreview()" style="width:15px;height:15px;cursor:pointer;accent-color:#172cdf;" />
+              <label style="display:flex;align-items:center;gap:6px;font-size:.82rem;font-weight:700;color:#174795;cursor:pointer;user-select:none;margin-bottom:4px;" for="bank-manual-latex">
+                  <input type="checkbox" id="bank-manual-latex" onchange="updateMathPreview()" style="width:15px;height:15px;cursor:pointer;accent-color:#1363e3;" />
                   🔧 MANUAL MODE (write LaTeX yourself)
                 </label>
               </div>
@@ -1414,7 +1414,7 @@
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
             <h3 class="section-title" style="margin:0;">Question Bank</h3>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <span id="bank-question-count" style="background:#dbeafe;color:#1e40af;font-weight:700;font-size:.82rem;padding:3px 10px;border-radius:20px;">0 questions</span>
+              <span id="bank-question-count" style="background:#dae8ff;color:#1b55b2;font-weight:700;font-size:.82rem;padding:3px 10px;border-radius:20px;">0 questions</span>
               <button type="button" id="bank-migrate-class10-btn" onclick="migrateQuestionBankToClass10();" style="display:none;background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:.8rem;cursor:pointer;font-weight:600;" title="Assign Class 10 to questions that have no class set (one-time, safe to re-run)">🎓 Assign Class 10</button>
               <button type="button" onclick="showDuplicateReport();" style="background:linear-gradient(135deg,#d97706,#b45309);color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:.8rem;cursor:pointer;font-weight:600;" title="Duplicate questions dhundho">🔁 Duplicates Check</button>
               <button type="button" onclick="testFirebaseDelete();" style="background:#0e7c70;color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:.8rem;cursor:pointer;font-weight:600;" title="Test Firebase delete permission">🔧 Test Delete</button>
@@ -1439,9 +1439,9 @@
             <span id="bank-selected-count" style="font-size:.8rem;color:#6b7280;display:none;"></span>
             <button type="button" id="bank-delete-selected-btn" onclick="deleteSelectedBankQuestions()" style="display:none;background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;border:none;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:700;">🗑️ Delete Selected</button>
             <button type="button" id="bank-move-selected-btn" onclick="openMoveChapterModal()" style="display:none;background:linear-gradient(135deg,#0369a1,#0284c7);color:#fff;border:none;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:700;">📦 Move to Chapter</button>
-            <button type="button" id="bank-backend-sync-btn" onclick="syncBankFromBackend()" style="background:#e8edf4;color:#16263d;border:1px solid #b6c4d8;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:600;">🔄 Backend se sync</button>
+            <button type="button" id="bank-backend-sync-btn" onclick="syncBankFromBackend()" style="background:#e8edf4;color:#15253e;border:1px solid #b6c4d8;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:600;">🔄 Backend se sync</button>
             <button type="button" id="bank-clipper-btn" onclick="window.VSClip&&VSClip.open()" style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:600;">✂️ Clipper</button>
-            <button type="button" id="bank-clipdrafts-btn" onclick="window.VSClip&&VSClip.openDrafts()" style="background:#fff7ed;color:#461993;border:1px solid #aedafa;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:600;">📥 Clip Drafts</button>
+            <button type="button" id="bank-clipdrafts-btn" onclick="window.VSClip&&VSClip.openDrafts()" style="background:#fff7ed;color:#174795;border:1px solid #accbfc;border-radius:8px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-weight:600;">📥 Clip Drafts</button>
 
 <!-- Move Chapter Modal -->
 <div id="move-chapter-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center;">
@@ -1467,6 +1467,7 @@
 
       <!-- Bulk Upload -->
 <link rel="stylesheet" href="inline/index-inline-04.css">
+<link rel="stylesheet" href="aqua-theme.css?v=1">
       <div id="bulk-upload-box" class="hidden">
         <div class="card">
           <h3 class="section-title">📦 Bulk Question Upload</h3>
@@ -1816,7 +1817,7 @@ B"></textarea>
                struggles with, not just one student. Auto-updates whenever
                "Select Test" changes (see renderClasswideWeakChapters()). -->
           <div class="card" style="margin-top:16px;border:1.5px solid #3d5a80;">
-            <h3 class="section-title" style="color:#1b2f4a;">📊 Class-wide Weak Chapters</h3>
+            <h3 class="section-title" style="color:#1a2d4b;">📊 Class-wide Weak Chapters</h3>
             <div id="classwide-analytics-box"><p class="muted-text" style="margin:0;">Loading...</p></div>
           </div>
 
@@ -1942,19 +1943,19 @@ B"></textarea>
           <button type="button" class="btn-primary" onclick="saveInstituteJoinCode()">💾 Save Code</button>
           <button type="button" class="btn-secondary" onclick="disableInstituteJoinCode()" style="margin-left:8px;">🚫 Remove Protection</button>
         </div>
-        <div class="card" style="background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1.5px solid #93c5fd;margin-bottom:12px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <div class="card" style="background:linear-gradient(135deg,#eff5ff,#dae8ff);border:1.5px solid #91bbff;margin-bottom:12px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
           <div>
-            <strong style="color:#1e40af;">📥 Firebase Question Bank Seed</strong>
+            <strong style="color:#1b55b2;">📥 Firebase Question Bank Seed</strong>
           </div>
-          <button id="seed-questions-btn" class="btn-primary" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);">🌱 Seed All Questions to Firebase</button>
+          <button id="seed-questions-btn" class="btn-primary" style="background:linear-gradient(135deg,#2170ef,#1964dc);">🌱 Seed All Questions to Firebase</button>
         </div>
         <div class="card" style="background:linear-gradient(135deg,#fff7ed,#ffedd5);border:1.5px solid #7bc3f6;margin-bottom:12px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
           <div>
-            <strong style="color:#461993;">🔐 Admin Password</strong>
-            <p style="font-size:.82rem;color:#3a1777;margin-top:3px;">Your password is now saved online, so it stays the same on every device.</p>
+            <strong style="color:#174795;">🔐 Admin Password</strong>
+            <p style="font-size:.82rem;color:#153b79;margin-top:3px;">Your password is now saved online, so it stays the same on every device.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="change-admin-password-btn" class="btn-primary" style="background:linear-gradient(135deg,#172cdf,#3615b9);">🔁 Change Password</button>
+            <button id="change-admin-password-btn" class="btn-primary" style="background:linear-gradient(135deg,#1363e3,#1253bc);">🔁 Change Password</button>
             <button id="set-recovery-btn" class="btn-primary" style="background:linear-gradient(135deg,#0891b2,#0e7490);">ℹ️ Recovery Info</button>
             <button id="admin-logout-btn" type="button" class="btn-primary" style="background:linear-gradient(135deg,#64748b,#334155);">🚪 Admin Logout</button>
           </div>
@@ -2320,9 +2321,9 @@ B"></textarea>
 <script defer src="attendance-v2.js?v=5"></script>
 <script defer src="attendance-v2-student.js?v=5"></script>
 <script defer src="student-att-classes.js?v=2"></script>
-<script defer src="institute-mgmt.js?v=4"></script>
+<script defer src="institute-mgmt.js?v=5"></script>
 <script defer src="pdf-share.js?v=2"></script>
-<script defer src="student-profile-ring.js?v=1"></script>
+<script defer src="student-profile-ring.js?v=2"></script>
 <script defer src="class-schedule.js?v=1"></script>
 <script defer src="vs-files.js?v=1"></script>
 <script defer src="drive-upload.js?v=1"></script>
@@ -2374,7 +2375,7 @@ B"></textarea>
 <script src="inline/index-inline-10.js"></script>
 <script src="app-ui.js" defer></script>
 <script src="vs-ui.js?v=4" defer></script>
-<script src="student-settings-pro.js" defer></script>
+<script src="student-settings-pro.js?v=2" defer></script>
 <script src="smooth-ui.js?v=5" defer></script>
 <script src="app-revamp.js?v=1" defer></script>
 </body>

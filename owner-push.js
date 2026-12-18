@@ -40,7 +40,7 @@
     try {
       var old = document.getElementById("snp-owner-banner"); if (old) old.remove();
       var d = document.createElement("div"); d.id = "snp-owner-banner";
-      d.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;right:12px;margin:0 auto;max-width:420px;z-index:2147483200;background:#1e1b4b;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.4);font:600 .84rem system-ui,sans-serif;";
+      d.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;right:12px;margin:0 auto;max-width:420px;z-index:2147483200;background:#1a2d4c;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.4);font:600 .84rem system-ui,sans-serif;";
       d.innerHTML = "<div style='font-weight:800;margin-bottom:3px'>" + esc(t) + "</div><div style='font-weight:500;opacity:.9;white-space:pre-line'>" + esc(String(b || "").slice(0, 220)) + "</div>";
       d.onclick = function () { d.remove(); }; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 8000);
     } catch (e) {}

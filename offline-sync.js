@@ -34,7 +34,7 @@
   function paint() {
     if (!showUi()) { try { if (pill && pill.isConnected) pill.style.display = "none"; } catch (e) {} emit(); return; }
     var p = ensurePill(), n = pending, has = n > 0 || unknown, cnt = n > 0 ? n + " " : "";
-    if (offline()) { p.style.cssText += ";display:flex;background:#fff7ed;color:#3615b9;border:1px solid #aedafa"; p.innerHTML = ICON.off + "<span>Offline — using saved data" + (has ? " • " + cnt + "pending" : "") + "</span>"; }
+    if (offline()) { p.style.cssText += ";display:flex;background:#fff7ed;color:#1253bc;border:1px solid #accbfc"; p.innerHTML = ICON.off + "<span>Offline — using saved data" + (has ? " • " + cnt + "pending" : "") + "</span>"; }
     else if (has && hadOffline) { p.style.cssText += ";display:flex;background:#fffbeb;color:#b45309;border:1px solid #fde68a"; p.innerHTML = ICON.wait + "<span>" + cnt + "changes syncing…</span>"; }
     else if (flashOk) { p.style.cssText += ";display:flex;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0"; p.innerHTML = ICON.ok + "<span>Everything is synced</span>"; }
     else p.style.display = "none";
@@ -45,7 +45,7 @@
       if (!showUi()) return;
       var old = document.getElementById("os-toast"); if (old) old.remove();
       var t = document.createElement("div"); t.id = "os-toast";
-      t.style.cssText = "position:fixed;left:14px;right:14px;bottom:84px;margin:0 auto;max-width:420px;z-index:2147483001;pointer-events:none;background:#1e1b4b;color:#fff;border-radius:16px;padding:12px 14px;font:600 13px/1.5 Inter,'Segoe UI',Arial,sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.35);display:flex;gap:10px;align-items:flex-start";
+      t.style.cssText = "position:fixed;left:14px;right:14px;bottom:84px;margin:0 auto;max-width:420px;z-index:2147483001;pointer-events:none;background:#1a2d4c;color:#fff;border-radius:16px;padding:12px 14px;font:600 13px/1.5 Inter,'Segoe UI',Arial,sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.35);display:flex;gap:10px;align-items:flex-start";
       t.innerHTML = '<span style="color:' + (ok ? "#4ade80" : "#fbbf24") + ';flex:none;margin-top:1px">' + (ok ? ICON.ok : ICON.wait) + "</span><span>" + msg + "</span>";
       document.body.appendChild(t); setTimeout(function () { if (!t.isConnected) return; t.style.transition = "opacity .3s"; t.style.opacity = "0"; setTimeout(function () { t.remove(); }, 320); }, ms || 6500);
     } catch (e) {}

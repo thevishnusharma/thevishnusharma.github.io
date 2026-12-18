@@ -326,8 +326,8 @@
       var a = 1.25, y = arc.CY, x = arc.CX, R = arc.R;
       function pth(rr) { return "M" + (x + rr * Math.cos(a)) + " " + (y - rr * Math.sin(a)) + " A" + rr + " " + rr + " 0 0 1 " + (x + rr * Math.cos(a)) + " " + (y + rr * Math.sin(a)); }
       tr.setAttribute("viewBox", "0 0 " + sh + " " + H); tr.style.width = sh + "px"; tr.style.height = H + "px";
-      tr.innerHTML = '<path d="' + pth(R) + '" fill="none" stroke="rgba(25,42,214,.55)" stroke-width="2.2" stroke-dasharray="1 9" stroke-linecap="round"/>' +
-        '<path d="' + pth(R + 34) + '" fill="none" stroke="rgba(93,103,134,.32)" stroke-width="1.5" stroke-dasharray="1 7" stroke-linecap="round"/>';
+      tr.innerHTML = '<path d="' + pth(R) + '" fill="none" stroke="rgba(21,97,218,.55)" stroke-width="2.2" stroke-dasharray="1 9" stroke-linecap="round"/>' +
+        '<path d="' + pth(R + 34) + '" fill="none" stroke="rgba(69,104,196,.32)" stroke-width="1.5" stroke-dasharray="1 7" stroke-linecap="round"/>';
     }
     var hub = box.querySelector(".pm-hub"); if (hub) { hub.style.left = (arc.X0 - 31) + "px"; hub.style.top = (arc.CY - 31) + "px"; }
     arcRender(arc.pos);

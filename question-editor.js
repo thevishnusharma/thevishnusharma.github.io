@@ -84,7 +84,7 @@
 
     var bankChk = null;
     if (cfg.bankId) {
-      var bl = el("label", "display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.88rem;font-weight:700;color:#16263d");
+      var bl = el("label", "display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.88rem;font-weight:700;color:#15253e");
       bankChk = el("input", "width:18px;height:18px"); bankChk.type = "checkbox"; bankChk.checked = true;
       bl.append(bankChk, el("span", "", "Question Bank me bhi badlo"));
       box.appendChild(bl);

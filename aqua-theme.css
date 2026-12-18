@@ -1,0 +1,129 @@
+/* =====================================================================
+   AQUA GLASS NEUMORPHISM — ek hi theme poore app ke liye
+   (Student panel, Admin panel, Owner panel, Paper Generator)
+   Neeli glass cards + naram blue neumorphism + bade blue blobs ka background.
+   Sabse AAKHIR me load hota hai (neumorphism.css ke baad).
+   ===================================================================== */
+:root{
+  --nm-bg:#e4eeff;--nm-l:#ffffff;--nm-d:#9db8ee;
+  --nm-ink:#0a2a80;--nm-mut:#4568c4;
+  --nm-acc:#1a6cf0;--nm-acc-d:#0a54d8;--nm-acc-soft:rgba(26,108,240,.14);
+  --nm-grad:linear-gradient(150deg,#46a2ff 0%,#1a6cf0 55%,#0a54d8 100%);
+  --nm-btn:linear-gradient(180deg,#46a2ff 0%,#1a6cf0 52%,#0a54d8 100%);
+  --nm-out:0 14px 30px rgba(40,100,230,.20),-6px -6px 16px rgba(255,255,255,.92);
+  --nm-out-sm:5px 6px 12px rgba(40,100,230,.20),-4px -4px 10px #fff;
+  --nm-in:inset 4px 5px 10px rgba(40,100,230,.22),inset -4px -4px 9px rgba(255,255,255,.95);
+  --nm-in-sm:inset 3px 4px 8px rgba(40,100,230,.20),inset -3px -3px 7px rgba(255,255,255,.95);
+  --nm-accent-glow:0 12px 24px rgba(10,88,224,.40),inset 0 2px 0 rgba(255,255,255,.5),inset 0 -3px 6px rgba(0,40,150,.30);
+  --navy:#0a2a80;--navy-dark:#0a2268;--navy2:#133a9c;--blue:#0a54d8;--soft:#e4eeff;--muted:#4568c4;--line:rgba(157,184,238,.7);--saffron:#1a6cf0;
+  --card-bg:#e4eeff;--body-bg:#e4eeff;--shadow:var(--nm-out);
+  --sn-blue:#0a54d8;--sn-blue2:#1a6cf0;--sn-bg:#e4eeff;--sn-line:rgba(157,184,238,.7);--sn-ink:#0a2a80;--sn-mut:#4568c4;
+  --bm-bg:#e4eeff;--bm-card:#e4eeff;--bm-tx:#0a2a80;--bm-navy:#0a54d8;
+  --oa-bg:#e4eeff;--oa-ink:#0a2a80;--oa-mut:#4568c4;
+  --lg-ink:#0a2a80;--lg-mut:#4568c4;--lg-blue:#0a54d8;--lg-wall:#e4eeff;
+  --aqua-grad:linear-gradient(172deg,#f2f7ff,#d8e6ff 68%,#c6dbff);
+  --aqua-art:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 430 900%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22a%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%237db8ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%231f66f0%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22b%22 x1=%221%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23a9ccff%22/%3E%3Cstop offset=%221%22 stop-color=%22%234f96ff%22/%3E%3C/linearGradient%3E%3CradialGradient id=%22c%22 cx=%22.35%22 cy=%22.3%22 r=%22.8%22%3E%3Cstop offset=%220%22 stop-color=%22%23fff%22 stop-opacity=%22.95%22/%3E%3Cstop offset=%221%22 stop-color=%22%239fc5ff%22 stop-opacity=%22.25%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d=%22M120-30C170 70 290 40 350 125c40 58 80 40 100 105V-30Z%22 fill=%22url(%23a)%22 opacity=%22.88%22/%3E%3Cpath d=%22M230-30c50 45 130 28 220 70V-30Z%22 fill=%22%23fff%22 opacity=%22.28%22/%3E%3Cpath d=%22M450 330c-72 20-92 92-52 142 30 36 52 40 52 40Z%22 fill=%22url(%23b)%22 opacity=%22.55%22/%3E%3Cpath d=%22M-30 690c82-12 140 62 118 136-16 52-70 74-118 74Z%22 fill=%22url(%23b)%22 opacity=%22.55%22/%3E%3Cpath d=%22M190 930c54-98 176-134 270-96V930Z%22 fill=%22url(%23a)%22 opacity=%22.5%22/%3E%3Ccircle cx=%2264%22 cy=%22120%22 r=%2222%22 fill=%22url(%23c)%22 opacity=%22.7%22/%3E%3Ccircle cx=%22392%22 cy=%22610%22 r=%2214%22 fill=%22url(%23c)%22 opacity=%22.7%22/%3E%3Ccircle cx=%2230%22 cy=%22520%22 r=%229%22 fill=%22url(%23c)%22 opacity=%22.8%22/%3E%3Ccircle cx=%22330%22 cy=%22260%22 r=%227%22 fill=%22url(%23c)%22 opacity=%22.8%22/%3E%3C/svg%3E");
+  --aqua-bg:var(--aqua-art) center top/cover no-repeat fixed,var(--aqua-grad);
+  --aqua-glass:linear-gradient(150deg,rgba(255,255,255,.84),rgba(205,224,255,.56));
+  --aqua-glass-sm:linear-gradient(150deg,rgba(255,255,255,.9),rgba(214,229,255,.7));
+  --aqua-edge:1.5px solid rgba(255,255,255,.88);
+  --aqua-sh:0 14px 32px rgba(40,100,230,.20),-6px -6px 16px rgba(255,255,255,.92),inset 1px 1px 0 rgba(255,255,255,.95),inset -2px -3px 9px rgba(110,165,255,.16);
+  --aqua-sh-sm:5px 7px 14px rgba(40,100,230,.20),-4px -4px 10px rgba(255,255,255,.95),inset 1px 1px 0 rgba(255,255,255,.9);
+}
+html{background:var(--aqua-grad) fixed!important}
+body{background:var(--aqua-art) center top/cover no-repeat fixed!important;color:var(--nm-ink)}
+::selection{background:rgba(26,108,240,.25)}
+#sn-page,#ssp-page,#asp-page,#bm-admin{background:var(--aqua-bg)!important}
+
+/* 1) bade cards: kaanch jaise (glass) */
+.card,.hero-card,.cd-card,.cd-hero,.cd-self-rank,.cd-util-card,.sn-quote,.sn-tile,.sn-row,.sn-faq,.sn-about,.sn-srow,
+.test-analysis-sheet,.result-header-card,.perf-card,.gamified-card,.resume-exam-banner-card,.bm-card,.bm-sheet,.bm-tablewrap,
+.ssp-card,.ssp-grp,.asp-card,.asp-grp,.oa-card,.oa-k,.oa-qa button,.oa-s,.examgr-card,.sol-q-card,#sn-sheet,
+[id$="-modal"]>div,[id$="-modal"]>form.card,.searchable-select-list,
+:is(#student-dashboard-home,#admin-dashboard-home) :is(.cd-card,.cd-hero,.cd-self-rank){
+  background:var(--aqua-glass)!important;border:var(--aqua-edge)!important;border-radius:24px!important;
+  box-shadow:var(--aqua-sh)!important;color:var(--nm-ink);
+  -webkit-backdrop-filter:blur(12px) saturate(1.25);backdrop-filter:blur(12px) saturate(1.25);
+}
+/* 2) list items / chhote cards */
+.item,.test-card,#test-cards-list>*,.examgr-report-row,.chapter-choice,.section-row,.bm-item,.q-text,.sol-explanation,.rs-meta-chip,.stat,.badge-item-game,
+.options-list button,.q-nav-grid button,.mode-btn,.lang-btn,.test-tab-chip,.examgr-akey-tab,.bm-tabs button,.bm-qa button,.test-card-btn.solution,.test-card-btn.analysis,.test-card-btn.weak,.test-card-btn.reattempt,
+.examgr-reports-summary-card,.sol-question-text,.ssp-note,.asp-note,.oa-pill,.oa-fc button,.oa-ac button,.oa-adm,.owner-mini-btn,.proof-field-missing{
+  background:var(--aqua-glass-sm)!important;border:var(--aqua-edge)!important;border-radius:18px!important;
+  box-shadow:var(--aqua-sh-sm)!important;color:var(--nm-ink);
+}
+.cd-icon-circle{background:radial-gradient(circle at 32% 28%,#fff,#d4e4ff 72%,#bcd4ff)!important;box-shadow:5px 7px 13px rgba(40,100,230,.26),-4px -4px 9px #fff!important}
+/* 3) accent (neela) surfaces: chamakdaar gradient */
+.cd-promo,.sn-perf,.sn-banner,.cd-podium,.exam-header,.ssp-hero,.asp-hero,.bm-bcard,.bm-bhero,#ssp-page .ssp-top,#asp-page .asp-top,
+.qnav-fab,.examgr-details-head .examgr-date-badge,.bm-next{
+  background:var(--nm-grad)!important;border:0!important;color:#fff;
+  box-shadow:0 14px 28px rgba(10,88,224,.32),inset 0 2px 0 rgba(255,255,255,.4),inset 0 -4px 10px rgba(0,40,150,.25)!important;
+}
+/* 4) secondary buttons */
+.btn-secondary,.btn-ghost,.btn-pager,.examgr-action-btn,.examgr-rd-nav-btn,.examgr-rd-icon-btn,.cd-promo-btn,.ssp-mini,.asp-mini,.ssp-btn.o,.asp-btn.o,.test-analysis-close,.menu-btn,.owner-mini-btn,.bm-btn.ghost{
+  background:var(--aqua-glass-sm)!important;color:var(--nm-ink)!important;border:var(--aqua-edge)!important;border-radius:16px!important;
+  box-shadow:var(--aqua-sh-sm)!important;font-weight:700;
+}
+/* 5) inputs: andar dabe hue, neeli parchhai */
+input,select,textarea,.searchable-select-input,.field-row input,.field-row select,.field-row textarea,#sn-search,.bm-tools input,.bm-tools select,.bm-form input,.bm-form select,.bm-form textarea,#asp-page #institute-joincode-input{
+  background:linear-gradient(145deg,#f6faff,#e1ecff)!important;color:var(--nm-ink)!important;border:0!important;border-radius:16px!important;
+  box-shadow:var(--nm-in-sm)!important;
+}
+/* 6) header + bottom nav: glass */
+.site-header{background:var(--aqua-glass)!important;box-shadow:0 10px 24px rgba(40,100,230,.18)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#sn-nav{background:var(--aqua-glass)!important;border:var(--aqua-edge)!important;box-shadow:var(--aqua-sh)!important;-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25)}
+#sn-nav button.on{background:var(--nm-btn)!important;color:#fff!important;box-shadow:var(--nm-accent-glow)!important}
+#sn-sheet{background:var(--aqua-glass)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+#sn-sheet-bg,.qnav-backdrop,.test-analysis-overlay,.bm-modal{background:rgba(10,31,102,.42)!important}
+.btn-primary,button[type=submit],.test-card-btn.start,.bm-btn,.ssp-btn,.asp-btn,.ssp-big,.asp-big{border-radius:18px!important}
+
+/* ====================== MY PROFILE (student) ====================== */
+.ssp-hero{cursor:pointer}
+.apf-pg .ssp-top{background:transparent!important;box-shadow:none!important;border-radius:0!important;color:var(--nm-ink)!important;padding-bottom:6px}
+.apf-pg .ssp-top b{color:var(--nm-ink)!important;font-size:1.3rem!important;letter-spacing:-.2px}
+.apf-pg .ssp-top small{color:var(--nm-mut)!important}
+.apf-pg .ssp-top button{background:var(--aqua-glass)!important;border:var(--aqua-edge)!important;color:var(--nm-acc)!important;border-radius:50%!important;box-shadow:var(--aqua-sh-sm)!important}
+.apf-card{position:relative;display:flex;align-items:center;gap:14px;padding:16px;border-radius:28px;overflow:hidden;margin-bottom:12px;background:var(--aqua-glass);border:var(--aqua-edge);box-shadow:var(--aqua-sh)}
+.apf-card::after{content:"";position:absolute;right:-30px;bottom:-60px;width:230px;height:170px;border-radius:55% 45% 0 0;background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(120,175,255,.38));transform:rotate(-14deg);pointer-events:none}
+.apf-card::before{content:"";position:absolute;right:-10px;top:-70px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(150,195,255,.5),rgba(150,195,255,0) 70%);pointer-events:none}
+.apf-bigav{position:relative;flex:none;width:98px;height:98px;border-radius:50%;padding:5px;background:linear-gradient(145deg,#e6f0ff,#8cbaff);box-shadow:0 0 0 5px rgba(255,255,255,.7),0 0 0 8px rgba(120,176,255,.35),0 0 34px rgba(46,126,255,.7)}
+.apf-av{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 32% 26%,#3d9bff,#0a54d8 68%,#073fa8);color:#fff;display:grid;place-items:center;font-weight:800;font-size:2.1rem;letter-spacing:1px;border:2px solid #fff;box-shadow:inset 0 3px 8px rgba(255,255,255,.45),inset 0 -4px 8px rgba(0,30,120,.35);overflow:hidden}
+.apf-av img{width:100%;height:100%;object-fit:cover}
+.apf-cam{position:absolute;right:-4px;bottom:-2px;width:32px;height:32px;border-radius:50%;background:linear-gradient(145deg,#fff,#cfe0ff);box-shadow:0 4px 10px rgba(23,105,255,.35);display:grid;place-items:center;color:var(--nm-acc);border:0;padding:0}
+.apf-cam svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.apf-who{min-width:0;position:relative;z-index:1}
+.apf-who h2{margin:0;font-size:1.34rem;font-weight:800;color:var(--nm-ink);letter-spacing:-.2px;overflow-wrap:anywhere}
+.apf-ph{display:flex;align-items:center;gap:7px;margin:6px 0;font-weight:700;font-size:.92rem;color:var(--nm-acc)}
+.apf-ph svg{width:18px;height:18px;fill:currentColor}
+.apf-inst{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(200,220,255,.8));box-shadow:4px 5px 10px rgba(40,100,230,.18),-3px -3px 8px #fff,inset 0 0 0 1px rgba(255,255,255,.9);font-weight:800;font-size:.7rem;color:var(--nm-acc)}
+.apf-info{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.apf-it{display:flex;align-items:center;gap:10px;padding:10px;border-radius:22px;min-width:0;background:var(--aqua-glass);border:var(--aqua-edge);box-shadow:var(--aqua-sh)}
+.apf-it small{display:block;color:var(--nm-mut);font-size:.66rem;font-weight:500}
+.apf-it b{display:block;font-size:.84rem;font-weight:800;color:var(--nm-ink);overflow-wrap:anywhere;line-height:1.25}
+.apf-it>div{min-width:0}
+.apf-tile{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--nm-acc);background:radial-gradient(circle at 32% 28%,#fff,#d4e4ff 72%,#bcd4ff);box-shadow:6px 8px 15px rgba(40,100,230,.28),-4px -4px 10px #fff,inset 0 0 0 1.5px rgba(255,255,255,.9)}
+.apf-tile svg{width:20px;height:20px;fill:currentColor;stroke:none;filter:drop-shadow(0 2px 3px rgba(26,108,240,.35))}
+.apf-tile svg.st{fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round}
+.apf-box{padding:12px;border-radius:24px;margin-bottom:12px;background:var(--aqua-glass);border:var(--aqua-edge);box-shadow:var(--aqua-sh);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.apf-bh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.apf-bh b{flex:1;font-size:.95rem;color:var(--nm-ink)}
+.apf-bh .apf-tile{width:36px;height:36px}.apf-bh .apf-tile svg{width:18px;height:18px}
+.apf-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(196,216,255,.85));box-shadow:4px 5px 10px rgba(40,100,230,.2),-3px -3px 8px #fff,inset 0 0 0 1px rgba(255,255,255,.9);font-weight:800;font-size:.7rem;color:var(--nm-acc);border:0}
+.apf-bitem{display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:8px;border-radius:20px;background:linear-gradient(135deg,rgba(196,219,255,.85),rgba(232,242,255,.7));box-shadow:var(--nm-in-sm),inset 0 0 0 1px rgba(255,255,255,.7);overflow:hidden}
+.apf-bitem:last-child{margin-bottom:0}
+.apf-bitem svg.ill{flex:none;width:84px;height:56px}
+.apf-bitem b{display:block;font-size:1rem;font-weight:800;color:var(--nm-ink);overflow-wrap:anywhere}
+.apf-bitem span{display:block;color:var(--nm-mut);font-size:.8rem;margin-top:2px}
+.apf-bitem em{display:inline-block;margin-top:4px;font-style:normal;font-weight:800;font-size:.72rem;color:var(--nm-acc)}
+.apf-empty{padding:12px;text-align:center;color:var(--nm-mut);font-size:.82rem}
+.apf-cd p{margin:6px 0 10px;font-size:.78rem;line-height:1.45;color:var(--nm-mut)}
+.apf-selw{position:relative;margin-bottom:10px}
+.apf-selw label{position:absolute;left:15px;top:8px;font-size:.62rem;color:var(--nm-mut);font-weight:600;z-index:1;margin:0}
+.apf-selw svg{position:absolute;right:13px;top:19px;width:18px;height:18px;fill:none;stroke:var(--nm-ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.apf-selw select{display:block;width:100%;height:54px;padding:19px 36px 0 15px;font:700 .92rem inherit;color:var(--nm-ink);background:var(--aqua-glass-sm)!important;border:var(--aqua-edge)!important;border-radius:18px!important;box-shadow:var(--aqua-sh)!important;-webkit-appearance:none;appearance:none}
+.apf-cta{width:100%;height:46px;border-radius:18px;background:var(--nm-btn)!important;color:#fff!important;border:0;font-weight:800;font-size:.92rem;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:var(--nm-accent-glow)!important}
+.apf-cta svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.apf-cta[disabled]{opacity:.55;box-shadow:none!important}
+#pf-msg{min-height:18px;margin:8px 0 0;font-size:.78rem}
+#pf-msg.ok{color:#15803d;font-weight:700}#pf-msg.err{color:#b91c1c;font-weight:700}
+.apf-sec{margin:14px 4px 8px;font-size:.72rem;font-weight:800;letter-spacing:.5px;color:var(--nm-mut)}

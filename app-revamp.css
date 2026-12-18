@@ -8,7 +8,7 @@ button[onclick*="window.print()"][style*="margin-left:8px"]{padding:6px 12px!imp
 .board-result-sheet-wrap{overflow:visible!important}
 
 /* Result Sheet: poori screen, chhote buttons */
-#record-results-box.rs-full{position:fixed;inset:0;z-index:9000;background:var(--bg,#e3e8f1);overflow:auto;padding:10px 10px calc(14px + env(safe-area-inset-bottom,0px));margin:0;-webkit-overflow-scrolling:touch}
+#record-results-box.rs-full{position:fixed;inset:0;z-index:9000;background:var(--bg,#e4eeff);overflow:auto;padding:10px 10px calc(14px + env(safe-area-inset-bottom,0px));margin:0;-webkit-overflow-scrolling:touch}
 #record-results-box.rs-full>.card{margin:0;padding:10px;box-shadow:none;background:transparent}
 #record-results-box.rs-full .btn-danger,#record-results-box.rs-full .btn-secondary{padding:6px 11px;font-size:.78rem;width:auto}
 #record-results-box.rs-full>.btn-secondary{position:sticky;top:0;z-index:2;margin-bottom:8px}
@@ -19,7 +19,7 @@ button[onclick*="window.print()"][style*="margin-left:8px"]{padding:6px 12px!imp
 #bank-edit-modal:not(.hidden){display:flex!important;overscroll-behavior:contain;touch-action:none}
 #bank-edit-modal #bank-form{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 body.vs-lock{position:fixed!important;left:0;right:0;width:100%;overflow:hidden!important}
-#bank-form .field-row label{font-size:.72rem;font-weight:800;letter-spacing:.04em;color:#5d6786}
+#bank-form .field-row label{font-size:.72rem;font-weight:800;letter-spacing:.04em;color:#4568c4}
 #bank-form textarea,#bank-form input[type=text],#bank-form select{font-size:16px}
 #bank-form>div:last-child{position:sticky;bottom:-1px;background:inherit;padding:10px 0 2px;z-index:2}
 @media(max-width:700px){#bank-edit-modal{padding:0!important;align-items:stretch!important}#bank-edit-modal #bank-form{max-width:none!important;height:100%;max-height:100%!important;border-radius:0!important;padding-bottom:max(12px,env(safe-area-inset-bottom))}}

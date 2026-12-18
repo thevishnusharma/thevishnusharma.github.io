@@ -35,7 +35,7 @@
       '<div class="mm-tabs">' + subs.map(function (s) { return '<button type="button" class="mm-tab' + (S.tab === s ? " on" : "") + '" data-tab="' + esc(s) + '">' + esc(s) + "<em>" + cnt(s) + "</em></button>"; }).join("") + "</div>" +
       '<div class="mm-gr">' + (shown.map(function (c) {
         var rp = c.p.filter(function (t) { return (Number(t.times) || 1) > 1; }).length, all = c.p.length + c.l.length;
-        return '<div class="mm-cc" data-ch="' + esc(c.k) + '">' + (rp ? '<span class="mm-tag mm-rp">' + rp + " baar-baar</span>" : "") + ring(all ? c.l.length / all : 0, 46, c.p.length ? "#2563eb" : "#0f8a5f") + '<span class="sj">' + esc(c.s) + "</span><h3>" + esc(c.c) + "</h3><p>" + (c.p.length ? c.p.length + " remaining" : "All learned") + " · " + all + " kul</p></div>";
+        return '<div class="mm-cc" data-ch="' + esc(c.k) + '">' + (rp ? '<span class="mm-tag mm-rp">' + rp + " baar-baar</span>" : "") + ring(all ? c.l.length / all : 0, 46, c.p.length ? "#2170ef" : "#0f8a5f") + '<span class="sj">' + esc(c.s) + "</span><h3>" + esc(c.c) + "</h3><p>" + (c.p.length ? c.p.length + " remaining" : "All learned") + " · " + all + " kul</p></div>";
       }).join("") || '<div class="mm-empty">No mistakes in this subject.</div>') + "</div></div>";
   }
   function item(t, pending) {

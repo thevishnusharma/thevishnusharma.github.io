@@ -166,7 +166,7 @@
   }
   function row(d) {
     var x = d.data(), ms = x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : Date.now();
-    var r = el("div", "border:1px solid #e4ebfb;border-radius:14px;padding:10px 12px;margin-bottom:8px;font-size:.84rem");
+    var r = el("div", "border:1px solid #e4edfb;border-radius:14px;padding:10px 12px;margin-bottom:8px;font-size:.84rem");
     r.appendChild(el("div", "font-weight:800", "📝 " + (x.testTitle || "Test") + " — Q" + (x.qNumber || "?")));
     if (x.qText) r.appendChild(el("div", "color:#475569;margin:3px 0;font-style:italic", "“" + x.qText + (String(x.qText).length >= 300 ? "…" : "") + "”"));
     r.appendChild(el("div", "color:#b45309;font-weight:700;margin-top:4px", "⚠️ " + (x.reason || "")));

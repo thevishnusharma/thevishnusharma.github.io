@@ -35,14 +35,14 @@
     idc: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.8-2 5.2-2 6 0M14 9h4M14 13h4"/>'
   };
   var ico = function (n) { return '<svg class="asp-i" viewBox="0 0 24 24">' + (IC[n] || "") + "</svg>"; };
-  var TILE = { pur: "#8cd0c7", orc: "linear-gradient(135deg,#46aaf1,#3615b9)", idg: "#818cf8", ind: "#3d5a80", amb: "linear-gradient(135deg,#fbbf24,#172cdf)", tea: "linear-gradient(135deg,#2dd4bf,#0f766e)", blu: "linear-gradient(135deg,#60a5fa,#1d4ed8)", gry: "linear-gradient(135deg,#94a3b8,#475569)", pnk: "linear-gradient(135deg,#f472b6,#be185d)", red: "linear-gradient(135deg,#f87171,#b91c1c)" };
+  var TILE = { pur: "#8cd0c7", orc: "linear-gradient(135deg,#46aaf1,#1253bc)", idg: "#7faefa", ind: "#3d5a80", amb: "linear-gradient(135deg,#fbbf24,#1363e3)", tea: "linear-gradient(135deg,#2dd4bf,#0f766e)", blu: "linear-gradient(135deg,#5d9afd,#1964dc)", gry: "linear-gradient(135deg,#94a3b8,#475569)", pnk: "linear-gradient(135deg,#f472b6,#be185d)", red: "linear-gradient(135deg,#f87171,#b91c1c)" };
 
   function css() {
     if ($("asp-css")) return;
     var st = document.createElement("style"); st.id = "asp-css";
     st.textContent =
       ".asp-wrap{margin-bottom:14px}.asp-i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}" +
-      ".asp-hero{background:#1e1b4b;border-radius:20px;padding:16px;color:#fff;display:flex;gap:14px;align-items:center;box-shadow:0 10px 22px rgba(49,46,129,.3);position:relative;overflow:hidden;margin-bottom:4px}" +
+      ".asp-hero{background:#1a2d4c;border-radius:20px;padding:16px;color:#fff;display:flex;gap:14px;align-items:center;box-shadow:0 10px 22px rgba(44,77,131,.3);position:relative;overflow:hidden;margin-bottom:4px}" +
       ".asp-hero:after{content:'';position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.07)}" +
       ".asp-av{width:60px;height:60px;border-radius:50%;border:3px solid #fbbf24;background:#fff;display:flex;align-items:center;justify-content:center;color:#101e31;font-weight:800;font-size:1.3rem;flex:none}" +
       ".asp-hero b{font-size:1.05rem;display:block;position:relative}.asp-hero small{font-size:.76rem;opacity:.85;display:block;margin-top:2px;position:relative}" +
@@ -54,33 +54,33 @@
       ".asp-tx{flex:1;min-width:0}.asp-tx b{display:block;font-size:.93rem}.asp-tx small{display:block;color:#64748b;font-size:.76rem;margin-top:2px}.asp-ch{color:#cbd5e1;display:flex}.asp-ch .asp-i{width:18px;height:18px}" +
       ".asp-logout{margin-top:16px;border:1px solid #fecaca!important;border-radius:16px!important}" +
       "#asp-page{position:fixed;inset:0;z-index:99990;background:#f4f6fc;overflow:auto;display:none;-webkit-overflow-scrolling:touch}" +
-      "#asp-page .asp-top{position:sticky;top:0;background:#1e1b4b;color:#fff;display:flex;align-items:center;gap:12px;padding:14px;z-index:2}" +
+      "#asp-page .asp-top{position:sticky;top:0;background:#1a2d4c;color:#fff;display:flex;align-items:center;gap:12px;padding:14px;z-index:2}" +
       "#asp-page .asp-top button{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:11px;width:38px;height:38px;cursor:pointer;display:flex;align-items:center;justify-content:center}" +
       "#asp-page .asp-top b{font-size:1.05rem;display:block}#asp-page .asp-top small{display:block;font-size:.7rem;opacity:.7;margin-top:1px}" +
       "#asp-page .asp-body{padding:14px;max-width:640px;margin:0 auto}.asp-card{background:#fff;border-radius:18px;box-shadow:0 2px 10px rgba(15,23,42,.07);padding:15px;margin-bottom:12px}" +
       ".asp-card p{margin:6px 0 0;color:#64748b;font-size:.84rem;line-height:1.5}.asp-card h4{margin:0;font-size:.92rem;font-weight:800;display:flex;align-items:center;gap:8px}.asp-ctr{text-align:center}" +
       ".asp-kv{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #f1f5f9}.asp-kv:last-child{border:0;padding-bottom:0}.asp-kv.f{padding-top:10px}" +
-      ".asp-kvi{width:34px;height:34px;border-radius:10px;background:#e8edf4;color:#1b2f4a;display:flex;align-items:center;justify-content:center;flex:none}.asp-kvi .asp-i{width:17px;height:17px}" +
+      ".asp-kvi{width:34px;height:34px;border-radius:10px;background:#e8edf4;color:#1a2d4b;display:flex;align-items:center;justify-content:center;flex:none}.asp-kvi .asp-i{width:17px;height:17px}" +
       ".asp-kv>div>span:first-child{display:block;font-size:.72rem;color:#94a3b8;font-weight:600}.asp-kv b{display:block;font-size:.88rem;margin-top:1px;word-break:break-all}" +
-      ".asp-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.asp-btn{flex:1;min-width:120px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border:0;border-radius:13px;padding:12px;font-weight:700;font-size:.9rem;cursor:pointer;background:linear-gradient(135deg,#2189ee,#3615b9);color:#fff;box-shadow:0 6px 14px rgba(23,44,223,.3)}.asp-btn .asp-i{width:18px;height:18px}" +
-      ".asp-btn.g{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 6px 14px rgba(22,163,74,.28)}.asp-btn.o{background:#e8edf4;color:#16263d;box-shadow:none}.asp-btn.r{background:#fee2e2;color:#b91c1c;box-shadow:none}" +
+      ".asp-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.asp-btn{flex:1;min-width:120px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border:0;border-radius:13px;padding:12px;font-weight:700;font-size:.9rem;cursor:pointer;background:linear-gradient(135deg,#1d6ff2,#1253bc);color:#fff;box-shadow:0 6px 14px rgba(19,99,227,.3)}.asp-btn .asp-i{width:18px;height:18px}" +
+      ".asp-btn.g{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 6px 14px rgba(22,163,74,.28)}.asp-btn.o{background:#e8edf4;color:#15253e;box-shadow:none}.asp-btn.r{background:#fee2e2;color:#b91c1c;box-shadow:none}" +
       ".asp-ok{color:#15803d;font-weight:700}.asp-bad{color:#b91c1c;font-weight:700}.asp-h{font-weight:800;font-size:1.05rem;margin:2px 0 8px;color:var(--text,#0f172a)}" +
-      ".asp-bell{width:74px;height:74px;border-radius:50%;margin:4px auto 14px;background:linear-gradient(135deg,#fbbf24,#172cdf);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 8px #ffedd5,0 0 0 16px #fff7ed}.asp-bell .asp-i{width:34px;height:34px}" +
+      ".asp-bell{width:74px;height:74px;border-radius:50%;margin:4px auto 14px;background:linear-gradient(135deg,#fbbf24,#1363e3);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 8px #ffedd5,0 0 0 16px #fff7ed}.asp-bell .asp-i{width:34px;height:34px}" +
       ".asp-stat{display:flex;align-items:center;justify-content:space-between;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:13px;padding:11px 13px;margin-top:12px;font-size:.85rem;font-weight:700}.asp-stat .l{display:flex;align-items:center;gap:10px}.asp-stat .asp-pill{margin:0}" +
       ".asp-ping{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 5px rgba(34,197,94,.25)}.asp-stat.bad{background:#fef2f2;border-color:#fecaca}.asp-stat.bad .asp-ping{background:#ef4444;box-shadow:0 0 0 5px rgba(239,68,68,.2)}.asp-stat.wait{background:#f8fafc;border-color:#e2e8f0}.asp-stat.wait .asp-ping{background:#94a3b8;box-shadow:0 0 0 5px rgba(148,163,184,.2)}" +
-      ".asp-note{display:flex;gap:10px;background:#fff7ed;border:1px solid #aedafa;border-radius:13px;padding:11px 12px;margin-top:12px;font-size:.78rem;color:#461993;line-height:1.5}.asp-note .asp-i{width:18px;height:18px;margin-top:1px}" +
+      ".asp-note{display:flex;gap:10px;background:#fff7ed;border:1px solid #accbfc;border-radius:13px;padding:11px 12px;margin-top:12px;font-size:.78rem;color:#174795;line-height:1.5}.asp-note .asp-i{width:18px;height:18px;margin-top:1px}" +
       ".asp-ver{display:flex;align-items:center;gap:14px}.asp-ver img{width:54px;height:54px;border-radius:15px}.asp-sep{height:1px;background:#f1f5f9;margin:14px 0}" +
-      ".asp-line{display:flex;align-items:flex-start;gap:12px}.asp-line .asp-tx p{margin-top:3px}.asp-mini{font-size:.76rem;font-weight:700;padding:9px 14px;border-radius:10px;white-space:nowrap;align-self:center;border:0;cursor:pointer;background:#e8edf4;color:#16263d}.asp-mini.g{background:#16a34a;color:#fff}" +
+      ".asp-line{display:flex;align-items:flex-start;gap:12px}.asp-line .asp-tx p{margin-top:3px}.asp-mini{font-size:.76rem;font-weight:700;padding:9px 14px;border-radius:10px;white-space:nowrap;align-self:center;border:0;cursor:pointer;background:#e8edf4;color:#15253e}.asp-mini.g{background:#16a34a;color:#fff}" +
       ".asp-tag{font-size:.66rem;font-weight:700;color:#64748b;background:#f1f5f9;padding:2px 8px;border-radius:6px;margin-top:6px;display:inline-block}" +
       "#settings-box>*:not(#asp-menu){display:none!important}" +
       ".asp-big{width:62px;height:62px;border-radius:50%;margin:0 auto 8px;background:linear-gradient(135deg,#4ade80,#15803d);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 7px #dcfce7,0 0 0 14px #f0fdf4}.asp-big.off{background:linear-gradient(135deg,#94a3b8,#475569);box-shadow:0 0 0 7px #f1f5f9,0 0 0 14px #f8fafc}.asp-big .asp-i{width:28px;height:28px}" +
-      ".asp-code{display:inline-block;background:#f1f5f9;border:1.5px dashed #94a3b8;border-radius:10px;padding:7px 16px;font-weight:800;letter-spacing:.18em;font-size:1rem;margin-top:6px;color:#1e1b4b}" +
-      ".asp-lbl{font-size:.68rem;font-weight:800;color:#3615b9;letter-spacing:.06em;margin:14px 0 6px}" +
+      ".asp-code{display:inline-block;background:#f1f5f9;border:1.5px dashed #94a3b8;border-radius:10px;padding:7px 16px;font-weight:800;letter-spacing:.18em;font-size:1rem;margin-top:6px;color:#1a2d4c}" +
+      ".asp-lbl{font-size:.68rem;font-weight:800;color:#1253bc;letter-spacing:.06em;margin:14px 0 6px}" +
       "#asp-page #institute-joincode-input{width:100%;box-sizing:border-box;border:1.5px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:12px 13px;font-size:.95rem;letter-spacing:.05em;text-transform:uppercase;color:#0f172a;margin:0}" +
-      "#asp-page #seed-questions-btn{display:flex;align-items:center;justify-content:center;width:100%;margin:12px 0 0;border:0;border-radius:13px;padding:12px;font-weight:700;font-size:.88rem;color:#fff;cursor:pointer;background:linear-gradient(135deg,#3b82f6,#1d4ed8)!important;box-shadow:0 6px 14px rgba(37,99,235,.3)}" +
+      "#asp-page #seed-questions-btn{display:flex;align-items:center;justify-content:center;width:100%;margin:12px 0 0;border:0;border-radius:13px;padding:12px;font-weight:700;font-size:.88rem;color:#fff;cursor:pointer;background:linear-gradient(135deg,#3782fa,#1964dc)!important;box-shadow:0 6px 14px rgba(33,112,239,.3)}" +
       "#asp-page #admin-idcard-outer{margin:0}#asp-page #admin-institute-logo-status{margin:8px 0 0;font-size:.78rem;color:#64748b}" +
       "body.dark-mode .asp-row,body.dark-mode .asp-card,body.dark-mode .asp-grp,[data-theme=dark] .asp-row,[data-theme=dark] .asp-card,[data-theme=dark] .asp-grp{background:#1e293b;color:#e2e8f0;border-color:#334155}" +
-      "body.dark-mode .asp-card p,[data-theme=dark] .asp-card p{color:#94a3b8}body.dark-mode .asp-kvi,[data-theme=dark] .asp-kvi{background:#334155;color:#a5b4fc}body.dark-mode .asp-btn.o,[data-theme=dark] .asp-btn.o,body.dark-mode .asp-mini,[data-theme=dark] .asp-mini{background:#334155;color:#b6c4d8}" +
+      "body.dark-mode .asp-card p,[data-theme=dark] .asp-card p{color:#94a3b8}body.dark-mode .asp-kvi,[data-theme=dark] .asp-kvi{background:#334155;color:#a3c6fe}body.dark-mode .asp-btn.o,[data-theme=dark] .asp-btn.o,body.dark-mode .asp-mini,[data-theme=dark] .asp-mini{background:#334155;color:#b6c4d8}" +
       "body.dark-mode #asp-page,[data-theme=dark] #asp-page{background:#0f172a;color:#e2e8f0}";
     document.head.appendChild(st);
   }
@@ -165,7 +165,7 @@
     },
     pwd: function (done) {
       done("Admin Password", "Password aur recovery",
-        '<div class="asp-card asp-ctr" style="padding:20px 15px"><div class="asp-bell" style="background:linear-gradient(135deg,#46aaf1,#3615b9);box-shadow:0 0 0 8px #ffedd5,0 0 0 16px #fff7ed">' + ico("lock") + '</div><div style="font-size:1rem;font-weight:800">Aapka password surakshit hai</div><p>Password online save hota hai, isliye har device par same rahega.</p></div>' +
+        '<div class="asp-card asp-ctr" style="padding:20px 15px"><div class="asp-bell" style="background:linear-gradient(135deg,#46aaf1,#1253bc);box-shadow:0 0 0 8px #ffedd5,0 0 0 16px #fff7ed">' + ico("lock") + '</div><div style="font-size:1rem;font-weight:800">Aapka password surakshit hai</div><p>Password online save hota hai, isliye har device par same rahega.</p></div>' +
         '<div class="asp-grp">' + row2("refresh", "orc", "Change Password", "Naya password set karein", "pw") + row2("info", "blu", "Recovery Info", "Password bhool jaayein to kaise milega", "rec") + '</div>' +
         '<button type="button" class="asp-row asp-logout" data-go="lo" style="margin-top:14px"><span class="asp-ic" style="background:' + TILE.red + '">' + ico("out") + '</span><span class="asp-tx"><b style="color:#b91c1c">Admin Logout</b><small>Is device se admin logout</small></span></button>');
     },

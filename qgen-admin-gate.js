@@ -4,7 +4,7 @@
         <p style="margin:0 0 18px;font-size:.85rem;color:#64748b;">Ye tool sirf admin ke liye hai. Apna admin email aur password daalein.</p>
         <input id="qgen-gate-email" type="email" placeholder="Admin email" autocomplete="username" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:.95rem;" />
         <input id="qgen-gate-pass" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:14px;border:1px solid #cbd5e1;border-radius:8px;font-size:.95rem;" />
-        <button type="submit" style="width:100%;padding:11px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:600;font-size:.95rem;cursor:pointer;">Login</button>
+        <button type="submit" style="width:100%;padding:11px;border:none;border-radius:8px;background:#2170ef;color:#fff;font-weight:600;font-size:.95rem;cursor:pointer;">Login</button>
         <p id="qgen-gate-error" style="color:#dc2626;font-size:.82rem;margin:12px 0 0;min-height:1.2em;"></p>
         <p style="margin:14px 0 0;font-size:.78rem;color:#94a3b8;">Naya admin abhi tak setup nahi hua? Pehle main app (index.html) ke Admin panel se login/migrate karein.</p>
       </form>

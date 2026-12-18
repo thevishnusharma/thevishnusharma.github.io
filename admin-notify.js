@@ -102,7 +102,7 @@
       if (s.empty) { box.textContent = "Abhi koi notification nahi bheji gayi."; box.style.cssText = "font-size:.8rem;color:#64748b"; return; }
       s.forEach(function (d) {
         var x = d.data(), ms = x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : Date.now();
-        var r = document.createElement("div"); r.style.cssText = "display:flex;gap:8px;align-items:flex-start;border:1px solid #e4ebfb;border-radius:12px;padding:8px 10px;margin-bottom:6px";
+        var r = document.createElement("div"); r.style.cssText = "display:flex;gap:8px;align-items:flex-start;border:1px solid #e4edfb;border-radius:12px;padding:8px 10px;margin-bottom:6px";
         var tx = document.createElement("div"); tx.style.cssText = "flex:1;min-width:0;font-size:.82rem";
         var b1 = document.createElement("b"); b1.textContent = x.title || ""; var p = document.createElement("div"); p.textContent = x.body || ""; p.style.color = "#475569";
         var sm = document.createElement("small"); sm.textContent = (x.type === "test" ? "📝 Auto (test) • " : "") + ago(ms); sm.style.color = "#94a3b8";

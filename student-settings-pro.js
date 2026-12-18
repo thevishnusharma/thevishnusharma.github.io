@@ -38,13 +38,13 @@
     idc: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.8-2 5.2-2 6 0M14 9h4M14 13h4"/>'
   };
   var ico = function (n) { return '<svg class="ssp-i" viewBox="0 0 24 24">' + (IC[n] || "") + "</svg>"; };
-  var TILE = { pur: "#8cd0c7", orc: "linear-gradient(135deg,#46aaf1,#3615b9)", idg: "#818cf8", ind: "#3d5a80", amb: "linear-gradient(135deg,#fbbf24,#172cdf)", tea: "linear-gradient(135deg,#2dd4bf,#0f766e)", blu: "linear-gradient(135deg,#60a5fa,#1d4ed8)", gry: "linear-gradient(135deg,#94a3b8,#475569)", pnk: "linear-gradient(135deg,#f472b6,#be185d)", red: "linear-gradient(135deg,#f87171,#b91c1c)" };
+  var TILE = { pur: "#8cd0c7", orc: "linear-gradient(135deg,#46aaf1,#1253bc)", idg: "#7faefa", ind: "#3d5a80", amb: "linear-gradient(135deg,#fbbf24,#1363e3)", tea: "linear-gradient(135deg,#2dd4bf,#0f766e)", blu: "linear-gradient(135deg,#5d9afd,#1964dc)", gry: "linear-gradient(135deg,#94a3b8,#475569)", pnk: "linear-gradient(135deg,#f472b6,#be185d)", red: "linear-gradient(135deg,#f87171,#b91c1c)" };
   var OPT_OUT = "vishnu_push_optout_v1";
   function txt(id) { var e = $(id); return e ? String(e.textContent || "").trim() : ""; }
   function initials(n) { var p = String(n || "S").trim().split(/\s+/); return ((p[0] || "S")[0] + (p[1] ? p[1][0] : "")).toUpperCase(); }
   function toast(m, ms) { if (window.VSToast) { VSToast.show(m, ms); return; }
     try { var b = document.createElement("div"); b.textContent = m;
-      b.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1e1b4b;color:#fff;padding:11px 18px;border-radius:22px;font-size:.84rem;z-index:2147483647;max-width:90vw;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none";
+      b.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1a2d4c;color:#fff;padding:11px 18px;border-radius:22px;font-size:.84rem;z-index:2147483647;max-width:90vw;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none";
       document.body.appendChild(b); setTimeout(function () { b.remove(); }, ms || 3500); } catch (e) {}
   }
   function css() {
@@ -52,7 +52,7 @@
     var st = document.createElement("style"); st.id = "ssp-css";
     st.textContent =
       ".ssp-wrap{margin-bottom:14px}.ssp-i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}" +
-      ".ssp-hero{background:#1e1b4b;border-radius:20px;padding:16px;color:#fff;display:flex;gap:14px;align-items:center;box-shadow:0 10px 22px rgba(49,46,129,.3);position:relative;overflow:hidden;margin-bottom:4px}" +
+      ".ssp-hero{background:#1a2d4c;border-radius:20px;padding:16px;color:#fff;display:flex;gap:14px;align-items:center;box-shadow:0 10px 22px rgba(44,77,131,.3);position:relative;overflow:hidden;margin-bottom:4px}" +
       ".ssp-hero:after{content:'';position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.07)}" +
       ".ssp-av{width:60px;height:60px;border-radius:50%;border:3px solid #fbbf24;background:#fff;display:flex;align-items:center;justify-content:center;color:#101e31;font-weight:800;font-size:1.3rem;flex:none}" +
       ".ssp-hero b{font-size:1.05rem;display:block;position:relative}.ssp-hero small{font-size:.76rem;opacity:.85;display:block;margin-top:2px;position:relative}" +
@@ -64,36 +64,36 @@
       ".ssp-tx{flex:1;min-width:0}.ssp-tx b{display:block;font-size:.93rem}.ssp-tx small{display:block;color:#64748b;font-size:.76rem;margin-top:2px}.ssp-ch{color:#cbd5e1;display:flex}.ssp-ch .ssp-i{width:18px;height:18px}" +
       ".ssp-logout{margin-top:16px;border:1px solid #fecaca!important;border-radius:16px!important}" +
       "#ssp-page{position:fixed;inset:0;z-index:99990;background:#f4f6fc;overflow:auto;display:none;-webkit-overflow-scrolling:touch}" +
-      "#ssp-page .ssp-top{position:sticky;top:0;background:#1e1b4b;color:#fff;display:flex;align-items:center;gap:12px;padding:14px;z-index:2}" +
+      "#ssp-page .ssp-top{position:sticky;top:0;background:#1a2d4c;color:#fff;display:flex;align-items:center;gap:12px;padding:14px;z-index:2}" +
       "#ssp-page .ssp-top button{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:11px;width:38px;height:38px;cursor:pointer;display:flex;align-items:center;justify-content:center}" +
       "#ssp-page .ssp-top b{font-size:1.05rem;display:block}#ssp-page .ssp-top small{display:block;font-size:.7rem;opacity:.7;margin-top:1px}" +
       "#ssp-page .ssp-body{padding:14px;max-width:640px;margin:0 auto}.ssp-card{background:#fff;border-radius:18px;box-shadow:0 2px 10px rgba(15,23,42,.07);padding:15px;margin-bottom:12px}" +
       ".ssp-card p{margin:6px 0 0;color:#64748b;font-size:.84rem;line-height:1.5}.ssp-card h4{margin:0;font-size:.92rem;font-weight:800;display:flex;align-items:center;gap:8px}.ssp-ctr{text-align:center}" +
       ".ssp-kv{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #f1f5f9}.ssp-kv:last-child{border:0;padding-bottom:0}.ssp-kv.f{padding-top:10px}" +
-      ".ssp-kvi{width:34px;height:34px;border-radius:10px;background:#e8edf4;color:#1b2f4a;display:flex;align-items:center;justify-content:center;flex:none}.ssp-kvi .ssp-i{width:17px;height:17px}" +
+      ".ssp-kvi{width:34px;height:34px;border-radius:10px;background:#e8edf4;color:#1a2d4b;display:flex;align-items:center;justify-content:center;flex:none}.ssp-kvi .ssp-i{width:17px;height:17px}" +
       ".ssp-kv>div>span:first-child{display:block;font-size:.72rem;color:#94a3b8;font-weight:600}.ssp-kv b{display:block;font-size:.88rem;margin-top:1px;word-break:break-all}" +
-      ".ssp-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ssp-btn{flex:1;min-width:120px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border:0;border-radius:13px;padding:12px;font-weight:700;font-size:.9rem;cursor:pointer;background:linear-gradient(135deg,#2189ee,#3615b9);color:#fff;box-shadow:0 6px 14px rgba(23,44,223,.3)}.ssp-btn .ssp-i{width:18px;height:18px}" +
-      ".ssp-btn.g{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 6px 14px rgba(22,163,74,.28)}.ssp-btn.o{background:#e8edf4;color:#16263d;box-shadow:none}.ssp-btn.r{background:#fee2e2;color:#b91c1c;box-shadow:none}" +
+      ".ssp-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ssp-btn{flex:1;min-width:120px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border:0;border-radius:13px;padding:12px;font-weight:700;font-size:.9rem;cursor:pointer;background:linear-gradient(135deg,#1d6ff2,#1253bc);color:#fff;box-shadow:0 6px 14px rgba(19,99,227,.3)}.ssp-btn .ssp-i{width:18px;height:18px}" +
+      ".ssp-btn.g{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 6px 14px rgba(22,163,74,.28)}.ssp-btn.o{background:#e8edf4;color:#15253e;box-shadow:none}.ssp-btn.r{background:#fee2e2;color:#b91c1c;box-shadow:none}" +
       ".ssp-ok{color:#15803d;font-weight:700}.ssp-bad{color:#b91c1c;font-weight:700}.ssp-h{font-weight:800;font-size:1.05rem;margin:2px 0 8px;color:var(--text,#0f172a)}" +
-      ".ssp-bell{width:74px;height:74px;border-radius:50%;margin:4px auto 14px;background:linear-gradient(135deg,#fbbf24,#172cdf);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 8px #ffedd5,0 0 0 16px #fff7ed}.ssp-bell .ssp-i{width:34px;height:34px}" +
+      ".ssp-bell{width:74px;height:74px;border-radius:50%;margin:4px auto 14px;background:linear-gradient(135deg,#fbbf24,#1363e3);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 8px #ffedd5,0 0 0 16px #fff7ed}.ssp-bell .ssp-i{width:34px;height:34px}" +
       ".ssp-stat{display:flex;align-items:center;justify-content:space-between;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:13px;padding:11px 13px;margin-top:12px;font-size:.85rem;font-weight:700}.ssp-stat .l{display:flex;align-items:center;gap:10px}.ssp-stat .ssp-pill{margin:0}" +
       ".ssp-ping{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 5px rgba(34,197,94,.25)}.ssp-stat.bad{background:#fef2f2;border-color:#fecaca}.ssp-stat.bad .ssp-ping{background:#ef4444;box-shadow:0 0 0 5px rgba(239,68,68,.2)}.ssp-stat.wait{background:#f8fafc;border-color:#e2e8f0}.ssp-stat.wait .ssp-ping{background:#94a3b8;box-shadow:0 0 0 5px rgba(148,163,184,.2)}" +
-      ".ssp-note{display:flex;gap:10px;background:#fff7ed;border:1px solid #aedafa;border-radius:13px;padding:11px 12px;margin-top:12px;font-size:.78rem;color:#461993;line-height:1.5}.ssp-note .ssp-i{width:18px;height:18px;margin-top:1px}" +
+      ".ssp-note{display:flex;gap:10px;background:#fff7ed;border:1px solid #accbfc;border-radius:13px;padding:11px 12px;margin-top:12px;font-size:.78rem;color:#174795;line-height:1.5}.ssp-note .ssp-i{width:18px;height:18px;margin-top:1px}" +
       ".ssp-ver{display:flex;align-items:center;gap:14px}.ssp-ver img{width:54px;height:54px;border-radius:15px}.ssp-sep{height:1px;background:#f1f5f9;margin:14px 0}" +
-      ".ssp-line{display:flex;align-items:flex-start;gap:12px}.ssp-line .ssp-tx p{margin-top:3px}.ssp-mini{font-size:.76rem;font-weight:700;padding:9px 14px;border-radius:10px;white-space:nowrap;align-self:center;border:0;cursor:pointer;background:#e8edf4;color:#16263d}.ssp-mini.g{background:#16a34a;color:#fff}" +
+      ".ssp-line{display:flex;align-items:flex-start;gap:12px}.ssp-line .ssp-tx p{margin-top:3px}.ssp-mini{font-size:.76rem;font-weight:700;padding:9px 14px;border-radius:10px;white-space:nowrap;align-self:center;border:0;cursor:pointer;background:#e8edf4;color:#15253e}.ssp-mini.g{background:#16a34a;color:#fff}" +
       ".ssp-tag{font-size:.66rem;font-weight:700;color:#64748b;background:#f1f5f9;padding:2px 8px;border-radius:6px;margin-top:6px;display:inline-block}" +
       ".ssp-big{width:62px;height:62px;border-radius:50%;margin:0 auto 8px;background:linear-gradient(135deg,#4ade80,#15803d);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 7px #dcfce7,0 0 0 14px #f0fdf4}.ssp-big.off{background:linear-gradient(135deg,#94a3b8,#475569);box-shadow:0 0 0 7px #f1f5f9,0 0 0 14px #f8fafc}.ssp-big .ssp-i{width:28px;height:28px}" +
-      ".ssp-code{display:inline-block;background:#f1f5f9;border:1.5px dashed #94a3b8;border-radius:10px;padding:7px 16px;font-weight:800;letter-spacing:.18em;font-size:1rem;margin-top:6px;color:#1e1b4b}" +
-      ".ssp-lbl{font-size:.68rem;font-weight:800;color:#3615b9;letter-spacing:.06em;margin:14px 0 6px}" +
+      ".ssp-code{display:inline-block;background:#f1f5f9;border:1.5px dashed #94a3b8;border-radius:10px;padding:7px 16px;font-weight:800;letter-spacing:.18em;font-size:1rem;margin-top:6px;color:#1a2d4c}" +
+      ".ssp-lbl{font-size:.68rem;font-weight:800;color:#1253bc;letter-spacing:.06em;margin:14px 0 6px}" +
       "body.dark-mode .ssp-row,body.dark-mode .ssp-card,body.dark-mode .ssp-grp,[data-theme=dark] .ssp-row,[data-theme=dark] .ssp-card,[data-theme=dark] .ssp-grp{background:#1e293b;color:#e2e8f0;border-color:#334155}" +
-      "body.dark-mode .ssp-card p,[data-theme=dark] .ssp-card p{color:#94a3b8}body.dark-mode .ssp-kvi,[data-theme=dark] .ssp-kvi{background:#334155;color:#a5b4fc}body.dark-mode .ssp-btn.o,[data-theme=dark] .ssp-btn.o,body.dark-mode .ssp-mini,[data-theme=dark] .ssp-mini{background:#334155;color:#b6c4d8}" +
+      "body.dark-mode .ssp-card p,[data-theme=dark] .ssp-card p{color:#94a3b8}body.dark-mode .ssp-kvi,[data-theme=dark] .ssp-kvi{background:#334155;color:#a3c6fe}body.dark-mode .ssp-btn.o,[data-theme=dark] .ssp-btn.o,body.dark-mode .ssp-mini,[data-theme=dark] .ssp-mini{background:#334155;color:#b6c4d8}" +
       "body.dark-mode #ssp-page,[data-theme=dark] #ssp-page{background:#0f172a;color:#e2e8f0}" +
       "#student-settings-card>*:not(#ssp-menu):not(h3.section-title){display:none!important}" +
       "#theme-picker-modal{z-index:2147483000!important}" +
       ".ssp-sw{position:relative;display:inline-block;width:46px;height:26px;flex:none}.ssp-sw input{opacity:0;width:0;height:0}.ssp-sw i{position:absolute;inset:0;background:#cbd5e1;border-radius:99px;transition:.2s}.ssp-sw i:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}.ssp-sw input:checked+i{background:#16a34a}.ssp-sw input:checked+i:after{transform:translateX(20px)}" +
-      ".ssp-seg{display:flex;background:#e8edf4;border-radius:12px;padding:4px;gap:4px;margin-top:10px}.ssp-seg button{flex:1;border:0;background:transparent;padding:9px 0;border-radius:9px;font:700 .8rem inherit;color:#64748b;cursor:pointer}.ssp-seg button.on{background:#fff;color:#16263d;box-shadow:0 2px 6px rgba(15,23,42,.12)}" +
+      ".ssp-seg{display:flex;background:#e8edf4;border-radius:12px;padding:4px;gap:4px;margin-top:10px}.ssp-seg button{flex:1;border:0;background:transparent;padding:9px 0;border-radius:9px;font:700 .8rem inherit;color:#64748b;cursor:pointer}.ssp-seg button.on{background:#fff;color:#15253e;box-shadow:0 2px 6px rgba(15,23,42,.12)}" +
       ".ssp-srow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #f1f5f9}.ssp-srow:last-child{border:0;padding-bottom:0}.ssp-srow:first-of-type{padding-top:0}.ssp-srow .ssp-tx{flex:1}.ssp-tile{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;color:#fff}" +
-      "#ssp-page #push-notify-toggle-btn{display:flex;align-items:center;justify-content:center;width:100%;margin:14px 0 0;border:0;border-radius:13px;padding:12px;font-weight:700;font-size:.9rem;background:#e8edf4;color:#16263d;cursor:pointer}" +
+      "#ssp-page #push-notify-toggle-btn{display:flex;align-items:center;justify-content:center;width:100%;margin:14px 0 0;border:0;border-radius:13px;padding:12px;font-weight:700;font-size:.9rem;background:#e8edf4;color:#15253e;cursor:pointer}" +
       "#ssp-page #push-notify-status{margin:10px 0 0;font-size:.78rem;color:#64748b;text-align:center}" +
       "#ssp-page #student-idcard-outer{margin:0}" +
       "body.dark-mode .ssp-seg,[data-theme=dark] .ssp-seg{background:#334155}body.dark-mode .ssp-seg button.on,[data-theme=dark] .ssp-seg button.on{background:#1e293b;color:#b6c4d8}";
@@ -130,11 +130,12 @@
   }
 
   /* ---------- Profile page helpers (details + course change) ---------- */
+  var APF = {"user": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"8\" r=\"4.3\"/><path d=\"M3.8 21.5c.5-4.8 4-7.3 8.2-7.3s7.7 2.5 8.2 7.3z\"/></svg>", "phone": "<svg viewBox=\"0 0 24 24\"><path fill-rule=\"evenodd\" d=\"M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm4 17.3a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2zM8.4 5.2v10.4h7.2V5.2z\"/></svg>", "hash": "<svg class=\"st\" viewBox=\"0 0 24 24\"><path d=\"M5 9h14M5 15h14M10 4 8 20M16 4l-2 16\"/></svg>", "cap": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 3 1.5 8.5 12 14l8.5-4.5V15h2V8.5z\"/><path d=\"M5.5 12.8V17c0 1.6 3 3.2 6.5 3.2s6.5-1.6 6.5-3.2v-4.2L12 16.2z\"/></svg>", "home": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 2.6 2.4 11h2.9v9.2a.9.9 0 0 0 .9.9h3.8v-6h4v6h3.8a.9.9 0 0 0 .9-.9V11h2.9z\"/></svg>", "shield": "<svg viewBox=\"0 0 24 24\"><path fill-rule=\"evenodd\" d=\"M12 2 4 5.2v6.3c0 4.8 3.2 8.7 8 10.5 4.8-1.8 8-5.7 8-10.5V5.2zm.9 4.4L8.6 13h3l-.8 4.6 4.7-6.7h-3.2z\"/></svg>", "cal": "<svg viewBox=\"0 0 24 24\"><path fill-rule=\"evenodd\" d=\"M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zM5 9v10h14V9zm2.5 2h2v2h-2zm3.5 0h2v2h-2zm3.5 0h2v2h-2zm-7 3.5h2v2h-2zm3.5 0h2v2h-2z\"/></svg>", "users": "<svg viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"8\" r=\"3.6\"/><path d=\"M2.4 20.5a6.6 6.6 0 0 1 13.2 0z\"/><path d=\"M16.2 4.7a3.6 3.6 0 0 1 0 6.9M18.2 14.4a6.6 6.6 0 0 1 3.4 6.1h-3.2\" opacity=\".8\"/></svg>", "book": "<svg viewBox=\"0 0 24 24\"><path d=\"M2 5c3-1.1 6-1 10 1v14c-4-2-7-2.1-10-1zM22 5c-3-1.1-6-1-10 1v14c4-2 7-2.1 10-1z\"/></svg>", "cam": "<svg viewBox=\"0 0 24 24\"><path d=\"M4 8h3l2-3h6l2 3h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg>", "refresh": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5\"/></svg>", "chev": "<svg viewBox=\"0 0 24 24\"><path d=\"m6 9 6 6 6-6\"/></svg>"};
   function pfCss() {
     if ($("pf-css")) return;
     var st = document.createElement("style"); st.id = "pf-css";
     st.textContent = ".pf-lb{display:block;margin:14px 0 6px;font-size:.78rem;font-weight:700;color:#475569}" +
-      ".pf-sel{width:100%;box-sizing:border-box;padding:13px 12px;border:1.5px solid #b6c4d8;border-radius:13px;background:#fff;font-size:.95rem;font-weight:700;color:#1e1b4b;appearance:auto}" +
+      ".pf-sel{width:100%;box-sizing:border-box;padding:13px 12px;border:1.5px solid #b6c4d8;border-radius:13px;background:#fff;font-size:.95rem;font-weight:700;color:#1a2d4c;appearance:auto}" +
       ".pf-sel:focus{outline:0;border-color:#3d5a80;box-shadow:0 0 0 3px rgba(61,90,128,.18)}" +
       "#pf-course-btn[disabled]{opacity:.55;box-shadow:none}#pf-msg.ok{color:#15803d;font-weight:700}#pf-msg.err{color:#b91c1c;font-weight:700}";
     document.head.appendChild(st);
@@ -148,7 +149,7 @@
   function pfSyncCard() {
     pfSet("pf-v-id", txt("idcard-id-number")); pfSet("pf-v-sess", txt("idcard-session"));
     var c = txt("idcard-class"); if (c && c !== "-") pfSet("pf-v-class", /^class/i.test(c) ? c : "Class " + c);
-    var n = txt("idcard-inst-name"); if (n && n !== "Loading..." && n !== "-") pfSet("pf-v-inst", n);
+    var n = txt("idcard-inst-name"); if (n && n !== "Loading..." && n !== "-") { pfSet("pf-v-inst", n); pfSet("pf-inst-chip", n); }
     var nm = txt("student-dp-name"); if (nm && nm !== "-") { pfSet("pf-v-name", nm); pfSet("pf-nm", nm); var av = $("pf-av"); if (av) av.textContent = initials(nm); }
   }
   var pfCur = null;
@@ -179,7 +180,7 @@
       if (!iid) return;
       return db.collection("institutes").doc(iid).get().then(function (i) {
         var y = i.exists ? i.data() : {};
-        if (y.name) pfSet("pf-v-inst", y.name);
+        if (y.name) { pfSet("pf-v-inst", y.name); pfSet("pf-inst-chip", y.name); }
         fillSelect(Array.isArray(y.allowedClasses) && y.allowedClasses.length ? y.allowedClasses : null);
       });
     }).catch(function (e) { console.warn("[profile] load", e); });
@@ -228,24 +229,28 @@
       try { window.renderStudentIdCard && window.renderStudentIdCard(); } catch (e) {}
       pfCss();
       function kvi(k, v, ic, id, first) { return '<div class="ssp-kv' + (first ? " f" : "") + '"><div class="ssp-kvi">' + ico(ic) + '</div><div style="flex:1;min-width:0"><span>' + k + '</span><b id="' + id + '">' + v + "</b></div></div>"; }
-      done("Mera Profile", "ID Card, details aur course",
-        '<div class="ssp-hero" style="margin-bottom:12px"><div class="ssp-av" id="pf-av">' + esc(initials(nm)) + '</div><div style="position:relative;min-width:0"><b id="pf-nm">' + esc(nm) + '</b><small id="pf-sub">' + esc(shown) + '</small></div></div>' +
-        '<div class="ssp-card" id="pf-comp" style="padding:13px"></div><div class="ssp-card" id="pf-batches" style="padding:13px"></div>' +
-        '<div class="ssp-card" style="padding:13px"><h4>' + ico("idc") + ' Aapka ID Card</h4><p style="margin:5px 0 11px">Photo par tap karke photo lagayein ya badlein. Admin ko turant dikhegi.</p><div data-borrow="student-idcard-outer"></div></div>' +
-        '<div class="ssp-card"><h4>' + ico("user") + ' Meri Details</h4><div style="height:10px"></div>' +
-        kvi("Naam", esc(nm), "user", "pf-v-name", 1) +
-        kvi("Mobile Number", esc(shown), "phone", "pf-v-mobile") +
-        kvi("ID Number", esc(txt("idcard-id-number") || "—"), "hash", "pf-v-id") +
-        kvi("Course / Class", esc(txt("idcard-class") || "—"), "book", "pf-v-class") +
-        kvi("Institute", esc(txt("idcard-inst-name") && txt("idcard-inst-name") !== "Loading..." ? txt("idcard-inst-name") : "—"), "build", "pf-v-inst") +
-        kvi("Roll Number", "—", "hash", "pf-v-roll") +
-        kvi("Parent / Guardian", "—", "user", "pf-v-guard") +
-        kvi("Academic Session", esc(txt("idcard-session") || "—"), "clock", "pf-v-sess") + "</div>" +
-        '<div class="ssp-card" id="pf-course-card"><h4>' + ico("book") + ' Course / Class badlein</h4>' +
+      var apfIt = function (k, v, ic, id) { return '<div class="apf-it"><span class="apf-tile">' + APF[ic] + '</span><div><small>' + k + '</small><b id="' + id + '">' + v + "</b></div></div>"; };
+      done("My Profile", "Manage your account & course details",
+        '<div class="apf-card"><div class="apf-bigav"><div class="apf-av" id="pf-av">' + esc(initials(nm)) + '</div><button type="button" class="apf-cam" id="pf-cam" aria-label="Photo badlein">' + APF.cam + '</button></div>' +
+        '<div class="apf-who"><h2 id="pf-nm">' + esc(nm) + '</h2><div class="apf-ph">' + APF.phone + '<span id="pf-sub">' + esc(shown) + '</span></div><span class="apf-inst">' + APF.home + '<span id="pf-inst-chip">' + esc(txt("idcard-inst-name") && txt("idcard-inst-name") !== "Loading..." ? txt("idcard-inst-name") : "—") + "</span></span></div></div>" +
+        '<div class="apf-info">' +
+        apfIt("Name", esc(nm), "user", "pf-v-name") +
+        apfIt("Mobile Number", esc(shown), "phone", "pf-v-mobile") +
+        apfIt("ID Number", esc(txt("idcard-id-number") || "—"), "hash", "pf-v-id") +
+        apfIt("Course / Class", esc(txt("idcard-class") || "—"), "cap", "pf-v-class") +
+        apfIt("Institute", esc(txt("idcard-inst-name") && txt("idcard-inst-name") !== "Loading..." ? txt("idcard-inst-name") : "—"), "home", "pf-v-inst") +
+        apfIt("Parent / Guardian", "—", "shield", "pf-v-guard") +
+        apfIt("Academic Session", esc(txt("idcard-session") || "—"), "cal", "pf-v-sess") +
+        apfIt("Roll Number", "—", "hash", "pf-v-roll") + "</div>" +
+        '<div class="apf-box"><div class="apf-bh"><span class="apf-tile">' + APF.users + '</span><b>Mera Batch</b><span class="apf-chip" id="pf-roll-chip" style="display:none"></span></div><div id="pf-batches"><div class="apf-empty">Load ho raha hai…</div></div></div>' +
+        '<div class="apf-box apf-cd" id="pf-course-card"><div class="apf-bh" style="margin-bottom:0"><span class="apf-tile">' + APF.book + '</span><b>Course Details</b></div>' +
         '<p>Galat class chun li ho, ya aap agle course me ja rahe hain (jaise 10th se 12th)? Yahin se badal sakte hain — naya account banane ki zaroorat nahi. Aapka login, ID aur purane results wahi rahenge.</p>' +
-        '<label for="pf-class" class="pf-lb">Naya Course</label><select id="pf-class" class="pf-sel" disabled><option>Load ho raha hai…</option></select>' +
-        '<div class="ssp-act" style="margin-top:12px"><button type="button" class="ssp-btn" id="pf-course-btn" data-pf="course" disabled>' + ico("refresh") + ' Course badlein</button></div>' +
-        '<p id="pf-msg" style="min-height:18px"></p></div>');
+        '<div class="apf-selw"><label for="pf-class">Naya Course</label><select id="pf-class" disabled><option>Load ho raha hai…</option></select>' + APF.chev + "</div>" +
+        '<button type="button" class="apf-cta" id="pf-course-btn" data-pf="course" disabled>' + APF.refresh + ' Course badlein</button><p id="pf-msg"></p></div>' +
+        '<div class="apf-sec">ID CARD &amp; PROFILE SETUP</div>' +
+        '<div class="apf-box" id="pf-comp"></div>' +
+        '<div class="apf-box" id="pf-idbox"><div class="apf-bh"><span class="apf-tile">' + APF.user + '</span><b>Aapka ID Card</b></div><p style="margin:0 0 10px;font-size:.78rem;color:var(--nm-mut)">Photo par tap karke photo lagayein ya badlein. Admin ko turant dikhegi.</p><div data-borrow="student-idcard-outer"></div></div>');
+      setTimeout(function () { var c = $("pf-cam"), inp = $("student-dp-photo-input"); if (c) c.onclick = function () { if (inp) inp.click(); else { var b = $("pf-idbox"); b && b.scrollIntoView({ behavior: "smooth" }); } }; }, 50);
       pfHydrate(mobile, sess);
     },
     notif: function (done) {
@@ -289,7 +294,7 @@
     giveBack();
     var pg = $("ssp-page");
     if (!pg) { pg = document.createElement("div"); pg.id = "ssp-page"; document.body.appendChild(pg); }
-    pg.style.display = "block"; pg.innerHTML = '<div class="ssp-top"><button type="button" data-sgo="back">' + ico("back") + '</button><div><b>…</b><small></small></div></div><div class="ssp-body"></div>';
+    pg.classList.toggle("apf-pg", key === "profile"); pg.style.display = "block"; pg.innerHTML = '<div class="ssp-top"><button type="button" data-sgo="back">' + ico("back") + '</button><div><b>…</b><small></small></div></div><div class="ssp-body"></div>';
     f(function (title, sub, html) {
       if (pg.style.display === "none") return;
       pg.querySelector(".ssp-top b").textContent = title; pg.querySelector(".ssp-top small").textContent = sub || ""; pg.querySelector(".ssp-body").innerHTML = html;
@@ -391,12 +396,13 @@
     var card = $("student-settings-card"); if (!card || $("ssp-menu")) return;
     css();
     var m = document.createElement("div"); m.id = "ssp-menu"; m.className = "ssp-wrap";
-    m.innerHTML = '<div class="ssp-hero"><div class="ssp-av" id="ssp-hero-av">S</div><div style="position:relative;min-width:0"><b id="ssp-hero-nm">Student</b><small id="ssp-hero-sub">Student</small><span class="ssp-pill" id="ssp-hero-st" style="background:#ffedd5;color:#3615b9;display:none"><i></i></span></div></div>' +
+    m.innerHTML = '<div class="ssp-hero"><div class="ssp-av" id="ssp-hero-av">S</div><div style="position:relative;min-width:0"><b id="ssp-hero-nm">Student</b><small id="ssp-hero-sub">Student</small><span class="ssp-pill" id="ssp-hero-st" style="background:#ffedd5;color:#1253bc;display:none"><i></i></span></div></div>' +
       '<div class="ssp-sec">ACCOUNT</div><div class="ssp-grp">' + row("user", "ind", "Profile & ID Card", "ID Card, photo, class, session", "profile") + "</div>" +
       '<div class="ssp-sec">PREFERENCES</div><div class="ssp-grp">' + row("bell", "amb", "Notifications", "Naye test ka alert • " + (pnOn() ? "ON" : "OFF"), "notif", "ssp-pn-sub") + row("palette", "pur", "Display & Exam", "Text size, screen on", "display") + "</div>" +
       '<div class="ssp-sec">DATA</div><div class="ssp-grp">' + row("phone", "idg", "App & Data", syncSub(), "data", "ssp-data-sub") + row("shield", "blu", "Privacy & Legal", "Privacy Policy and Terms", "privacy") + row("trash", "red", "Delete Account & Data", "Account aur linked data permanently delete karein", "delete") + "</div>" +
       '<div class="ssp-sec">SUPPORT</div><div class="ssp-grp">' + row("help", "blu", "Help & Support", "Call / WhatsApp / Email, FAQ", "help") + row("info", "gry", "About App", "Version " + esc((C().version || "1.0") + (C().build ? " (build " + C().build + ")" : "")), "about") + "</div>" +
       '<button type="button" class="ssp-row ssp-logout" id="ssp-logout"><span class="ssp-ic" style="background:' + TILE.red + '">' + ico("out") + '</span><span class="ssp-tx"><b style="color:#b91c1c">Logout</b><small>Log out of this device</small></span></button>';
+    var hh = m.querySelector(".ssp-hero"); if (hh) { hh.setAttribute("role", "button"); hh.setAttribute("aria-label", "My Profile kholein"); hh.onclick = function () { openPage("profile"); }; }
     var h3 = card.querySelector("h3.section-title"); if (h3) h3.after(m); else card.insertBefore(m, card.firstChild);
     $("ssp-logout").addEventListener("click", function () { var b = $("student-logout-btn"); b ? b.click() : toast("Logout button not found"); });
     paintHero();

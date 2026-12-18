@@ -1,5 +1,5 @@
 /* Paper Generator revamp v2 — app ka wahi orange neumorphism theme */
-:root{--qg-o1:#2445de;--qg-o2:#3615b9;--qg-ink:#232b4a;--qg-mut:#5d6786;--qg-bg:#e3e8f1;--qg-sh:5px 5px 12px #b9c2d6,-4px -4px 10px #fff}
+:root{--qg-o1:#206ae2;--qg-o2:#1253bc;--qg-ink:#0a2a80;--qg-mut:#4568c4;--qg-bg:#e4eeff;--qg-sh:5px 5px 12px #9db8ee,-4px -4px 10px #fff}
 
 /* sirf draft banane/edit karne wala flow: add/bulk tabs aur extra buttons nahi */
 #stab-add,#stab-bulk,#panel-add,#panel-bulk{display:none!important}
@@ -25,18 +25,18 @@
 .pq-actions{display:none!important}
 .pq-item{position:relative}
 .pq-item .pq-header{padding-right:36px}
-.qg-mn{position:absolute;top:8px;right:0;width:32px;height:32px;border:0;border-radius:10px;background:rgba(35,43,74,.07);color:var(--qg-ink);font-size:18px;line-height:1;cursor:pointer;z-index:1}
+.qg-mn{position:absolute;top:8px;right:0;width:32px;height:32px;border:0;border-radius:10px;background:rgba(10,42,128,.07);color:var(--qg-ink);font-size:18px;line-height:1;cursor:pointer;z-index:1}
 .qg-ins{position:relative;background:#fff8e1;border-left:4px solid #f59e0b;border-radius:8px;padding:9px 40px 9px 11px;margin:8px 0;font-size:13px;line-height:1.5;color:#3d2e00;font-family:"Noto Sans Devanagari",Inter,sans-serif}
 .qg-ins .qg-mn{top:5px;right:5px}
 
 /* sheets / popups (mobile par neeche se, laptop par beech me) */
-.qg-ov{position:fixed;inset:0;z-index:600;background:rgba(27,33,64,.5);display:none;align-items:flex-end;justify-content:center}
+.qg-ov{position:fixed;inset:0;z-index:600;background:rgba(10,34,104,.5);display:none;align-items:flex-end;justify-content:center}
 .qg-ov.on{display:flex}
 .qg-sheet{width:100%;max-width:520px;max-height:90dvh;overflow:auto;background:var(--qg-bg);color:var(--qg-ink);border-radius:22px 22px 0 0;padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 24px rgba(0,0,0,.25)}
-.qg-grab{width:42px;height:4px;border-radius:9px;background:#b9c2d6;margin:0 auto 10px}
+.qg-grab{width:42px;height:4px;border-radius:9px;background:#9db8ee;margin:0 auto 10px}
 .qg-sheet h4{margin:0 0 8px;font-size:1rem;color:var(--qg-ink)}
 .qg-sheet label{display:block;font-size:11px;font-weight:800;letter-spacing:.05em;color:var(--qg-mut);margin:8px 0 4px}
-.qg-sheet input,.qg-sheet select,.qg-sheet textarea{width:100%;border:0;border-radius:12px;padding:11px 12px;background:var(--qg-bg);color:var(--qg-ink);font:inherit;font-size:14px;box-shadow:inset 3px 3px 7px #b9c2d6,inset -3px -3px 7px #fff;margin-bottom:6px;box-sizing:border-box}
+.qg-sheet input,.qg-sheet select,.qg-sheet textarea{width:100%;border:0;border-radius:12px;padding:11px 12px;background:var(--qg-bg);color:var(--qg-ink);font:inherit;font-size:14px;box-shadow:inset 3px 3px 7px #9db8ee,inset -3px -3px 7px #fff;margin-bottom:6px;box-sizing:border-box}
 .qg-row{display:flex;gap:10px}.qg-row>div{flex:1;min-width:0}
 .qg-err{display:none;color:#c62828;font-size:12.5px;font-weight:600;margin:2px 0 8px}
 .qg-btns{display:flex;gap:10px;margin-top:8px}
@@ -92,12 +92,12 @@ body.qg-akey #qgInsFab,body.pm-qg-open #qgInsFab{display:none}
   html body .topbar .qgen-options-btn{order:2;flex:0 0 28px!important;width:28px!important;padding:0!important;font-size:.95rem!important}
   html body .topbar #mtab-preview{order:3;color:var(--qg-o2)!important}
   html body .topbar #mtab-answerkey{order:4;color:var(--qg-o2)!important}
-  html body .topbar #mtab-preview.active{box-shadow:var(--qg-ish,inset 3px 3px 7px #b9c2d6,inset -3px -3px 7px #fff)!important}
-  html body .topbar .badge{order:5;margin-left:auto!important;border-radius:14px!important;color:var(--qg-o2)!important;box-shadow:inset 3px 3px 7px #b9c2d6,inset -3px -3px 7px #fff!important}
+  html body .topbar #mtab-preview.active{box-shadow:var(--qg-ish,inset 3px 3px 7px #9db8ee,inset -3px -3px 7px #fff)!important}
+  html body .topbar .badge{order:5;margin-left:auto!important;border-radius:14px!important;color:var(--qg-o2)!important;box-shadow:inset 3px 3px 7px #9db8ee,inset -3px -3px 7px #fff!important}
   html body .topbar .topbar-right>.btn{order:7;flex:1 1 0!important;height:26px!important;border-radius:9px!important;padding:0 3px!important}
-  html body .topbar .topbar-right>[onclick*="exportPaperFormatWord"]{order:8;background:linear-gradient(145deg,#2445de,#3615b9)!important;color:#fff!important}
+  html body .topbar .topbar-right>[onclick*="exportPaperFormatWord"]{order:8;background:linear-gradient(145deg,#206ae2,#1253bc)!important;color:#fff!important}
   html body .topbar .topbar-right>[onclick*="exportPaperFormatPDF"]{order:9;background:linear-gradient(145deg,#e5484d,#c62828)!important;color:#fff!important}
-  html body .topbar .topbar-right>[onclick*="openQuestionSlides"]{order:10;background:linear-gradient(145deg,#2d8cf0,#1d5fd0)!important;color:#fff!important}
+  html body .topbar .topbar-right>[onclick*="openQuestionSlides"]{order:10;background:linear-gradient(145deg,#2977f4,#1961d4)!important;color:#fff!important}
 }
 
 /* Instruction button: neeche ab koi bar nahi (bar Questions panel me hai) */

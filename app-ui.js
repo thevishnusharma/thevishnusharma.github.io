@@ -6,12 +6,12 @@
   function $(i) { return document.getElementById(i); }
   var IC = {"home": "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", "doc": "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M9 13h6 M9 17h6", "chart": "M5 21V11 M12 21V4 M19 21v-7", "grid": "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z", "menu": "M4 6h16 M4 12h16 M4 18h16", "bell": "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9 M13.7 21a2 2 0 0 1-3.4 0", "user": "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8", "trophy": "M8 21h8 M12 17v4 M7 4h10v5a5 5 0 0 1-10 0z M7 6H4v2a3 3 0 0 0 3 3 M17 6h3v2a3 3 0 0 1-3 3", "cube": "M12 2l9 5v10l-9 5-9-5V7z M12 12l9-5 M12 12v10 M12 12L3 7", "gear": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z", "headset": "M3 18v-6a9 9 0 0 1 18 0v6 M21 19a2 2 0 0 1-2 2h-1v-6h3z M3 19a2 2 0 0 0 2 2h1v-6H3z", "info": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 16v-4 M12 8h.01", "receipt": "M6 2h12v20l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6", "trend": "M3 17l6-6 4 4 8-8 M15 7h6v6", "x": "M18 6L6 18 M6 6l12 12", "pie": "M21 12A9 9 0 1 1 12 3v9z M15 3.5A9 9 0 0 1 20.5 9H15z", "target": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "cap": "M22 10L12 5 2 10l10 5z M6 12v5c3 2 9 2 12 0v-5", "back": "M15 18l-6-6 6-6", "phone": "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z", "mail": "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M22 6l-10 7L2 6", "chat": "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", "trash": "M3 6h18 M8 6V4h8v2 M6 6l1 14h10l1-14", "bulb": "M9 18h6 M10 22h4 M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"};
   IC.plus = "M12 5v14 M5 12h14"; IC.batch = "M5 3h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M14 3h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M5 12h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z M14 12h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z";
-  var EM = { "🏆": ["trophy", "#f59e0b"], "🧊": ["cube", "#3b82f6"], "⚙️": ["gear", "#64748b"], "🎧": ["headset", "#3b82f6"], "ℹ️": ["info", "#3b82f6"], "🧾": ["receipt", "#6d5dfc"], "📈": ["trend", "#0ea5a4"], "❌": ["x", "#ef4444"], "🥧": ["pie", "#3b82f6"], "📊": ["chart", "#7c5cfc"], "📄": ["doc", "#2f6bf2"], "🎯": ["target", "#2aa89a"], "💡": ["bulb", "#f59e0b"], "📞": ["phone", "#16a34a"], "✉️": ["mail", "#2563eb"], "💬": ["chat", "#22c55e"] };
+  var EM = { "🏆": ["trophy", "#f59e0b"], "🧊": ["cube", "#3782fa"], "⚙️": ["gear", "#64748b"], "🎧": ["headset", "#3782fa"], "ℹ️": ["info", "#3782fa"], "🧾": ["receipt", "#5a99ff"], "📈": ["trend", "#0ea5a4"], "❌": ["x", "#ef4444"], "🥧": ["pie", "#3782fa"], "📊": ["chart", "#5999ff"], "📄": ["doc", "#2b79f6"], "🎯": ["target", "#2aa89a"], "💡": ["bulb", "#f59e0b"], "📞": ["phone", "#16a34a"], "✉️": ["mail", "#2170ef"], "💬": ["chat", "#22c55e"] };
   function svg(n, z, c) { return '<span class="sn-i" style="' + (z ? "width:" + z + "px;height:" + z + "px;" : "") + (c ? "color:" + c : "") + '"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + IC[n] + '"/></svg></span>'; }
   function E(e, z) { var m = EM[e]; return m ? svg(m[0], z, m[1]) : e; }
   function fixNav() { var n = $("sn-nav"); n && n.offsetHeight > 0 && document.documentElement.style.setProperty("--snh", n.offsetHeight + "px"); }
   function go(id) { try { typeof goStudentSection === "function" && goStudentSection(id); } catch (e) { console.warn(e); } window.scrollTo(0, 0); }
-  function toast(m) { if (window.VSToast) { VSToast.show(m); return; } var b = document.createElement("div"); b.textContent = m; b.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1e1b4b;color:#fff;padding:10px 18px;border-radius:22px;font-size:.82rem;z-index:99999;max-width:86vw;text-align:center"; document.body.appendChild(b); setTimeout(function () { b.remove(); }, 2200); }
+  function toast(m) { if (window.VSToast) { VSToast.show(m); return; } var b = document.createElement("div"); b.textContent = m; b.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1a2d4c;color:#fff;padding:10px 18px;border-radius:22px;font-size:.82rem;z-index:99999;max-width:86vw;text-align:center"; document.body.appendChild(b); setTimeout(function () { b.remove(); }, 2200); }
   /* v263: nav ka "on" ab click se nahi, ASLI screen se nikalta hai — Home par ho to Home, Analysis ke section me ho to Analysis,
      chahe wahan quick-card, back button, Batch band karke ya kisi bhi raaste se pahunche. */
   var SEC_TAB = { "student-form-fields-anchor": "tests", "practice-mode-card": "tests", "student-results-card": "analysis", "my-result-detail-card": "analysis", "my-progress-card": "analysis", "my-mistakes-card": "analysis", "student-settings-card": "more", "student-solids-lab-card": "more" };
@@ -98,14 +98,14 @@
   var PAGES = {
     analysis: function () {
       var p = pct(), tl = [
-        T("🧾", "#e8e7ff", "My Result", "View your result", "my-result-detail-card"), T("📈", "#d9f7f3", "My Progress", "Track your growth", "my-progress-card"),
+        T("🧾", "#e7f0ff", "My Result", "View your result", "my-result-detail-card"), T("📈", "#d9f7f3", "My Progress", "Track your growth", "my-progress-card"),
         T("❌", "#ffe4e4", "My Mistakes", "Learn from mistakes", "my-mistakes-card"), T("🏆", "#fff0cc", "My Rank", "See your position", "student-results-card")];
       return '<div class="ph"><button data-a="menu">' + svg("menu") + '</button><b>Analysis</b></div><div class="sn-perf"><div><b>Overall Performance</b><p>' + (p === null ? "Your score will appear here after you take a test." : "Keep it up! Your performance is improving.") + '</p></div><div class="sn-ring" style="--p:' + (p || 0) * 3.6 + 'deg"><span>' + (p === null ? "–" : p + "%") + '</span></div></div><div class="sn-tiles">' +
         tl.map(function (x) { return '<button class="sn-tile" data-id="' + x.act + '"><div class="i" style="background:' + x.bg + '">' + E(x.ic) + "</div><b>" + x.t + "</b><small>" + x.s + "</small></button>"; }).join("") + "</div>" +
         '<button class="sn-row sn-gold" data-id="my-result-detail-card"><div class="i" style="background:#fff">' + E("🏆") + '</div><div>Better Analysis = Better Learning</div></button>';
     },
     more: function () {
-      var r = [["🏆", "#fff0cc", "Result Sheet", "Full class result & ranking", "student-results-card"], ["🧊", "#dbeafe", "Solids Lab", "3D Learning Zone", "student-solids-lab-card"], ["⚙️", "#e5e7eb", "Settings", "App Preferences", "student-settings-card"], ["🎧", "#dbeafe", "Help & Support", "Need help? Contact us", "help"], ["ℹ️", "#dbeafe", "About App", "Version " + APP_VER, "about"]];
+      var r = [["🏆", "#fff0cc", "Result Sheet", "Full class result & ranking", "student-results-card"], ["🧊", "#dae8ff", "Solids Lab", "3D Learning Zone", "student-solids-lab-card"], ["⚙️", "#e5e7eb", "Settings", "App Preferences", "student-settings-card"], ["🎧", "#dae8ff", "Help & Support", "Need help? Contact us", "help"], ["ℹ️", "#dae8ff", "About App", "Version " + APP_VER, "about"]];
       return '<div class="ph"><button data-a="menu">' + svg("menu") + '</button><b>More</b></div>' + r.map(function (x) { return '<button class="sn-row" data-id="' + x[4] + '"><div class="i" style="background:' + x[1] + '">' + E(x[0]) + "</div><div>" + x[2] + "<small>" + x[3] + "</small></div></button>"; }).join("") + '<div class="sn-banner"><div>Dream Big<br>Prepare Smart</div>' + svg("cap") + '</div>';
     },
     notifs: function () {
@@ -116,7 +116,7 @@
           '<div class="sn-faq" style="text-align:center"><b>No notifications yet</b><p>New tests and admin messages will appear here.</p></div>');
     },
     help: function () {
-      var c = [["📞", "#dcfce7", "Call", SUPPORT_PHONE, "tel:" + SUPPORT_PHONE], ["💬", "#dcfce7", "WhatsApp", "Instant help on chat", "https://wa.me/91" + SUPPORT_PHONE + "?text=" + encodeURIComponent("Hello, I need help with The Vishnu Sharma app.")], ["✉️", "#dbeafe", "Email", SUPPORT_EMAIL, "mailto:" + SUPPORT_EMAIL + "?subject=" + encodeURIComponent("The Vishnu Sharma Support")]];
+      var c = [["📞", "#dcfce7", "Call", SUPPORT_PHONE, "tel:" + SUPPORT_PHONE], ["💬", "#dcfce7", "WhatsApp", "Instant help on chat", "https://wa.me/91" + SUPPORT_PHONE + "?text=" + encodeURIComponent("Hello, I need help with The Vishnu Sharma app.")], ["✉️", "#dae8ff", "Email", SUPPORT_EMAIL, "mailto:" + SUPPORT_EMAIL + "?subject=" + encodeURIComponent("The Vishnu Sharma Support")]];
       var faq = [["Test not starting?", "Check your internet, then go to Settings → \"Clear cache and refresh\"."], ["New test not showing in the list?", "Open the Tests tab and refresh, or reopen the app."], ["Forgot password?", "Use \"Forgot Password\" on the login screen, or contact your Admin."]];
       return '<div class="ph"><button type="button" data-a="back">' + svg("back") + '</button><b>Help & Support</b></div><div class="sn-perf"><div><b>Having a problem?</b><p>Contact us directly using the number or email below.</p></div>' + svg("headset", 48, "#fff") + '</div>' +
         c.map(function (x) { return '<a class="sn-row" href="' + x[4] + '"><div class="i" style="background:' + x[1] + '">' + E(x[0]) + "</div><div>" + x[2] + "<small>" + x[3] + "</small></div></a>"; }).join("") +
@@ -126,7 +126,7 @@
       var SB = window.VSBrand, B = SB && SB.ident ? SB.ident({ name: "The Vishnu Sharma", sub: "Smart Practice • Better Result" }) : { name: "The Vishnu Sharma", sub: "Smart Practice • Better Result" };
       return '<div class="ph"><button type="button" data-a="back">' + svg("back") + '</button><b>About App</b></div><div class="sn-about">' + (SB && SB.logoHtml ? SB.logoHtml(72) : '<img src="icon-512-maskable.png" alt="">') + '<b>' + esc(B.name) + '</b><small>' + esc(B.sub) + '</small><span>Version ' + APP_VER + '</span></div>' +
         '<div class="sn-faq"><b>What does this app do?</b><p>Online tests, practice mode, results &amp; rank, revision of wrong answers and a 3D Solids Lab — all in one place.</p></div>' +
-        '<a class="sn-row" href="mailto:' + SUPPORT_EMAIL + '"><div class="i" style="background:#dbeafe">' + E("🎧") + "</div><div>Help & Support<small>" + SUPPORT_PHONE + " • " + SUPPORT_EMAIL + "</small></div></a>";
+        '<a class="sn-row" href="mailto:' + SUPPORT_EMAIL + '"><div class="i" style="background:#dae8ff">' + E("🎧") + "</div><div>Help & Support<small>" + SUPPORT_PHONE + " • " + SUPPORT_EMAIL + "</small></div></a>";
     }
   };
   function showPage(k, from) {
@@ -186,8 +186,8 @@
       row("📈", "#d9f7f3", "Check for updates", "Get the latest version", "update") +
       row("⚙️", "#e5e7eb", "Clear cache and refresh", "Try this if you face issues (you will stay logged in)", "cache") +
       '<div class="sn-h">🎧 Help & About</div>' +
-      row("🎧", "#dbeafe", "Help & Support", "Call / WhatsApp / Email", "help") +
-      row("ℹ️", "#dbeafe", "About App", "Version " + APP_VER, "about");
+      row("🎧", "#dae8ff", "Help & Support", "Call / WhatsApp / Email", "help") +
+      row("ℹ️", "#dae8ff", "About App", "Version " + APP_VER, "about");
     var notif = $("push-notify-toggle-btn"), anchor = notif && notif.parentNode;
     anchor && anchor.parentNode === card ? anchor.after(d) : card.appendChild(d);
     var lo = $("student-logout-btn"); lo && card.appendChild(lo); // Logout sabse neeche
@@ -298,7 +298,7 @@
       }
       var left = NAV_POOL.filter(function (i) { return custom.indexOf(i[0]) < 0; });
       sh.innerHTML = "<h4>Add a feature</h4>" +
-        (left.length ? left.map(function (i) { return '<button type="button" data-pick="' + i[0] + '">' + svg(i[1], 26, "#2563eb") + "<div>" + i[2] + "<small>" + i[3] + "</small></div></button>"; }).join("") : '<p style="text-align:center;color:#64748b">No more features available</p>');
+        (left.length ? left.map(function (i) { return '<button type="button" data-pick="' + i[0] + '">' + svg(i[1], 26, "#2170ef") + "<div>" + i[2] + "<small>" + i[3] + "</small></div></button>"; }).join("") : '<p style="text-align:center;color:#64748b">No more features available</p>');
       bg.style.display = "block"; sh.style.display = "block";
     }
     nav.addEventListener("pointerdown", function (e) {
@@ -444,7 +444,7 @@
     n.querySelectorAll("button[data-k]").forEach(function (b) { var on = b.dataset.k === k; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
   }
   var BATCH_SVG = '<span class="sn-i"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>';
-  var BGS = ["#e8e7ff", "#fce7f3", "#d5ece8", "#d9f7f3", "#fff0cc", "#ffedd5", "#dbeafe", "#dcfce7", "#ffe4e4", "#e5e7eb"];
+  var BGS = ["#e7f0ff", "#fce7f3", "#d5ece8", "#d9f7f3", "#fff0cc", "#ffedd5", "#dae8ff", "#dcfce7", "#ffe4e4", "#e5e7eb"];
   /* page admin dashboard ke sections se hi banta hai (naya card aaye to apne aap judta hai, jaise Question Reports) */
   function aCards(k) {
     var home = $("admin-dashboard-home"), out = []; if (!home) return out;
@@ -567,7 +567,7 @@
       }
       var left = ANAV_POOL.filter(function (i) { return custom.indexOf(i[0]) < 0; });
       sh.innerHTML = "<h4>Add a feature</h4>" +
-        (left.length ? left.map(function (i) { return '<button type="button" data-pick="' + i[0] + '">' + svg(i[1], 26, "#2563eb") + "<div>" + i[2] + "<small>" + i[3] + "</small></div></button>"; }).join("") : '<p style="text-align:center;color:#64748b">No more features available</p>');
+        (left.length ? left.map(function (i) { return '<button type="button" data-pick="' + i[0] + '">' + svg(i[1], 26, "#2170ef") + "<div>" + i[2] + "<small>" + i[3] + "</small></div></button>"; }).join("") : '<p style="text-align:center;color:#64748b">No more features available</p>');
       bg.style.display = "block"; sh.style.display = "block";
     }
     nav.addEventListener("pointerdown", function (e) {

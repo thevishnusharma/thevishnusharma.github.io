@@ -38,7 +38,7 @@ window.snP = function (f) {
   h.classList.add("vs-boot");
   var st = document.createElement("style");
   st.textContent = "html.vs-boot #student-auth-screen,html.vs-boot #admin-login-form{display:none!important}" +
-    "html.vs-boot .main-wrap::before{content:'';display:block;height:150px;margin:14px;border-radius:24px;background:linear-gradient(90deg,#e4e8f2 25%,#f3f5fb 50%,#e4e8f2 75%);background-size:200% 100%;animation:vsSk 1.1s linear infinite}" +
+    "html.vs-boot .main-wrap::before{content:'';display:block;height:150px;margin:14px;border-radius:24px;background:linear-gradient(90deg,#e4e8f2 25%,#f3f6fb 50%,#e4e8f2 75%);background-size:200% 100%;animation:vsSk 1.1s linear infinite}" +
     "@keyframes vsSk{to{background-position:-200% 0}}";
   (document.head || h).appendChild(st);
   var done = false;

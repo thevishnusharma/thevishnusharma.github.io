@@ -68,7 +68,7 @@
   API.extra = function (t) {
     var h = "", L = myLink(t);
     var up = t.startTime && new Date(t.startTime) > new Date();
-    if (L && L.s) h += '<div style="margin-top:5px;font-size:.74rem;font-weight:700;color:#1b2f4a">📘 ' + esc(L.s) + (L.c ? " › " + esc(L.c) : "") + "</div>";
+    if (L && L.s) h += '<div style="margin-top:5px;font-size:.74rem;font-weight:700;color:#1a2d4b">📘 ' + esc(L.s) + (L.c ? " › " + esc(L.c) : "") + "</div>";
     if (up) h += '<div style="margin-top:6px;font-size:.74rem;font-weight:800;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:4px 8px;display:inline-block">🔜 Upcoming • ' + esc(fmtDT(t.startTime)) + " se</div>";
     var sy = String(t.syllabus || "").trim();
     if (sy) h += '<div style="margin-top:6px;font-size:.78rem;color:#475569;white-space:pre-wrap;line-height:1.45"><b>📚 Syllabus:</b> ' + esc(sy.length > 400 ? sy.slice(0, 400) + "…" : sy) + "</div>";

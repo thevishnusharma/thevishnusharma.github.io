@@ -12,7 +12,7 @@ Owner Panel sirf iss email se khulta hai: `+OWNER_TRUE_EMAIL+`
           <div>
             <strong>${ownerDecorateInstituteName(a.name||"(naam nahi)")}</strong>
             <span class="owner-badge ${a.active===!1?"owner-badge-off":"owner-badge-on"}">${a.active===!1?"Inactive":"Active"}</span>
-            <div style="font-size:.78rem;color:#64748b;margin-top:2px;">👤 Owner: ${a.ownerName?ownerEsc(a.ownerName):'<span style="color:#3615b9;">Naam set nahi hai ⚠️</span>'}</div>
+            <div style="font-size:.78rem;color:#64748b;margin-top:2px;">👤 Owner: ${a.ownerName?ownerEsc(a.ownerName):'<span style="color:#1253bc;">Naam set nahi hai ⚠️</span>'}</div>
           </div>
           <div class="owner-inst-actions">
             <button type="button" class="owner-mini-btn" onclick="ownerRenameInstitute('${__sj(a.id)}', '${ownerEscAttr(a.name||"")}')">✏️ Rename</button>
@@ -97,7 +97,7 @@ Isse is institute se uska access turant band ho jaayega. (Uska Firebase Auth log
     var box=document.getElementById("owner-alerts-list"); if(!box)return; box.textContent="Load ho raha hai...";
     try{
       var j=await call("/alerts"), a=j.alerts||[];
-      box.innerHTML=a.length?a.map(function(x){var c=x.sev==="critical"?"#b91c1c":x.sev==="error"?"#3615b9":"#64748b";
+      box.innerHTML=a.length?a.map(function(x){var c=x.sev==="critical"?"#b91c1c":x.sev==="error"?"#1253bc":"#64748b";
         return '<div style="border-top:1px solid #e2e8f0;padding:7px 0"><b style="color:'+c+'">'+esc((x.sev||"").toUpperCase())+'</b> • '+esc(x.role||"")+"/"+esc(x.plat||"")+" • "+ago(x.t)+" pehle<br>"+esc(x.msg)+
           '<div style="color:#64748b;font-size:.7rem">'+[x.src,x.screen,x.inst&&("inst: "+x.inst),"app "+x.app,x.net].filter(Boolean).map(esc).join(" • ")+"</div></div>"}).join(""):"✅ Koi alert nahi.";
     }catch(e){var m=String(e&&e.message||e);box.textContent="Alerts nahi mile: "+m+(/Sirf owner/i.test(m)?" — Owner email Worker ki OWNER_EMAILS list me nahi hai (Cloudflare > Worker > Settings > Variables)":/BANK_KV|SERVICE_ACCOUNT/i.test(m)?" — Worker me BANK_KV + SERVICE_ACCOUNT_JSON set karein":"")}

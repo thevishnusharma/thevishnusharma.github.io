@@ -55,7 +55,7 @@
   function monoIcon(b, sz) {
     try {
       var c = document.createElement("canvas"); c.width = c.height = sz; var g = c.getContext("2d");
-      g.fillStyle = okColor(b && b.brandColor) ? b.brandColor : "#1d4ed8"; g.fillRect(0, 0, sz, sz);
+      g.fillStyle = okColor(b && b.brandColor) ? b.brandColor : "#1964dc"; g.fillRect(0, 0, sz, sz);
       g.fillStyle = "#ffffff"; g.font = "800 " + Math.round(sz * 0.55) + "px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
       g.fillText(String((b && b.name) || "?").trim().charAt(0).toUpperCase(), sz / 2, sz / 2 + sz * 0.03);
       return c.toDataURL("image/png");
@@ -74,7 +74,7 @@
     li.style.display = "none"; li.removeAttribute("src");
     if (!m) { m = document.createElement("div"); m.className = "vs-mono"; li.parentNode.insertBefore(m, li); }
     m.textContent = String(b.name || "?").trim().charAt(0).toUpperCase();
-    m.style.cssText = "width:46px;height:46px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:22px;background:" + (okColor(b.brandColor) ? b.brandColor : "#1d4ed8");
+    m.style.cssText = "width:46px;height:46px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:22px;background:" + (okColor(b.brandColor) ? b.brandColor : "#1964dc");
   }
   function escH(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function curB() { if (!on2() || !cur) return null; var x = jget(PFX + cur); return x && x.name ? x : null; }
@@ -117,7 +117,7 @@
     var d = ident(), s = "width:" + sz + "px;height:" + sz + "px;border-radius:" + Math.round(sz * 0.26) + "px;flex:none;";
     if (d.brand && d.logo) return '<img src="' + d.logo + '" alt="" style="' + s + 'object-fit:contain;background:#fff;border:1px solid rgba(0,0,0,.08)">';
     if (d.brand) {
-      var x = jget(PFX + cur) || {}, col = okColor(x.brandColor) ? x.brandColor : "#1d4ed8";
+      var x = jget(PFX + cur) || {}, col = okColor(x.brandColor) ? x.brandColor : "#1964dc";
       return '<div style="' + s + "background:" + col + ';color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:' + Math.round(sz * 0.5) + 'px">' + escH(d.name.trim().charAt(0).toUpperCase()) + "</div>";
     }
     return '<img src="' + (fbSrc || "icon-512-maskable.png") + '" alt="" style="' + s + '">';

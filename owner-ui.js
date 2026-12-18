@@ -207,7 +207,7 @@
     var an = ownerEscAttr(nm), on = ownerEscAttr(a.ownerName || "");
     return '<div class="owner-inst-card oa-card" data-iid="' + id + '" data-name="' + esc(nm.toLowerCase()) + '">' +
       '<div class="oa-ib"><div class="oa-lg"' + col + ">" + esc(nm.charAt(0).toUpperCase()) + "</div><div><h4>" + esc(nm) + (a.isDemo ? ' <span style="font-size:.62rem;background:#fef3c7;color:#92400e;border-radius:6px;padding:1px 6px;vertical-align:middle">DEMO</span>' : "") + "</h4><p>" +
-      (a.ownerName ? "Owner: " + esc(a.ownerName) : '<span style="color:#3615b9">Owner ka naam set nahi hai</span>') + "</p></div>" +
+      (a.ownerName ? "Owner: " + esc(a.ownerName) : '<span style="color:#1253bc">Owner ka naam set nahi hai</span>') + "</p></div>" +
       '<span class="owner-badge ' + (off ? "owner-badge-off" : "owner-badge-on") + '">' + (off ? "Inactive" : "Active") + "</span></div>" +
       '<div class="oa-bars"><div class="oa-rw"><span>Students</span><b' + (full ? ' style="color:#dc2626"' : "") + ">" + sc + (sl ? " / " + sl : "") + (full ? " (limit poori)" : "") + "</b></div>" +
       (sl ? '<div class="oa-bar"><i class="' + (full ? "r" : "") + '" style="width:' + Math.min(100, sc / sl * 100) + '%"></i></div>' : '<div style="height:8px"></div>') +

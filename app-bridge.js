@@ -27,7 +27,7 @@
   function toast(msg, ms) {
     try {
       var b = document.createElement("div"); b.textContent = msg;
-      b.style.cssText = "position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#1e1b4b;color:#fff;padding:11px 20px;border-radius:24px;font-size:.85rem;z-index:2147483647;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:88vw;text-align:center;pointer-events:none;";
+      b.style.cssText = "position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#1a2d4c;color:#fff;padding:11px 20px;border-radius:24px;font-size:.85rem;z-index:2147483647;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:88vw;text-align:center;pointer-events:none;";
       (document.body || document.documentElement).appendChild(b); setTimeout(function () { b.remove(); }, ms || 2200);
     } catch (e) {}
   }

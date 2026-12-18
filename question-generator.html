@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="neumorphism-qgen.css?v=1">
 <link rel="stylesheet" href="push-menu.css?v=14">
 <link rel="stylesheet" href="qgen-revamp.css?v=6">
+<link rel="stylesheet" href="aqua-theme.css?v=1">
 </head>
 <body>
 
@@ -115,7 +116,7 @@
       <div class="form-group">
         <label>Question (Hindi/English)</label>
         <textarea id="qText" rows="3" placeholder="Question likhein... (e.g. x2+3x=0 ya √16 ka maan kya hai?)" oninput="updateQPreview()"></textarea>
-        <div id="q-math-preview" style="display:none;margin-top:6px;padding:8px 12px;background:#eff6ff;border:1.5px dashed #93c5fd;border-radius:8px;font-size:.93rem;color:#1e3a8a;"></div>
+        <div id="q-math-preview" style="display:none;margin-top:6px;padding:8px 12px;background:#eff5ff;border:1.5px dashed #91bbff;border-radius:8px;font-size:.93rem;color:#1c478c;"></div>
       </div>
       <div id="mcqFieldsBox">
         <div class="form-group">
@@ -250,7 +251,7 @@ Model Answer: समाजवाद एक आर्थिक व्यवस्
         <div class="form-group">
           <label>Question</label>
           <textarea id="de-qText" rows="2" placeholder="Question text..." oninput="updateDraftEditPreview()"></textarea>
-          <div id="de-math-preview" style="display:none;margin-top:6px;padding:8px 12px;background:#eff6ff;border:1.5px dashed #93c5fd;border-radius:8px;font-size:.93rem;color:#1e3a8a;"></div>
+          <div id="de-math-preview" style="display:none;margin-top:6px;padding:8px 12px;background:#eff5ff;border:1.5px dashed #91bbff;border-radius:8px;font-size:.93rem;color:#1c478c;"></div>
         </div>
         <div class="form-group">
           <label>Option A</label>
@@ -352,7 +353,7 @@ Model Answer: समाजवाद एक आर्थिक व्यवस्
       <button class="btn btn-sm btn-warning" onclick="clearPaper()">🗑️ Clear</button>
       <button class="btn btn-sm btn-primary" style="grid-column: span 2;" onclick="exportPaperFormatWord()">📘 Paper Format Word (Test format)</button>
       <button class="btn btn-sm btn-danger" style="grid-column: span 2;" onclick="exportPaperFormatPDF()">📕 Paper Format PDF (mobile ke liye best)</button>
-      <button class="btn btn-sm btn-primary" style="grid-column: span 2;background:linear-gradient(135deg,#0ea5e9,#2563eb);" onclick="openQuestionSlides()">🖥️ Smart Board Slides (1 question = 1 slide)</button>
+      <button class="btn btn-sm btn-primary" style="grid-column: span 2;background:linear-gradient(135deg,#0ea5e9,#2170ef);" onclick="openQuestionSlides()">🖥️ Smart Board Slides (1 question = 1 slide)</button>
       <button id="omr-sheet-btn-qgen" class="btn btn-sm btn-outline" style="grid-column: span 2;" onclick="generateOMRSheetForPaper()">🎯 OMR Sheet (Blank)</button>
       <button class="btn btn-sm btn-success" style="grid-column: span 2;" onclick="savePaperAsDraft()">☁️ Save to Drafts</button>
       <button id="send-back-to-admin-btn" class="btn btn-sm btn-success hidden" style="grid-column: span 2;background:#1f9d8f;" onclick="saveAndReturnToAdmin()">✅ Save &amp; Admin ko Bhejein</button>

@@ -75,7 +75,7 @@
 
   function open() {
     var box = shell("✂️ Clipper");
-    var status = el("div", "margin-top:10px;padding:9px 11px;border-radius:10px;background:#d3dcea;color:#16263d;font-size:.85rem", "Check ho raha hai...");
+    var status = el("div", "margin-top:10px;padding:9px 11px;border-radius:10px;background:#d3dcea;color:#15253e;font-size:.85rem", "Check ho raha hai...");
     box.appendChild(status);
 
     /* 1) Photo se test */
@@ -255,7 +255,7 @@
 
     var acts = el("div", "display:flex;flex-wrap:wrap;gap:6px;margin-top:10px");
     var B = function (t, bg, fg, fn) { var b = el("button", BTN + "padding:8px 11px;font-size:.82rem;background:" + bg + ";color:" + fg, t); b.type = "button"; b.onclick = function () { fn(b); }; return b; };
-    acts.appendChild(B("✏️ Edit", "#d3dcea", "#16263d", function () {
+    acts.appendChild(B("✏️ Edit", "#d3dcea", "#15253e", function () {
       if (!root.VSQEdit) { alert("Editor load nahi hua, page refresh karein."); return; }
       root.VSQEdit.open({ title: "Clip sawaal edit", q: d, note: d.sourcePdf, onSave: function (f) {
         var payload = Object.assign({}, f, { needsReview: false, sourcePdf: "Clip • ✏️ Aapne check kiya", clipMeta: Object.assign({}, m, { answerSource: "manual" }) });
