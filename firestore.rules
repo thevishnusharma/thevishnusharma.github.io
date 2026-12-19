@@ -716,6 +716,13 @@ service cloud.firestore {
           'photoDataUrl', 'hasPin', 'hash', 'pinHash',
           'streakCount', 'lastActiveDate'
         ])
+      ) || (
+        // v449: Student apna Course/Class khud badal sake (My Profile -> Course badlein).
+        // Sirf VERIFIED apna session (sessMobile == mobile), sirf 3 fields, aur class institute ki allowedClasses me ho.
+        isSignedIn() && sessMobile() != null && sessMobile() == mobile &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['classId', 'previousClassId', 'classChangedAt']) &&
+        request.resource.data.classId is string && request.resource.data.classId.size() > 0 && request.resource.data.classId.size() <= 30 &&
+        classChangeAllowed(request.resource.data.classId, resource.data.get('instituteId', null))
       );
 
       // ⚠️ FIX (v133): list ab admin ke apne institute (ya
@@ -833,6 +840,11 @@ service cloud.firestore {
     // Pehle koi bhi signed-in visitor sirf mobile number badalkar kisi ka bhi data padh/likh sakta tha.
     // Switch: config/privacy.studentDataLockdown = true  (default OFF => purana behaviour, kuch nahi tootta; rollback = false).
     // ON hone par: student sirf APNA (sessMobile() == mobile) padh/likh sake; admin/owner pehle jaise.
+    function classChangeAllowed(cid, iid) {
+      return iid == null || !exists(/databases/$(database)/documents/institutes/$(iid)) ||
+        get(/databases/$(database)/documents/institutes/$(iid)).data.get('allowedClasses', []).size() == 0 ||
+        (cid in get(/databases/$(database)/documents/institutes/$(iid)).data.get('allowedClasses', []));
+    }
     function studentDataLockdown() {
       // v326: DEFAULT ON — config/privacy na ho ya field na ho to lockdown ON. Sirf Owner ke explicit `false` par OFF (Security Center).
       return !exists(/databases/$(database)/documents/config/privacy) ||
