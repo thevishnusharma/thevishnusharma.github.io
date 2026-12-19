@@ -69,7 +69,7 @@
       var wants = [];
       if (!localStorage.getItem(OPT_OUT)) {
         if (s && s.instituteId) {
-          wants.push(topicFor(s.instituteId)); wants.push(appTopicFor(s.instituteId));
+          wants.push(topicFor(s.instituteId)); wants.push(appTopicFor(s.instituteId)); wants.push(appTopicFor(s.instituteId) + "_student"); wants.push("app_student");   /* v410: Owner panel se "sirf student" / "sab student" update */
           try { (window.VSV169 ? window.VSV169.mineList() : []).forEach(function (b) { wants.push(batchTopic(s.instituteId, b)); }); } catch (e) {}
           if (!localStorage.getItem(AI_OPT_OUT)) {
             wants.push(aiCallTopicFor(s.instituteId));
@@ -77,7 +77,7 @@
           }
         }   // institute notices + app update + opted-in AI calls
         /* v179: owner_alerts ab sirf alag Owner APK me subscribe hota hai (owner-push.js) — main app me nahi */
-        if (admin) { try { var ai = getCurrentAdminInstituteId(); if (ai) wants.push(appTopicFor(ai)); } catch (e) {} }                                                        // app update (admin)
+        if (admin) { try { var ai = getCurrentAdminInstituteId(); if (ai) { wants.push(appTopicFor(ai)); wants.push(appTopicFor(ai) + "_admin"); wants.push("app_admin"); } } catch (e) {} }   /* v410: Owner panel se "sirf admin" update */                                                        // app update (admin)
       }
       var have = haveList();
       var rm = have.filter(function (t) { return wants.indexOf(t) < 0; }), add = wants.filter(function (t) { return have.indexOf(t) < 0; });

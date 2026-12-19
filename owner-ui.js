@@ -91,6 +91,53 @@
     count();
   };
 
+  /* ---------- v410: Notification bhejo (kisko: Admin / Student / Dono / Owner; kis institute ko; web ya APK update) ---------- */
+  window.ouiNotifyPick = function () {
+    var L = Object.values(_ownerInstitutesCache).filter(function (a) { return !a.isDemo; }).sort(function (a, b) { return (a.name || "").localeCompare(b.name || ""); });
+    var old = $("oa-nt"); if (old) old.remove();
+    var m = document.createElement("div"); m.id = "oa-nt"; m.className = "oa-sheet";
+    var inp = "width:100%;padding:8px;border-radius:10px;border:1px solid #cbd5e1;font:inherit;font-size:.84rem;box-sizing:border-box";
+    var rad = function (name, val, label, chk) { return '<label style="display:flex;gap:8px;align-items:center;margin:5px 0;font-size:.84rem;font-weight:700"><input type="radio" name="' + name + '" value="' + val + '"' + (chk ? " checked" : "") + ' style="width:auto"> ' + label + "</label>"; };
+    m.innerHTML = '<div class="oa-sheet-box" style="max-height:88vh;overflow:auto"><div class="oa-grab"></div><h3>📣 Notification bhejo</h3>' +
+      '<div style="font-size:.78rem;color:#64748b;margin:-4px 0 8px;line-height:1.5">Kisko bhejna hai chuno. Jinko nahi chuna unhe nahi jayega.</div>' +
+      '<div style="font-size:.8rem;font-weight:800;margin-top:6px">Kisko?</div>' +
+      rad("nt-aud", "both", "👥 Admin + Student dono", true) + rad("nt-aud", "admin", "🧑‍🏫 Sirf Admin") + rad("nt-aud", "student", "🎓 Sirf Student") + rad("nt-aud", "owner", "👑 Sirf Owner app") +
+      '<div style="font-size:.8rem;font-weight:800;margin-top:10px">Kaun se institutes?</div>' +
+      rad("nt-scope", "all", "🌐 Sab institutes", true) + rad("nt-scope", "pick", "☑️ Sirf chune hue (neeche se chuno)") +
+      '<div id="nt-list" style="display:none;max-height:180px;overflow:auto;border:1px solid #e5e7eb;border-radius:10px;padding:6px;margin:4px 0">' +
+      (L.length ? L.map(function (a) { return '<label style="display:flex;gap:8px;align-items:center;margin:4px 0;font-size:.82rem"><input type="checkbox" class="nt-inst" value="' + esc(a.id) + '" style="width:auto">' + esc(a.name || a.id) + (a.active === false ? ' <span style="color:#dc2626;font-size:.7rem">DEACTIVE</span>' : "") + "</label>"; }).join("") : '<div style="font-size:.82rem;color:#64748b">Abhi koi institute nahi hai.</div>') + "</div>" +
+      '<div style="font-size:.8rem;font-weight:800;margin-top:10px">Kis type ka?</div>' +
+      rad("nt-kind", "msg", "💬 Sirf message (notification)", true) + rad("nt-kind", "web", "🔄 Web update (app khulte hi naya version)") + rad("nt-kind", "apk", "📲 APK update (update dialog khulega)") +
+      '<input id="nt-title" maxlength="100" placeholder="Title (khaali = The Vishnu Sharma update)" style="' + inp + ';margin-top:10px">' +
+      '<textarea id="nt-body" rows="3" maxlength="300" placeholder="Message likho…" style="' + inp + ';margin-top:8px"></textarea>' +
+      '<div id="nt-msg" style="font-size:.8rem;margin:8px 0;line-height:1.5"></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="owner-mini-btn" id="nt-x">Band karo</button><button type="button" class="owner-mini-btn" id="nt-go" style="background:#243b5a;color:#fff">📣 Bhejo</button></div></div>';
+    document.body.appendChild(m);
+    var val = function (n) { var r = m.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : ""; };
+    var list = m.querySelector("#nt-list"), msg = m.querySelector("#nt-msg"), go = m.querySelector("#nt-go");
+    var sync = function () { var owner = val("nt-aud") === "owner"; list.style.display = (val("nt-scope") === "pick" && !owner) ? "block" : "none"; };
+    m.onclick = function (e) { if (e.target === m || e.target.id === "nt-x") m.remove(); };
+    m.addEventListener("change", sync);
+    go.onclick = async function () {
+      var aud = val("nt-aud"), scope = val("nt-scope"), kind = val("nt-kind");
+      var ids = scope === "pick" && aud !== "owner" ? Array.prototype.slice.call(m.querySelectorAll(".nt-inst:checked")).map(function (c) { return c.value; }) : [];
+      if (scope === "pick" && aud !== "owner" && !ids.length) { msg.innerHTML = "⚠️ Kam se kam ek institute chuno."; return; }
+      if (ids.length > 20) { msg.innerHTML = "⚠️ Ek baar me max 20 institutes chuno."; return; }
+      var title = m.querySelector("#nt-title").value.trim(), body = m.querySelector("#nt-body").value.trim();
+      if (!body && kind === "msg") { msg.innerHTML = "⚠️ Message likho."; return; }
+      var who = { both: "Admin + Student", admin: "sirf Admin", student: "sirf Student", owner: "sirf Owner app" }[aud];
+      var where = aud === "owner" ? "" : (ids.length ? ids.length + " institute(s)" : "SAB institutes");
+      if (!confirm("Notification jayega: " + who + (where ? " — " + where : "") + "\n\nBhejein?")) return;
+      go.disabled = true; msg.innerHTML = "⏳ Bhej raha hu…";
+      try {
+        var r = await ownerWorkerCall("/owner/notify", "POST", { audience: aud, instituteIds: ids, kind: kind === "apk" ? "apk" : "web", title: title, body: body });
+        msg.innerHTML = "✅ Bhej diya (" + r.count + " group). Kuch second me phone par aayega.";
+      } catch (e) { msg.innerHTML = "❌ " + esc(e.message || e); }
+      go.disabled = false;
+    };
+    sync();
+  };
+
   /* ---------- helpers ---------- */
   function expTxt(a) {
     var s = ownerExpState(a); if (s.k === "none") return { t: "Bina expiry", c: "#64748b" };

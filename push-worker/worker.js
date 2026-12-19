@@ -244,18 +244,33 @@ async function handleBroadcast(request, env) {
   const a = te.encode(String(req.secret || '')), b = te.encode(String(env.BROADCAST_SECRET));
   let diff = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] || 0) ^ (b[i] || 0);
   if (diff !== 0) { await secAlert(env, 'Broadcast: galat secret se sabko push bhejne ki koshish', 'IP: ' + (request.headers.get('CF-Connecting-IP') || '?')); throw new HttpErr(403, 'Secret galat hai'); }
+  return await broadcastCore(env, req);
+}
+
+/* v410: broadcast ka asli kaam. Do jagah se chalta hai: (1) /broadcast (GitHub Action, secret) (2) /owner/notify (Owner app, owner login).
+   audience: admin | student | both | owner | all.  instituteId / instituteIds[] di ho to sirf un institutes ke log.
+   Institute-wise topics: both -> app_inst_<id>, admin -> app_inst_<id>_admin, student -> app_inst_<id>_student. */
+async function broadcastCore(env, req) {
   const aud = String(req.audience || 'both').toLowerCase();
-  const topics = aud === 'admin' ? ['app_admin'] : aud === 'student' ? ['app_student'] : aud === 'owner' ? ['owner_alerts'] : aud === 'all' ? ['app_admin', 'app_student', 'owner_alerts'] : ['app_admin', 'app_student'];   // v259: owner + all
   const title = String(req.title || 'The Vishnu Sharma').slice(0, 100), body = String(req.body || 'App me naya update aaya hai.').slice(0, 300);
-  const kind = req.kind === 'apk' ? 'apk' : 'web';
-  // Institute ka apna app update: sirf us institute ke students + admin ("app_inst_<id>"). Baaki sab ko nahi.
-  const instId = String(req.instituteId || '');
-  if (instId) { if (instId.length > 120 || /[\/\s]/.test(instId)) throw new HttpErr(400, 'Bad instituteId'); topics.length = 0; topics.push('app_inst_' + topicSafe(instId)); }
+  const kind = req.kind === 'apk' ? 'apk' : 'web', force = req.force === true || req.force === 'true' ? 'true' : 'false';
+  const topics = aud === 'admin' ? ['app_admin'] : aud === 'student' ? ['app_student'] : aud === 'owner' ? ['owner_alerts'] : aud === 'all' ? ['app_admin', 'app_student', 'owner_alerts'] : ['app_admin', 'app_student'];
+  const ids = (Array.isArray(req.instituteIds) ? req.instituteIds : []).concat(req.instituteId ? [req.instituteId] : []).map(String).filter(Boolean);
+  if (ids.length) {
+    if (ids.length > 20) throw new HttpErr(400, 'Ek baar me max 20 institutes');
+    topics.length = 0;
+    for (const instId of Array.from(new Set(ids))) {
+      if (instId.length > 120 || /[\/\s]/.test(instId)) throw new HttpErr(400, 'Bad instituteId');
+      const t = 'app_inst_' + topicSafe(instId);
+      if (aud === 'admin') topics.push(t + '_admin'); else if (aud === 'student') topics.push(t + '_student'); else topics.push(t);
+    }
+    if (aud === 'owner' || aud === 'all') topics.push('owner_alerts');
+  }
   const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), projectId = env.PROJECT_ID || sa.project_id, at = await googleAccessToken(sa);
   for (const topic of topics) {
     const fr = await fetch('https://fcm.googleapis.com/v1/projects/' + projectId + '/messages:send', {
       method: 'POST', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: { topic, notification: { title, body }, data: { type: 'app_update', kind, audience: aud },
+      body: JSON.stringify({ message: { topic, notification: { title, body }, data: { type: 'app_update', kind, audience: aud, force },
         android: { priority: 'HIGH', ttl: '86400s', notification: { sound: 'default', channel_id: 'vs_updates' } } } })
     });
     if (!fr.ok) throw new HttpErr(502, 'FCM fail ' + fr.status + ' ' + (await fr.text()).slice(0, 200));
@@ -1130,6 +1145,11 @@ async function ownerOnly(request, env) {
 }
 const instIdOk = (x) => /^[A-Za-z0-9_-]{1,100}$/.test(String(x || ''));
 const slugOf = (id) => String(id).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 40) || 'inst';
+function ghTokenMsg(st) {   // v410: 401/403 = token galat / expire / permission kam
+  if (st === 401) return 'GitHub token galat ya EXPIRE hai (401). GitHub > Settings > Developer settings > Fine-grained tokens me naya token banao (repo: thevishnusharma.github.io, Actions = Read and write, Contents = Read-only), phir Cloudflare Worker > Settings > Variables and Secrets > GITHUB_TOKEN me paste karke Deploy karo.';
+  if (st === 403) return 'GitHub token ke paas permission kam hai (403). Token me Actions = Read and write aur Contents = Read-only do.';
+  return '';
+}
 function ghHeaders(env) {
   if (!env.GITHUB_TOKEN) throw new HttpErr(501, 'GITHUB_TOKEN secret Worker me set nahi hai (guide dekhein)');
   return { Authorization: 'Bearer ' + env.GITHUB_TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'thevishnusharma-owner' };
@@ -1170,7 +1190,7 @@ async function handleOwner(request, env, pathname) {
         method: 'POST', headers: { ...ghHeaders(env), 'Content-Type': 'application/json' },
         body: JSON.stringify({ ref: env.GITHUB_REF || 'main', inputs })
       });
-      if (r.status !== 204) throw new HttpErr(502, 'GitHub ne build shuru nahi kiya (' + r.status + '): ' + (await r.text()).slice(0, 200));
+      if (r.status !== 204) throw new HttpErr(502, ghTokenMsg(r.status) || ('GitHub ne build shuru nahi kiya (' + r.status + '): ' + (await r.text()).slice(0, 200)));
     };
     if (b.target === 'owner') {                                     // Owner app ka apna APK
       await dispatch('build-owner-apk.yml', { notes: notes || 'Owner app ka naya version aaya hai.', force });
@@ -1188,12 +1208,23 @@ async function handleOwner(request, env, pathname) {
     return { ok: true, started: true, ids: started, failed };
   }
 
+  /* v410: Owner app se seedha notification: kisko (admin / student / dono / owner), kis institute ko, web ya APK update, zaroori ya nahi */
+  if (pathname === '/owner/notify' && request.method === 'POST') {
+    let b; try { b = JSON.parse(await request.text()); } catch (e) { throw new HttpErr(400, 'Bad JSON'); }
+    const aud = String(b.audience || '').toLowerCase();
+    if (['admin', 'student', 'both', 'owner', 'all'].indexOf(aud) < 0) throw new HttpErr(400, 'Kisko bhejna hai (audience) chuno');
+    const ids = (Array.isArray(b.instituteIds) ? b.instituteIds : []).filter(instIdOk);
+    if (Array.isArray(b.instituteIds) && b.instituteIds.length && !ids.length) throw new HttpErr(400, 'Institute ID galat hai');
+    const r = await broadcastCore(env, { audience: aud, instituteIds: ids, title: String(b.title || '').trim() || 'The Vishnu Sharma update', body: String(b.body || '').trim() || 'App me naya update aaya hai.', kind: b.kind === 'apk' ? 'apk' : 'web', force: b.force === true });
+    return { ok: true, sent: r.sent, count: r.sent.length };
+  }
+
   if (pathname === '/owner/apk-status' && request.method === 'GET') {
     const id = new URL(request.url).searchParams.get('instituteId');
     if (!instIdOk(id)) throw new HttpErr(400, 'Institute ID galat hai');
     const h = ghHeaders(env);
     const rr = await fetch('https://api.github.com/repos/' + repo + '/actions/workflows/' + wf + '/runs?per_page=40', { headers: h });
-    if (!rr.ok) throw new HttpErr(502, 'GitHub runs padh nahi paaye (' + rr.status + ')');
+    if (!rr.ok) throw new HttpErr(502, ghTokenMsg(rr.status) || ('GitHub runs padh nahi paaye (' + rr.status + ')'));
     const runs = ((await rr.json()).workflow_runs || []).filter((x) => String(x.display_title || '').split(' ')[1] === id);
     const run = runs[0] || null;
     const out = { ok: true, run: run ? { status: run.status, conclusion: run.conclusion, url: run.html_url, at: run.created_at } : null, apkUrl: '', version: '' };
