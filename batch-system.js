@@ -253,7 +253,7 @@
       '<button class="bm-nav" data-v="exit"><span>⬅️</span>Admin Home</button><div class="bm-me">' + esc(adminEmail()) + '<br>Admin</div></aside>' +
       '<main class="bm-main"><div class="bm-top"><button class="bm-burger" id="bm-burger" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h2 id="bm-title"></h2><span id="bm-topact"></span></div><div id="bm-drivebn"></div><div id="bm-main"></div></main>';
     document.body.appendChild(o);
-    $("#bm-burger").onclick = function () { o.classList.toggle("open"); };
+    $("#bm-burger").onclick = function () { if (window.PushMenu && PushMenu.open) PushMenu.open(); else o.classList.toggle("open"); };
     o.querySelectorAll(".bm-nav").forEach(function (b) { b.onclick = function () { A.touched = true; o.classList.remove("open"); b.dataset.v === "exit" ? o.remove() : (A.f = {}, adminGo(b.dataset.v)); }; });
   }
   function adminGo(v) {

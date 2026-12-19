@@ -474,7 +474,7 @@
         window.scrollTo(0, 0); aSync(); setTimeout(aSync, 150);
       };
     });
-    var m = p.querySelector('[data-a="menu"]'); m && (m.onclick = function (ev) { ev.preventDefault(); aShow("more"); });
+    var m = p.querySelector('[data-a="menu"]'); m && (m.onclick = function (ev) { ev.preventDefault(); if (window.PushMenu && PushMenu.open) PushMenu.open(); else aShow("more"); });
     aSync();
   }
   window.vsAdminHome = function () {

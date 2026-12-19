@@ -104,10 +104,10 @@
       loadInst().then(function (i) {
         var nm = esc(i.name || "—"), act = i.active === false;
         done("Profile & Institute", "Aapki aur institute ki details",
-          '<div class="asp-card asp-ctr" style="padding:20px 15px"><div class="asp-av" style="margin:0 auto;width:78px;height:78px;font-size:1.7rem">' + esc(initials(i.name || u.email)) + '</div>' +
+          '<div class="asp-card asp-ctr" style="padding:20px 15px"><div class="asp-av" data-go="dpphoto" style="margin:0 auto;width:78px;height:78px;font-size:1.7rem;cursor:pointer">' + esc(initials(i.name || u.email)) + '</div>' +
           '<div style="font-size:1.1rem;font-weight:800;margin-top:10px">' + nm + '</div><div style="font-size:.78rem;color:#64748b;margin-top:2px">Admin' + (u.email ? " • " + esc(u.email) : "") + '</div>' +
           '<span class="asp-pill' + (act ? " r" : "") + '"><i></i>' + (act ? "Deactivated" : "Active") + '</span></div>' +
-          '<div class="asp-card" style="padding:13px"><h4>' + ico("idc") + ' Aapka ID Card</h4><p style="margin:5px 0 11px">Logo par click karke institute ka logo lagayein (ID Card par bhi dikhega). Photo aur Naam par click/✏️ karke details set karein.</p><div data-borrow="admin-idcard-outer,admin-institute-logo-status"></div></div>' +
+          '<div class="asp-card" style="padding:13px"><div class="asp-act"><button type="button" class="asp-btn" data-go="dpphoto">📷 Profile photo lagayein / badlein</button><button type="button" class="asp-btn o" data-go="dpname">✏️ Naam badlein</button></div></div>' +
           '<div class="asp-card"><h4>' + ico("user") + ' Account Details</h4>' + kv("Admin Email", esc(u.email || "—"), "mail", 1) + kv("Email verified", u.emailVerified ? '<span class="asp-ok">Haan, verified</span>' : '<span class="asp-bad">Nahi</span>', "shield") + '</div>' +
           '<div class="asp-card"><h4>' + ico("build") + ' Institute Details</h4>' + kv("Institute", nm, "build", 1) + kv("Institute ID", esc(id || "—"), "hash") + kv("Status", act ? '<span class="asp-bad">Deactivated</span>' : '<span class="asp-ok">Active</span>', "pulse") + '</div>' +
           '');
@@ -146,7 +146,7 @@
       done("App & Data", "Update, cache aur question bank",
         apkCard() +
         '<div class="asp-card"><div class="asp-ver">' + bl(52) + '<div><b style="font-size:1rem">' + esc(bi().name) + '</b><div style="font-size:.76rem;color:#64748b;margin-top:2px">' + esc(bi().brand ? bi().sub : (c.tagline || "")) + '</div><span class="asp-pill"><i></i>Version ' + esc((c.version || "") + (c.build ? " (" + c.build + ")" : "")) + '</span></div></div></div>' +
-        '<div class="asp-card"><div class="asp-line"><div class="asp-ic" style="background:' + TILE.ind + '">' + ico("dl") + '</div><div class="asp-tx"><b>Update check</b><p>Latest version laga hai ya nahi dekhein.</p></div></div><div class="asp-act"><button type="button" class="asp-btn" data-go="update">' + ico("refresh") + ' Check for updates</button></div>' +
+        '<div class="asp-card"><div class="asp-line"><div class="asp-ic" style="background:' + TILE.ind + '">' + ico("dl") + '</div><div class="asp-tx"><b>Update check</b><p>Latest version laga hai ya nahi dekhein.</p></div></div><div class="asp-act"><button type="button" class="asp-btn" data-go="update">' + ico("refresh") + ' Check for updates</button></div><div id="asp-upd-box"></div>' +
         '<div class="asp-sep"></div><div class="asp-line"><div class="asp-ic" style="background:' + TILE.tea + '">' + ico("trash") + '</div><div class="asp-tx"><b>Clear cache and refresh</b><p>Use this if something looks outdated or incomplete. You will stay logged in.</p></div></div><div class="asp-act"><button type="button" class="asp-btn o" data-go="cache">' + ico("trash") + ' Clear cache</button></div></div>' +
         '<div class="asp-card"><h4>' + ico("db") + ' Question Bank</h4>' +
         '<div class="asp-line" style="margin-top:12px"><div class="asp-tx"><b>Bank dobara load karein</b><p>Doosre admin ne questions jode hon aur yahan na dikhein to dabayein.</p><span class="asp-tag">Reads lagenge</span></div><button type="button" class="asp-mini" data-go="bank">Refresh</button></div>' +
@@ -206,6 +206,23 @@
     return only || a ? txt : "";
   }
   function kv(k, v, ic, first) { return '<div class="asp-kv' + (first ? " f" : "") + '">' + (ic ? '<div class="asp-kvi">' + ico(ic) + "</div>" : "") + '<div style="flex:1;min-width:0"><span>' + k + '</span><b>' + v + "</b></div></div>"; }
+
+  /* ---- Admin profile photo: purani photo-upload (handleAdminDpPhotoChange) hi use hoti hai; avatar me wahi photo dikhti hai ---- */
+  function dpSrc() { var im = $("admin-dp-preview"); var s = im && im.getAttribute("src"); return s && s.length > 8 ? s : ""; }
+  function paintAv() {
+    var s = dpSrc();
+    Array.prototype.forEach.call(document.querySelectorAll("#asp-hero-av,#asp-page .asp-av"), function (a) {
+      if (!a.__t) a.__t = a.textContent;
+      if (s) { a.style.backgroundImage = "url(\"" + s.replace(/"/g, "%22") + "\")"; a.style.backgroundSize = "cover"; a.style.backgroundPosition = "center"; a.textContent = ""; }
+      else { a.style.backgroundImage = ""; if (!a.textContent) a.textContent = a.__t; }
+    });
+  }
+  function watchDp() {
+    var im = $("admin-dp-preview"); if (!im || im.__w) { return; } im.__w = 1;
+    try { new MutationObserver(paintAv).observe(im, { attributes: true, attributeFilter: ["src"] }); } catch (e) {}
+    paintAv();
+  }
+  setInterval(function () { watchDp(); paintAv(); }, 1500);
   function initials(n) { var p = String(n || "A").replace(/@.*/, "").trim().split(/\s+/); return ((p[0] || "A")[0] + (p[1] ? p[1][0] : "")).toUpperCase(); }
 
   /* ---------- page shell ---------- */
@@ -235,6 +252,9 @@
     else if (g === "pw") { var b1 = $("change-admin-password-btn"); b1 ? b1.click() : toast("Button nahi mila"); }
     else if (g === "rec") { var b2 = $("set-recovery-btn"); b2 ? b2.click() : toast("Button nahi mila"); }
     else if (g === "lo") { var b3 = $("admin-logout-btn"); b3 ? b3.click() : toast("Logout button not found"); }
+    else if (g === "dpphoto") { var fi = $("admin-dp-photo-input"); fi ? fi.click() : toast("Photo option nahi mila"); }
+    else if (g === "dpname") { typeof window.handleAdminNameEdit === "function" ? window.handleAdminNameEdit() : toast("Naam edit nahi ho paya"); }
+    else if (g === "update" && window.VSLiveUpdate && $("asp-upd-box")) { VSLiveUpdate.run($("asp-upd-box")); }
     else if (g === "update") { toast("⏳ Checking for updates...");
       var webCheck = function () { if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function (r) { if (!r) return toast("✅ You are on the latest version"); return r.update().then(function () { if (r.installing || r.waiting) { toast("⬆️ New version found — reloading"); setTimeout(function () { location.reload(); }, 1200); } else toast("✅ You are on the latest version"); }); }).catch(function () { toast("Update check nahi ho paya"); }); else toast("✅ You are on the latest version"); };
       if (window.VSAppUpdate && VSAppUpdate.check) VSAppUpdate.check({ manual: true }).then(function (st) { if (st && st.available) toast("📲 New APK available — download", 5000); else webCheck(); }, webCheck); else webCheck(); }
@@ -254,8 +274,8 @@
       var m = $("asp-menu");
       if (!m) {
         m = document.createElement("div"); m.id = "asp-menu"; m.className = "asp-wrap";
-        m.innerHTML = '<div class="asp-hero"><div class="asp-av" id="asp-hero-av">' + esc(initials((user() || {}).email)) + '</div><div><b id="asp-hero-nm">Admin</b><small id="asp-hero-sub">' + esc((user() || {}).email || "Admin") + '</small><span class="asp-pill" id="asp-hero-st"><i></i>Institute Active</span></div></div>' +
-          '<div class="asp-sec">ACCOUNT</div><div class="asp-grp">' + row("user", "ind", "Profile & Institute", "ID Card, email, institute, status", "profile") + row("lock", "orc", "Admin Password", "Change password, recovery info", "pwd") + '</div>' +
+        m.innerHTML = '<div class="asp-hero"><div class="asp-av" id="asp-hero-av" data-go="dpphoto" style="cursor:pointer">' + esc(initials((user() || {}).email)) + '</div><div><b id="asp-hero-nm">Admin</b><small id="asp-hero-sub">' + esc((user() || {}).email || "Admin") + '</small><span class="asp-pill" id="asp-hero-st"><i></i>Institute Active</span></div></div>' +
+          '<div class="asp-sec">ACCOUNT</div><div class="asp-grp">' + row("user", "ind", "Profile & Institute", "Photo, email, institute, status", "profile") + row("lock", "orc", "Admin Password", "Change password, recovery info", "pwd") + '</div>' +
           '<div class="asp-sec">STUDENTS</div><div class="asp-grp">' + row("key", "tea", "Institute Join Code", "Student registration ki suraksha", "joincode").replace("<small>", '<small id="asp-jc-sub">') + row("bell", "amb", "Notifications", "Students ko push bhejna, status", "notif") + '</div>' +
           '<div class="asp-sec">DATA</div><div class="asp-grp">' + row("phone", "idg", "App & Data", apkState() ? "New APK available — update now" : "Update, cache, bank, seed", "data").replace("<small>", '<small id="asp-data-sub">') + row("shield", "blu", "Result Privacy Fix", "Purane results me institute tag lagayein", "recfix") + row("shield", "pnk", "Privacy & Terms", "Aapke data ke baare me", "privacy") + '</div>' +
           '<div class="asp-sec">SUPPORT</div><div class="asp-grp">' + row("help", "blu", "Help & Support", "Call / WhatsApp / Email, FAQ", "help") + row("info", "gry", "About App", "Version " + esc((C().version || "") + (C().build ? " (" + C().build + ")" : "")), "about") + '</div>' +

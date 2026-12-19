@@ -159,7 +159,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="smooth-ui.css?v=6">
   <link rel="stylesheet" href="neumorphism.css?v=1">
-  <link rel="stylesheet" href="push-menu.css?v=14">
+  <link rel="stylesheet" href="push-menu.css?v=15">
   <link rel="stylesheet" href="vs-ui.css?v=4">
   <link rel="stylesheet" href="app-revamp.css?v=3">
 </head>
@@ -1871,7 +1871,7 @@ B"></textarea>
              institutes/{id}.logoDataUrl — use karte hain). Beech ki
              photo aur "Name" Admin apne liye alag se set karta hai
              (id-card.js → renderAdminIdCard). -->
-        <div class="card" style="margin-bottom:12px;">
+        <div class="card" style="margin-bottom:12px;display:none!important" aria-hidden="true" id="admin-idcard-removed">
           <h3 class="section-title" style="margin-top:0;">🪪 Your ID Card</h3>
           <div class="idcard-outer" id="admin-idcard-outer">
             <div class="idcard">
@@ -2293,7 +2293,8 @@ B"></textarea>
 <script defer src="question-editor.js?v=1"></script>
 <script defer src="version-gate.js?v=1"></script>
 <script defer src="clip-panel.js?v=2"></script>
-<script defer src="admin-settings-pro.js?v=2"></script>
+<script defer src="live-update.js?v=1"></script>
+<script defer src="admin-settings-pro.js?v=3"></script>
 <!-- PERF FIX v120: owner-panel.js (50 KiB) aur exam-manager.js (231 KiB)
      yahan se hata di gayi. owner-panel.js sirf ek hi banda (Owner) use
      karta hai, exam-manager.js sirf Admin apne "Exam Manager" tab mein —
@@ -2313,7 +2314,7 @@ B"></textarea>
 <script defer src="student-session.js?v=1"></script>
 <script defer src="batch-catalog.js?v=1"></script>
 <script defer src="batch-system.js?v=9"></script>
-<script defer src="push-menu.js?v=14"></script>
+<script defer src="push-menu.js?v=15"></script>
 <script defer src="batch-phase2.js?v=2"></script>
 <script defer src="batch-v169.js?v=1"></script>
 <script defer src="qr-lite.js?v=1"></script>
@@ -2375,7 +2376,7 @@ B"></textarea>
 <script src="inline/index-inline-10.js"></script>
 <script src="app-ui.js" defer></script>
 <script src="vs-ui.js?v=4" defer></script>
-<script src="student-settings-pro.js?v=3" defer></script>
+<script src="student-settings-pro.js?v=4" defer></script>
 <script src="smooth-ui.js?v=5" defer></script>
 <script src="app-revamp.js?v=1" defer></script>
 </body>

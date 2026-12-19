@@ -277,7 +277,7 @@
       done("App & Data", "Update, cache aur offline sync",
         apkCard() +
         '<div class="ssp-card"><div class="ssp-ver">' + bl(52) + '<div><b style="font-size:1rem">' + esc(bi().name) + '</b><div style="font-size:.76rem;color:#64748b;margin-top:2px">' + esc(bi().brand ? bi().sub : (c.tagline || "")) + '</div><span class="ssp-pill"><i></i>Version ' + esc((c.version || "1.0") + (c.build ? " (" + c.build + ")" : "")) + "</span></div></div></div>" +
-        '<div class="ssp-card"><div class="ssp-line"><div class="ssp-ic" style="background:' + TILE.ind + '">' + ico("dl") + '</div><div class="ssp-tx"><b>Update check</b><p>Check whether a new version / APK is available.</p></div></div><div class="ssp-act"><button type="button" class="ssp-btn" data-sgo="update">' + ico("refresh") + ' Check for updates</button></div>' +
+        '<div class="ssp-card"><div class="ssp-line"><div class="ssp-ic" style="background:' + TILE.ind + '">' + ico("dl") + '</div><div class="ssp-tx"><b>Update check</b><p>Check whether a new version / APK is available.</p></div></div><div class="ssp-act"><button type="button" class="ssp-btn" data-sgo="update">' + ico("refresh") + ' Check for updates</button></div><div id="ssp-upd-box"></div>' +
         '<div class="ssp-sep"></div><div class="ssp-line"><div class="ssp-ic" style="background:' + TILE.tea + '">' + ico("trash") + '</div><div class="ssp-tx"><b>Clear cache and refresh</b><p>Use this if something looks outdated or incomplete. You will stay logged in.</p></div></div><div class="ssp-act"><button type="button" class="ssp-btn o" data-sgo="cache">' + ico("trash") + ' Clear cache</button></div></div>' +
         '<div class="ssp-card"><h4>' + ico("cloud") + ' Offline &amp; Sync</h4><div class="ssp-stat wait" id="ssp-sync-box"><div class="l"><span class="ssp-ping"></span>Data status</div><span class="ssp-pill" id="ssp-sync-pill" style="margin:0"><i></i><span id="ssp-sync-txt">…</span></span></div>' +
         '<p style="margin-top:10px">The app works from saved data even without internet. Changes made offline sync automatically once you are back online.</p><div class="ssp-act"><button type="button" class="ssp-btn o" data-sgo="sync">' + ico("refresh") + " Sync now</button></div></div>");
@@ -341,6 +341,7 @@
     if (g === "back") { ev.preventDefault(); closePage(); }
     else if (g === "sync") { if (window.OfflineSync) OfflineSync.syncNow(); else toast("Sync not available"); }
     else if (g === "apkdl") { if (window.VSAppUpdate) VSAppUpdate.show(); }
+    else if (g === "update" && window.VSLiveUpdate && $("ssp-upd-box")) { VSLiveUpdate.run($("ssp-upd-box")); }
     else if (g === "update") {
       toast("⏳ Checking for updates...");
       if (window.VSAppUpdate && VSAppUpdate.check) VSAppUpdate.check({ manual: true }).then(function (st) { if (st && st.available) toast("📲 New APK available — download", 5000); else webCheck(); }, webCheck); else webCheck();

@@ -18,7 +18,7 @@ body #bm-admin .bm-logo{position:absolute;top:22px;left:30px;padding:0!important
 body #bm-admin .bm-nav{color:var(--pm-txt)!important;font-size:1.02rem!important;gap:18px!important;padding:13px 4px!important;background:none!important;box-shadow:none!important}
 body #bm-admin .bm-nav span:first-child{width:26px;text-align:center;font-size:1.2rem}
 body #bm-admin .bm-nav.on{font-weight:800;color:#619cfa!important}
-body #bm-admin .bm-burger{display:none!important}
+body #bm-admin .bm-burger{display:flex!important;align-items:center;justify-content:center;flex:none}
 body #bm-admin .bm-me{position:absolute;left:30px;bottom:22px;border:0!important;color:#9aa5cc!important;padding:0!important}
 body #bm-admin .bm-main{position:relative;z-index:1;width:100%;background:var(--bm-bg,#f3f6fd)!important;transform-origin:0 50%;transition:transform var(--pm-t) var(--pm-ease),border-radius var(--pm-t) var(--pm-ease)}
 body #bm-admin.open .bm-main{transform:translate3d(var(--pm-shift),0,0) scale(.8);border-radius:var(--pm-r,28px);overflow:hidden!important;box-shadow:-8px 10px 22px rgba(0,0,0,.35)}
