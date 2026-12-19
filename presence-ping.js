@@ -28,7 +28,7 @@
     try {
       var day = new Date().toISOString().slice(0, 10);
       if (localStorage.getItem("vs_touch_day") === day) return;
-      var u = firebase.auth().currentUser, base = String((window.VS_CONFIG || {}).workerUrl || "").replace(/\/+$/, "");
+      var vp = window.vishnuFirebase && window.vishnuFirebase.apps, sa = vp && vp.student && vp.student.auth, u = (sa || firebase.auth()).currentUser, base = String((window.VS_CONFIG || {}).workerUrl || "").replace(/\/+$/, "");
       if (!u || u.isAnonymous || !base) return;
       u.getIdToken().then(function (t) {
         return fetch(base + "/student/touch", { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: "{}", cache: "no-store" });

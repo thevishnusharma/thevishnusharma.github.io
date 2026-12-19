@@ -25,8 +25,11 @@
   function getTd(inst, mobile) { try { return localStorage.getItem(tdKey(inst, mobile)) || ""; } catch (e) { return ""; } }
   function setTd(inst, mobile, v) { try { if (v) localStorage.setItem(tdKey(inst, mobile), v); } catch (e) {} }
   function needOtpUi() { if (!window.VSOtp) throw new Error("Email verification load nahi hui — page refresh karke dobara try karein."); }
-  function auth() { return window.firebase && firebase.auth && firebase.auth(); }
-  async function idToken() { var a = auth(), u = a && a.currentUser; if (!u) throw new Error("Pehle login karein."); return u.getIdToken(); }
+  /* v430: student ka apna alag auth slot (dual auth). Admin ka alag: adminReset/adminDelete admin token se. */
+  function apps() { var v = window.vishnuFirebase; return v && v.apps; }
+  function auth() { var p = apps(); if (p && p.student && p.student.auth) return p.student.auth; return window.firebase && firebase.auth && firebase.auth(); }
+  function adminAuth() { var p = apps(); if (p && p.admin && p.admin.auth) return p.admin.auth; return auth(); }
+  async function idToken(asAdmin) { var a = asAdmin ? adminAuth() : auth(), u = a && a.currentUser; if (!u) throw new Error("Pehle login karein."); return u.getIdToken(); }
   window.VSAuth = {
     enabled: enabled,
     post: post,
@@ -38,8 +41,8 @@
         if (j.deviceToken) setTd(instituteId, mobile, j.deviceToken);
       }
       /* Agar isi browser me Admin (email) login hai to usko replace NA karein (warna admin logout + "admin account nahi" alert aata hai). */
-      var cu = auth() && auth().currentUser;
-      if (!(cu && cu.email)) await auth().signInWithCustomToken(j.token);
+      var sa = auth(), p = apps(), separate = !!(p && p.student && p.admin && p.student !== p.admin), cu = sa && sa.currentUser;
+      if (separate || !(cu && cu.email)) await sa.signInWithCustomToken(j.token);
       return j.student;
     },
     /* v408: extra = { joinCode, profile } => poora registration Worker par (institute/join-code/student doc/count). Key client ne pehle hi tay ki (composite ya mobile). */
@@ -55,10 +58,10 @@
       }
       return j;
     },
-    adminReset: async function (mobile, newPassword) { return post("/student/admin-reset", { idToken: await idToken(), mobile: mobile, newPassword: newPassword }); },
+    adminReset: async function (mobile, newPassword) { return post("/student/admin-reset", { idToken: await idToken(true), mobile: mobile, newPassword: newPassword }); },
     institutes: async function () { if (window.VSInstitutes) { try { return await window.VSInstitutes.list(); } catch (e) {} } var j = await post("/student/institutes", {}); return j.institutes || []; },
     deleteMyAccount: function (mobile, confirmMobile, password, instituteId) { return postDelete({ mobile: mobile, confirmMobile: confirmMobile, password: password, instituteId: instituteId || undefined }); },
-    adminDelete: async function (mobile, confirmMobile) { return postDelete({ idToken: await idToken(), mobile: mobile, confirmMobile: confirmMobile }); },
+    adminDelete: async function (mobile, confirmMobile) { return postDelete({ idToken: await idToken(true), mobile: mobile, confirmMobile: confirmMobile }); },
     afterLogout: function () {
       try {
         var a = auth(), u = a && a.currentUser;

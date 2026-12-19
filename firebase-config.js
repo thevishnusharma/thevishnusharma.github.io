@@ -20,7 +20,7 @@ window.vishnuFirebase = {
   appCheckState: "off"
 };
 
-function startFirebaseAppCheck() {
+function startFirebaseAppCheck(appInst) {
   var config = (window.VS_CONFIG || {}).appCheck || {};
   if (!config.enabled) return Promise.resolve("disabled");
 
@@ -28,7 +28,8 @@ function startFirebaseAppCheck() {
   var native = false;
   try { native = !!(C && (C.isNativePlatform ? C.isNativePlatform() : C.platform && C.platform !== "web")); } catch (e) {}
   if (native && config.nativeEnabled && C && typeof C.nativePromise === "function") {
-    return C.nativePromise("FirebaseAppCheck", "initialize", {
+    if (window.__vsNativeAc) return window.__vsNativeAc;
+    return window.__vsNativeAc = C.nativePromise("FirebaseAppCheck", "initialize", {
       isTokenAutoRefreshEnabled: config.tokenAutoRefresh !== false
     }).then(function () {
       window.vishnuFirebase.appCheckState = "initialized:android-play-integrity";
@@ -53,7 +54,7 @@ function startFirebaseAppCheck() {
         }
         arg = new firebase.appCheck.ReCaptchaEnterpriseProvider(siteKey);
       }
-      var activation = firebase.appCheck().activate(arg, config.tokenAutoRefresh !== false);
+      var activation = firebase.appCheck(appInst).activate(arg, config.tokenAutoRefresh !== false);
       return Promise.resolve(activation).then(function () {
         window.vishnuFirebase.appCheckState = enterprise ? "initialized:web-recaptcha-enterprise" : "initialized:web-recaptcha-v3";
         return window.vishnuFirebase.appCheckState;
@@ -74,38 +75,52 @@ function startFirebaseAppCheck() {
   return Promise.resolve(window.vishnuFirebase.appCheckState);
 }
 
+/* v430 ROOT FIX (login/logout random problem):
+   Pehle Admin (email) aur Student (custom token) DONO ek hi Firebase Auth user-slot me baithte the. Ek ka login doosre ko hata deta tha,
+   isliye app band/khulne par kabhi admin, kabhi student, kabhi dono logout dikhte the.
+   Ab DUAL AUTH: Admin = [DEFAULT] app (purane admin login, owner, question-generator sab waise hi chalte hain),
+   Student = alag named app "student" (apni alag auth + Firestore + persistence). Dono ek saath login rehte hain, ek ka logout doosre ko nahi chhuta.
+   Kill-switch: VS_CONFIG.dualAuth = false => bilkul purana single-app behaviour.
+   Sirf main app (index.html) par dual hota hai; baaki pages (question-generator, owner-app, ...) pehle jaise default app par. */
 try {
   if (typeof firebase !== "undefined") {
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-    window.vishnuFirebase.appCheckReady = startFirebaseAppCheck();
-    window.vishnuFirebase.db = firebase.firestore();
-    /* HYBRID MODE (own-backend.js): VS_CONFIG.ownBackend me jo collections likhi hain sirf wahi apne backend par jati hain,
-       pending sab Firebase par. enabled:false (default) ho to ye line kuch nahi badalti. */
-    try { if (window.VSOwnBackend) window.vishnuFirebase.db = window.VSOwnBackend.wrap(window.vishnuFirebase.db); } catch (e) { console.warn('own-backend wrap fail:', e); }
-    /* v200: kuch mobile network/WebView me Firestore ka normal connection atak jaata hai ("Backend didn't respond within 10 seconds").
-       Auto-detect ON: atakne par SDK khud long-polling par chala jaata hai. Fail ho to app pehle jaisa chalta hai. */
-    try { window.vishnuFirebase.db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (error) { console.warn("Firestore long-polling setting skip", error && error.message); }
-    try { window.vishnuFirebase.storage = firebase.storage(); }
-    catch (error) { console.warn("Firebase Storage unavailable", error); }
+    var vf = window.vishnuFirebase;
+    vf.appCheckReady = startFirebaseAppCheck();
 
-    try {
-      window.vishnuFirebase.db.enablePersistence({ synchronizeTabs: true }).catch(function (error) {
-        console.warn("Firestore offline persistence enable nahi ho payi:", error && error.code);
-      });
-    } catch (error) { console.warn("Firestore offline persistence setup error", error); }
+    var dual = (function () {
+      try {
+        if ((window.VS_CONFIG || {}).dualAuth === false) return false;
+        var last = (location.pathname.match(/\/([^\/]*)$/) || [0, ""])[1];
+        return last === "" || last === "index.html" || !/\.html?$/i.test(last);
+      } catch (e) { return false; }
+    })();
 
-    try {
-      window.vishnuFirebase.auth = firebase.auth();
-      window.vishnuFirebase.authReady = new Promise(function (resolve) {
+    /* Auth user ka backup copy: Firebase khud IndexedDB me rakhta hai; kabhi WebView me IndexedDB cold-start par na khule to
+       Firebase apne aap localStorage wali is copy se user restore kar leta hai (Firebase ka apna fallback format). */
+    function mirrorAuth(auth, app) {
+      var key = "firebase:authUser:" + firebaseConfig.apiKey + ":" + app.name;
+      try {
+        auth.onIdTokenChanged(function (u) {
+          try {
+            if (u && !u.isAnonymous) localStorage.setItem(key, JSON.stringify(u.toJSON()));
+            else localStorage.removeItem(key);
+          } catch (e) {}
+        });
+      } catch (e) {}
+    }
+
+    function makeAuthReady(auth, appCheckReady) {
+      return new Promise(function (resolve) {
         var signInStarted = false, unsubscribe = function () {};
-        unsubscribe = window.vishnuFirebase.auth.onAuthStateChanged(function (user) {
+        unsubscribe = auth.onAuthStateChanged(function (user) {
           if (user) { unsubscribe(); resolve(user); return; }
           if (signInStarted) return;
           signInStarted = true;
-          /* v406: VS_CONFIG.anonymousAuth === false => anonymous sign-in NAHI (Firestore rules me anonLockdown ON hone ke baad hi false karein) */
+          /* v406: VS_CONFIG.anonymousAuth === false => anonymous sign-in NAHI */
           if (window.VS_CONFIG && window.VS_CONFIG.anonymousAuth === false) { unsubscribe(); resolve(null); return; }
-          Promise.resolve(window.vishnuFirebase.appCheckReady).then(function () {
-            return window.vishnuFirebase.auth.signInAnonymously();
+          Promise.resolve(appCheckReady).then(function () {
+            return auth.signInAnonymously();
           }).catch(function (error) {
             console.warn("Anonymous sign-in failed (enable it in Firebase Console > Authentication)", error);
             unsubscribe(); resolve(null);
@@ -115,9 +130,77 @@ try {
           unsubscribe(); resolve(null);
         });
       });
-    } catch (error) { console.warn("Firebase Auth unavailable", error); }
+    }
 
-    window.vishnuFirebase.enabled = true;
+    function firstState(auth) {
+      return new Promise(function (resolve) {
+        var un = function () {};
+        try { un = auth.onAuthStateChanged(function (u) { try { un(); } catch (e) {} resolve(u || null); }, function () { resolve(null); }); }
+        catch (e) { resolve(null); }
+      });
+    }
+
+    function buildSlot(app, role, appCheckReady) {
+      var slot = { app: app, role: role, db: null, storage: null, auth: null, authReady: null, appCheckReady: appCheckReady };
+      slot.db = app.firestore();
+      /* HYBRID MODE (own-backend.js) */
+      try { if (window.VSOwnBackend) slot.db = window.VSOwnBackend.wrap(slot.db); } catch (e) { console.warn("own-backend wrap fail:", e); }
+      /* v200: long-polling auto-detect */
+      try { slot.db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (error) { console.warn("Firestore long-polling setting skip", error && error.message); }
+      try { slot.storage = app.storage(); } catch (error) { console.warn("Firebase Storage unavailable", error); }
+      try {
+        slot.db.enablePersistence({ synchronizeTabs: true }).catch(function (error) {
+          console.warn("Firestore offline persistence enable nahi ho payi:", error && error.code);
+        });
+      } catch (error) { console.warn("Firestore offline persistence setup error", error); }
+      try { slot.auth = app.auth(); mirrorAuth(slot.auth, app); } catch (error) { console.warn("Firebase Auth unavailable", error); }
+      return slot;
+    }
+
+    var slots = {};
+    slots.admin = buildSlot(firebase.app(), "admin", vf.appCheckReady);
+    slots.admin.authReady = slots.admin.auth ? makeAuthReady(slots.admin.auth, vf.appCheckReady) : null;
+
+    if (dual) {
+      var sApp;
+      try { sApp = firebase.app("student"); } catch (e) { sApp = firebase.initializeApp(firebaseConfig, "student"); }
+      var sAc = startFirebaseAppCheck(sApp);
+      slots.student = buildSlot(sApp, "student", sAc);
+      if (slots.student.auth) {
+        /* Ek-baar migration: purane version me student ka login default app me tha. Use student app me le jao taaki koi student dobara login na kare. */
+        var MIG = "vs_dualauth_migrated_v1";
+        var migrate = function () {
+          var done = false; try { done = localStorage.getItem(MIG) === "1"; } catch (e) {}
+          if (done) return Promise.resolve();
+          return Promise.all([firstState(slots.admin.auth), firstState(slots.student.auth)]).then(function (r) {
+            var du = r[0], su = r[1];
+            try { localStorage.setItem(MIG, "1"); } catch (e) {}
+            if (su || !du || du.isAnonymous || du.email) return;
+            return slots.student.auth.updateCurrentUser(du).then(function () { return slots.admin.auth.signOut(); });
+          }).catch(function (e) { console.warn("dual-auth migration skip", e && e.message || e); });
+        };
+        slots.student.authReady = migrate().then(function () { return makeAuthReady(slots.student.auth, sAc); });
+      }
+    } else {
+      slots.student = slots.admin;
+    }
+
+    /* Role: admin flag ON => admin slot, warna student slot. Cached (hot path getDB() tez rahe). Login ke dauran __vsForceRole = "admin". */
+    var role = "student";
+    function syncRole() { try { role = localStorage.getItem("vishnu_admin_logged_in") === "true" ? "admin" : "student"; } catch (e) {} return role; }
+    syncRole();
+    try { window.addEventListener("storage", function (ev) { if (!ev || ev.key === null || ev.key === "vishnu_admin_logged_in") syncRole(); }); } catch (e) {}
+    function cur() { return slots[window.__vsForceRole || role] || slots.admin; }
+
+    vf.apps = slots;
+    vf.dual = dual;
+    vf.syncRole = syncRole;
+    vf.currentRole = function () { return window.__vsForceRole || role; };
+    ["db", "storage", "auth", "authReady"].forEach(function (k) {
+      Object.defineProperty(vf, k, { configurable: true, enumerable: true, get: function () { var c = cur(); return (c && c[k]) || null; }, set: function () {} });
+    });
+
+    vf.enabled = true;
   }
 } catch (error) { console.warn("Firebase unavailable", error); }
 
