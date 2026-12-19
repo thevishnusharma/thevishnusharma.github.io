@@ -120,6 +120,7 @@ td.pv{color:var(--mu);font-size:12px;max-width:560px;overflow:hidden;text-overfl
   <div class="row"><button id="od" class="d">Delete</button><span class="sp"></span><button id="os" class="p">Save</button></div>
 </div></div>
 
+<script src="vs-skeleton.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id), LIM=50;
 const PRESET=["questionBank","deletedQuestions","seedExclusions","draftQuestions","pdfDrafts"];
@@ -176,7 +177,7 @@ $("newc").onkeydown=e=>{if(e.key!=="Enter")return;const v=e.target.value.trim();
 
 function openCol(c){S.col=c;S.off=0;$("q").value="";$("wh").value="";$("empty").style.display="none";$("view").style.display="";$("ctitle").textContent=c;renderCols();load()}
 async function load(){
-  showErr("err","");$("tb").innerHTML='<tr><td colspan="3" class="meta">Load ho raha hai...</td></tr>';
+  showErr("err","");$("tb").innerHTML=(window.VSSkel?VSSkel.rows(3,6):'<tr><td colspan="3" class="meta">Load ho raha hai...</td></tr>');
   try{
     let p=`/api/collections/${encodeURIComponent(S.col)}/documents?limit=${LIM}&offset=${S.off}`;
     const w=$("wh").value.trim();if(w)p+="&where="+encodeURIComponent(w);

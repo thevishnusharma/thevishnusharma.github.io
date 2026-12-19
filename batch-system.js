@@ -191,7 +191,7 @@
     var warm = !!(inst0 && A.inst === inst0 && A.loaded && A.batches);
     A.touched = false; A.openSeq = (A.openSeq || 0) + 1; var seq = A.openSeq;
     buildAdmin();
-    if (warm) adminGo(A.view || "dash"); else $("#bm-main").innerHTML = '<div class="bm-empty">Loading…</div>';
+    if (warm) adminGo(A.view || "dash"); else $("#bm-main").innerHTML = (window.VSSkel?VSSkel.html("dash"):'<div class="bm-empty">Loading…</div>');
     Promise.resolve(typeof ensureAdminInstituteResolved === "function" ? ensureAdminInstituteResolved() : null).then(function () {
       var inst = typeof getCurrentAdminInstituteId === "function" ? getCurrentAdminInstituteId() : null;
       if (!inst) { var ov = $("#bm-admin"); ov && ov.remove(); return toast("Institute resolve nahi hua — dobara try karein"); }
@@ -748,7 +748,7 @@ function vTests(m) {
     var o = $("#bm-student"); if (!o) { o = document.createElement("div"); o.id = "bm-student"; document.body.appendChild(o); }
     o.classList.remove("bm-hidden"); setNav(true); S.cur = null; S.inHome = true;
     var forced = !!S.force, warm = hydrate(s), seq = S.seq = (S.seq || 0) + 1;
-    if (warm) sHome(); else o.innerHTML = '<div class="bm-sh"><b>My Batches</b></div><div class="bm-empty">Loading…</div>';
+    if (warm) sHome(); else o.innerHTML = '<div class="bm-sh"><b>My Batches</b></div>' + (window.VSSkel?VSSkel.html("cards",4):'<div class="bm-empty">Loading…</div>');
     var before = warm ? sigOf() : "";
     loadMine().then(function () {
       if (seq !== S.seq) return;
