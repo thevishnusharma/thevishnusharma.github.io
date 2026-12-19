@@ -8,6 +8,8 @@ function boot(config, capacitor, withEnterprise) {
   const firebase = {
     apps: [],
     initializeApp() { this.apps.push({}); },
+    /* v430: firebase-config.js ab app-instance (firebase.app()) se firestore/storage/auth leta hai */
+    app() { const fb = this; return { name: '[DEFAULT]', firestore: () => fb.firestore(), storage: () => fb.storage(), auth: () => fb.auth() }; },
     appCheck() { return { activate(key, refresh) { calls.push(['web', key, refresh]); return Promise.resolve(); } }; },
     firestore() { calls.push(['firestore']); return { enablePersistence() { return Promise.resolve(); } }; },
     storage() { return {}; },

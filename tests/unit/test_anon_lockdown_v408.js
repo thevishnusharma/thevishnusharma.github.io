@@ -53,8 +53,8 @@ function harness(over = {}) {
     assert.deepStrictEqual(h.log.panels, ['login']); assert.strictEqual(h.log.sessions.length, 0); assert.deepStrictEqual(h.log.modes, []);
   });
   await t('stale student session guard: only active when anonymousAuth === false and serverAuth ON', () => {
-    assert.ok(/function _guardStaleStudentSession\(\)\{try\{const v=window\.vishnuFirebase;if\(!v\|\|!v\.authReady\|\|\(window\.VS_CONFIG\|\|\{\}\)\.anonymousAuth!==!1\|\|!\(window\.VSAuth&&VSAuth\.enabled\(\)\)\)return;/.test(script));
-    assert.ok(script.includes('function init(){_guardStaleStudentSession(),'));
+    assert.ok(/function _guardStaleStudentSession\(\)\{try\{const v=window\.vishnuFirebase,st=v&&\(v\.apps&&v\.apps\.student\|\|v\);if\(!st\|\|!st\.authReady\|\|\(window\.VS_CONFIG\|\|\{\}\)\.anonymousAuth!==!1\|\|!\(window\.VSAuth&&VSAuth\.enabled\(\)\)\)return;/.test(script));
+    assert.ok(script.includes('function init(){_guardStaleStudentSession(),_guardStaleAdminSession(),'));
   });
   await t('owner Security Center: checkbox markup is built with correct precedence and lists anonLockdown', () => {
     const o = R('owner-ui.js'); assert.ok(o.includes('["anonLockdown"')); assert.ok(o.includes(`+ ((cur[s[0]] === undefined ? (s[3] !== false) : cur[s[0]] === true) ? "checked" : "") +`));
