@@ -2140,7 +2140,7 @@ async function rdOwner(request, env, o, pathname) {
    Endpoints (POST JSON, Authorization: Bearer <Firebase ID token>):
      Admin  : /attendance/settings /attendance/start /attendance/token /attendance/manual
               /attendance/review /attendance/end /attendance/finalize
-     Student: /attendance/verify /attendance/pending /attendance/config
+     Student: /attendance/verify /attendance/pending /attendance/config /attendance/geocheck
    Secrets (optional): ATT_SECRET (QR signing key; na ho to SERVICE_ACCOUNT_JSON se bana leta hai)
                        ATT_NOTIFY_URL (parent notification webhook; na ho to sirf log banta hai)
    QR token = stateless HMAC (SA1.<issued>.<nonce>.<sig>) — koi student data nahi, session se bandha, kuch second me expire.
@@ -2542,11 +2542,12 @@ async function attOpVerify(request, env, body) {
     else if (!has) reason = body.gpsDenied ? 'gps_denied' : 'gps_missing';
     else {
       dist = Math.round(attHav(lat, lng, cfg.lat, cfg.lng));
-      if (acc == null || acc > cfg.maxAccM) reason = 'gps_accuracy';
+      if (dist - (acc || 0) > cfg.radiusM) reason = 'outside';   /* accuracy kharab ho tab bhi, itni door ho to saaf bahar hai */
+      else if (acc == null || acc > cfg.maxAccM) reason = 'gps_accuracy';
       else if (locAge == null || locAge > 180000 || locAge < -60000) reason = 'gps_stale';
       else if (dist > cfg.radiusM) reason = 'outside';
     }
-    if (reason && cfg.locPolicy === 'reject' && reason !== 'geo_not_configured') { const e = new HttpErr(403, ATT_REASONS[reason]); e.code = reason; e.distanceM = dist; e.retry = !!cfg.retry; throw e; }
+    if (reason && attGeoHard(cfg.locPolicy, reason)) { const e = new HttpErr(403, ATT_REASONS[reason]); e.code = reason; e.distanceM = dist; e.retry = !!cfg.retry; throw e; }
   }
   const late = nowMs > (s.startMs || s.startedAtMs || nowMs) + cfg.lateMin * 60000;
   const status = reason ? 'pending' : (late ? 'late' : 'present');
@@ -2648,6 +2649,18 @@ async function attAutoCreate(env, inst, b, it, cfg) {
   return full;
 }
 
+/* v452 ROOT FIX: jo location school ke radius se BAHAR hai (ya school ki location set hi nahi) wo kabhi pass nahi hogi,
+   chahe locPolicy 'pending' ho. 'pending' sirf un cases ke liye hai jahan location verify hi nahi ho payi (permission/GPS/accuracy). */
+function attGeoHard(policy, reason) { return policy === 'reject' || reason === 'outside' || reason === 'geo_not_configured'; }
+
+/* Student ka scanner kholne se PEHLE server par radius check — school ki lat/lng students ko kabhi nahi bheji jaati */
+async function attOpGeocheck(request, env, body) {
+  const st = await attStudent(request, env);
+  attRate('attgeo:' + st.instituteId + ':' + st.mobile, 30, 60000);
+  const cfg = await attSettings(env, st.instituteId), g = attGeoCheck({ ...cfg, geoEnabled: true }, body, Date.now());
+  return { ok: true, verified: !g.reason, reason: g.reason, message: g.reason ? ATT_REASONS[g.reason] : '', distanceM: g.dist, radiusM: cfg.radiusM, accuracy: g.acc };
+}
+
 /* GPS jaanch (verify jaisi hi), gate scan ke liye locPolicy 'off' ko 'pending' maana jata hai (static QR ki suraksha GPS se hi hai) */
 function attGeoCheck(cfg, body, nowMs) {
   const out = { reason: '', dist: null, acc: null, locAge: null, on: !!cfg.geoEnabled };
@@ -2659,7 +2672,8 @@ function attGeoCheck(cfg, body, nowMs) {
   else if (!has) out.reason = body.gpsDenied ? 'gps_denied' : 'gps_missing';
   else {
     out.dist = Math.round(attHav(lat, lng, cfg.lat, cfg.lng));
-    if (out.acc == null || out.acc > cfg.maxAccM) out.reason = 'gps_accuracy';
+    if (out.dist - (out.acc || 0) > cfg.radiusM) out.reason = 'outside';
+    else if (out.acc == null || out.acc > cfg.maxAccM) out.reason = 'gps_accuracy';
     else if (out.locAge == null || out.locAge > 180000 || out.locAge < -60000) out.reason = 'gps_stale';
     else if (out.dist > cfg.radiusM) out.reason = 'outside';
   }
@@ -2695,7 +2709,7 @@ async function attOpScan(request, env, body) {
   if (!(await attGateCheck(env, inst, cfg, body.token))) { const e = new HttpErr(400, 'Ye QR aapke institute ka sahi gate QR nahi hai (ya badal diya gaya hai). Gate par lage naye QR ko scan karein.'); e.code = 'qr_invalid'; throw e; }
   const nowMs = Date.now(), mine = await attMyBatches(env, inst, st, body.batchIds);
   const g = attGeoCheck(cfg, body, nowMs), pol = cfg.locPolicy === 'off' ? 'pending' : cfg.locPolicy;
-  if (g.reason && pol === 'reject' && g.reason !== 'geo_not_configured') { const e = new HttpErr(403, ATT_REASONS[g.reason]); e.code = g.reason; e.distanceM = g.dist; e.retry = !!cfg.retry; throw e; }
+  if (g.reason && attGeoHard(pol, g.reason)) { const e = new HttpErr(403, ATT_REASONS[g.reason]); e.code = g.reason; e.distanceM = g.dist; e.retry = !!cfg.retry; throw e; }
   const cands = [];
   for (const b of mine) {
     for (const it of await attClassesBetween(env, inst, b, nowMs - cfg.postMin * 60000 - 120000, nowMs + cfg.preMin * 60000 + 120000, 30)) {
@@ -2825,6 +2839,7 @@ async function handleAttendance(request, env, pathname) {
       case 'gate': return json(await attOpGate(request, env, body));
       case 'scan': return json(await attOpScan(request, env, body));
       case 'geo': return json(await attOpGeo(request, env, body));
+      case 'geocheck': return json(await attOpGeocheck(request, env, body));
       default: throw new HttpErr(404, 'Unknown attendance endpoint');
     }
   } catch (e) {

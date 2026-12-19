@@ -81,9 +81,30 @@
       var acc = p.coords.accuracy;
       F2.geo = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: acc, ts: p.timestamp || Date.now() };
       if (cfg.maxAccM && acc > cfg.maxAccM) return gpsFail("gps_accuracy", "GPS accuracy kam hai (±" + Math.round(acc) + " m, chahiye ±" + cfg.maxAccM + " m). Khule me aakar dobara try karein.", true);
-      frame(1, "Location mili ✔", '<div class="av2-ic g">✔</div><h3>Location mil gayi</h3><p>Accuracy ±' + Math.round(acc) + " m. Ab teacher ka QR scan karein.</p>");
-      setTimeout(function () { step_qr(); }, 700);
+      /* v452 ROOT FIX: pehle server se school ke radius ka check; verify na ho to scanner KABHI nahi khulta (fail-closed) */
+      frame(1, "Location check", '<div class="av2-ic">📍</div><h3>School ke area se match kar rahe hain…</h3>');
+      api("geocheck", { lat: F2.geo.lat, lng: F2.geo.lng, accuracy: acc, locTs: F2.geo.ts }).then(function (g) {
+        var F3 = W.flow; if (!F3 || F3.closed || F3 !== F2) return;
+        if (g && g.verified === true) {
+          F3.geoOk = true; F3.geo.distanceM = g.distanceM;
+          frame(1, "Location verify ✔", '<div class="av2-ic g">✔</div><h3>Location verify ho gayi</h3><p>Aap school se ' + Math.round(g.distanceM || 0) + " m par hain (limit " + Math.round(g.radiusM || 0) + " m). Ab teacher ka QR scan karein.</p>");
+          setTimeout(function () { var F4 = W.flow; if (F4 && !F4.closed && F4.geoOk) step_qr(); }, 700);
+        } else geoBlock(g || {});
+      }).catch(function (er) {
+        var d = (er && er.data) || {}; if (d.reason) return geoBlock(d);
+        var F3 = W.flow; if (!F3 || F3.closed) return;
+        frame(1, "Location check nahi hua", '<div class="av2-ic y">⚠️</div><h3>Location verify nahi ho payi</h3><p>' + e((er && er.message) || "Server se jaanch nahi ho payi") + ". Internet check karke dobara try karein.</p>" + '<button class="av2-b" data-r>↻ Dobara try karein</button><button class="av2-b ghost" data-x2>Cancel</button>');
+        var r2 = $("[data-r]", F3.o); r2 && (r2.onclick = step_gps); $("[data-x2]", F3.o).onclick = closeFlow;
+      });
     }, function (er) { gpsFail(er && er.code === 1 ? "gps_denied" : "gps_missing", er && er.code === 1 ? "Location permission band hai. Phone Settings → Apps → (is app/Chrome) → Permissions → Location → Allow karein, phir \"Dobara try karein\" dabayein." : "Location nahi mil paayi."); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
+  }
+  function geoBlock(g) {
+    var F = W.flow; if (!F || F.closed) return; F.geoOk = false; F.pendingReason = g.reason || "outside";
+    var msg = g.reason === "outside" ? "Aap school ke area se bahar hain — school se " + Math.round(g.distanceM || 0) + " m door (limit " + Math.round(g.radiusM || 0) + " m). School ke andar aakar dobara try karein."
+      : (g.message || REASON[g.reason] || "Location verify nahi hui.");
+    if (g.reason === "gps_accuracy" || g.reason === "gps_stale" || g.reason === "gps_missing" || g.reason === "gps_denied") return gpsFail(g.reason, msg, true);
+    frame(1, "Location verify nahi hui", '<div class="av2-ic r">✖</div><h3>Attendance nahi lag sakti</h3><p>' + e(msg) + '</p><button class="av2-b" data-r>↻ Dobara try karein</button><button class="av2-b ghost" data-x2>Band karein</button>');
+    var r = $("[data-r]", F.o); r && (r.onclick = step_gps); $("[data-x2]", F.o).onclick = closeFlow;
   }
   function gpsFail(reason, msg, hasGeo) {
     var F = W.flow; if (!F) return; F.pendingReason = reason; var cfg = W.cfg || {};
@@ -93,6 +114,9 @@
   }
   function step_qr() {
     var F = W.flow; if (!F || F.closed) return;
+    var cfgQ = W.cfg || {}, needGeo = F.mode === "gate" ? cfgQ.gateGeo !== false : !(cfgQ.geoEnabled === false || cfgQ.locPolicy === "off");
+    /* location verify (geoOk) ya location-na-mil-paane wala teacher-review fallback (pendingReason) ke bina scanner nahi */
+    if (needGeo && !F.geoOk && !(F.pendingReason === "gps_denied" || F.pendingReason === "gps_missing" || F.pendingReason === "gps_accuracy" || F.pendingReason === "gps_stale")) return step_gps();
     frame(2, "QR Scan", '<div class="av2-vid" id="av2-vid"></div><div id="av2-rd" style="display:none"></div><p id="av2-qm">' + (F.mode === "gate" ? "Camera chal raha hai… institute ke gate par lage QR ko frame me rakhein." : "Camera chal raha hai… teacher ke screen ka QR frame me rakhein.") + '</p><button class="av2-b ghost" data-x2>Cancel</button>');
     $("[data-x2]", F.o).onclick = closeFlow;
     var done = false;

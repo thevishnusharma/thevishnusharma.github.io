@@ -119,8 +119,8 @@ global.fetch = async (url, init = {}) => {
   r = await scan('9000000002', g1.token); assert.strictEqual(r.results[0].status, 'present'); ok('at class start: Present');
   NOW = START + min(1);
   r = await scan('9000000003', g1.token); assert.strictEqual(r.results[0].status, 'late'); ok('1 min after start: Late');
-  r = await scan('9000000004', g1.token, { lat: S.lat + 0.01 }); assert.strictEqual(r.results[0].status, 'pending'); assert.strictEqual(r.results[0].reason, 'outside'); ok('outside radius -> Pending (not Absent)');
-  r = await W.attOpScan(stu('9000000004'), ENV, { token: g1.token, batchIds: [B], ...good() }); assert.strictEqual(r.results[0].status, 'late'); ok('retry from campus upgrades Pending -> Late');
+  await rej(scan('9000000004', g1.token, { lat: S.lat + 0.01 }), 'outside', 'bahar'); ok('outside radius -> rejected (no Pending, no record)');
+  r = await W.attOpScan(stu('9000000004'), ENV, { token: g1.token, batchIds: [B], ...good() }); assert.strictEqual(r.results[0].status, 'late'); ok('from campus -> Late');
   await assert.rejects(() => W.attOpScan(stu('9000000009'), ENV, { token: g1.token, batchIds: [B], ...good() }), (e) => e.status === 403 && /enrolled/.test(e.message)); ok('non-member rejected (403)');
   await rej(W.attOpScan(stu('9000000001'), ENV, { token: 'SG1.' + 'A'.repeat(22), batchIds: [B], ...good() }), 'qr_invalid', 'forged token'); ok('forged gate token rejected');
   await rej(W.attOpScan(stu('9000000001'), ENV, { token: 'SA1.abc.def.' + 'A'.repeat(22), batchIds: [B], ...good() }), 'qr_invalid', 'rotating-qr token on gate'); ok('rotating-QR token is not accepted as gate QR');

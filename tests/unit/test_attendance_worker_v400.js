@@ -115,7 +115,18 @@ global.fetch = async (url, init = {}) => {
   r = await call('verify', { batchId: B, sessionId: 'other', token: tok2, ...goodLoc() }, stu('9000000002')); assert.ok(r.status === 404, 'unknown session');
   /* outside / bad accuracy / stale / no gps */
   r = await call('verify', { batchId: B, sessionId: SID, token: tok2, lat: 25.7, lng: 85.3, accuracy: 10, locTs: Date.now() }, stu('9000000002'));
-  assert.ok(r.ok && r.status === 'pending' && r.reason === 'outside' && r.distanceM > 150, JSON.stringify(r));
+  assert.ok(!r.ok && r.status === 403 && r.code === 'outside' && r.distanceM > 150, 'outside radius is ALWAYS rejected (even policy=pending): ' + JSON.stringify(r));
+  assert.ok(!getDoc('institutes/inst1/batches/b1/attendanceRecords/cls1_9000000002'), 'outside creates no record (not even Pending)');
+  r = await call('verify', { batchId: B, sessionId: SID, token: tok2, lat: 25.7, lng: 85.3, accuracy: 400, locTs: Date.now() }, stu('9000000002'));
+  assert.ok(!r.ok && r.code === 'outside', 'far away + poor accuracy is still outside, not Pending: ' + JSON.stringify(r));
+  r = await call('geocheck', { lat: 25.7, lng: 85.3, accuracy: 10, locTs: Date.now() }, stu('9000000002'));
+  assert.ok(r.ok && r.verified === false && r.reason === 'outside' && r.distanceM > 150 && r.radiusM === 150, 'geocheck: outside -> not verified ' + JSON.stringify(r));
+  r = await call('geocheck', { ...goodLoc() }, stu('9000000002'));
+  assert.ok(r.ok && r.verified === true && r.reason === '', 'geocheck: inside -> verified ' + JSON.stringify(r));
+  r = await call('geocheck', {}, stu('9000000002'));
+  assert.ok(r.ok && r.verified === false && r.reason === 'gps_missing', 'geocheck: no location -> not verified ' + JSON.stringify(r));
+  r = await call('verify', { batchId: B, sessionId: SID, token: tok2, gpsDenied: true }, stu('9000000002'));
+  assert.ok(r.status === 'pending' && r.reason === 'gps_denied', 'GPS permission denied still goes to teacher review: ' + JSON.stringify(r));
   r = await call('verify', { batchId: B, sessionId: SID, token: tok2, lat: 25.5942, lng: 85.1377, accuracy: 120, locTs: Date.now() }, stu('9000000003'));
   assert.ok(r.status === 'pending' && r.reason === 'gps_accuracy', JSON.stringify(r));
   r = await call('verify', { batchId: B, sessionId: SID, token: tok2, gpsDenied: true }, stu('9000000004'));

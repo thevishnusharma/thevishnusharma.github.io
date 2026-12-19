@@ -16,7 +16,7 @@ function boot(opts) {
   w.VSBatch = { ext: { studentTabs: { attendance: { label: 'Attendance', st: {}, render() {} } } } };
   w.fetch = async (url, init) => {
     const op = String(url).split('/attendance/')[1], body = JSON.parse(init.body); calls.push({ op, body });
-    const h = (opts.handlers || {})[op]; const out = h ? h(body) : { ok: true };
+    const h = (opts.handlers || {})[op]; const out = h ? h(body) : (op === 'geocheck' ? { ok: true, verified: true, distanceM: 20, radiusM: 150 } : { ok: true });
     return { ok: out.ok !== false, status: out.ok === false ? (out.status || 400) : 200, json: async () => out };
   };
   Object.defineProperty(w.HTMLMediaElement.prototype, 'readyState', { get() { return 4; } });
@@ -95,6 +95,29 @@ const txt = (d) => (d.querySelector('.av2-flow') || { textContent: '' }).textCon
 
   // 8) plain browser (no Capacitor): bridge stays silent
   t = boot({ handlers: {} }); await sleep(300); assert.strictEqual(t.nativeCalls.length, 0); ok('browser/website: no native calls at all');
+
+  // 9) v452 ROOT FIX: school radius se bahar -> scanner KABHI nahi khulta, camera nahi chalta, scan/verify nahi jaata
+  t = boot({ qr: 'SG1.' + 'A'.repeat(22), handlers: {
+    config: () => ({ ok: true, config: { geoEnabled: true, gateGeo: true, maxAccM: 50, autoMode: true, retry: true } }),
+    geocheck: () => ({ ok: true, verified: false, reason: 'outside', distanceM: 842, radiusM: 150 }),
+    scan: () => ({ ok: true, results: [] }) } });
+  let camOpened = false; t.w.navigator.mediaDevices.getUserMedia = async () => { camOpened = true; return { getTracks: () => [] }; };
+  t.w.VSAttV2Student.startGate(); await sleep(1800);
+  assert.ok(t.calls.some((c) => c.op === 'geocheck'), 'geocheck called');
+  assert.ok(!camOpened, 'camera/scanner not opened when outside'); assert.ok(!t.calls.some((c) => c.op === 'scan' || c.op === 'verify' || c.op === 'pending'), 'no scan/verify/pending sent');
+  assert.ok(/school ke area se bahar/.test(txt(t.doc)) && /842/.test(txt(t.doc)) && !/QR scan karein/.test(txt(t.doc)), 'clear outside message, no QR/pending shortcut'); ok('outside radius: scanner blocked, shows distance, no bypass button');
+
+  // 10) geocheck server error -> fail closed (scanner nahi khulta)
+  t = boot({ qr: 'SG1.' + 'A'.repeat(22), handlers: { config: () => ({ ok: true, config: { geoEnabled: true, gateGeo: true, maxAccM: 50 } }), geocheck: () => ({ ok: false, status: 500, error: 'Server error' }) } });
+  camOpened = false; t.w.navigator.mediaDevices.getUserMedia = async () => { camOpened = true; return { getTracks: () => [] }; };
+  t.w.VSAttV2Student.startGate(); await sleep(1800);
+  assert.ok(!camOpened && !t.calls.some((c) => c.op === 'scan'), 'fail-closed'); ok('geocheck failure: fail-closed, scanner not opened');
+
+  // 11) inside -> verified -> scanner opens
+  t = boot({ qr: 'SG1.' + 'A'.repeat(22), handlers: { config: () => ({ ok: true, config: { geoEnabled: true, gateGeo: true, maxAccM: 50 } }),
+    geocheck: () => ({ ok: true, verified: true, distanceM: 35, radiusM: 150 }), scan: () => ({ ok: true, markedMs: Date.now(), results: [{ batchId: 'b1', sessionId: 'c1', title: 'M', status: 'present' }] }) } });
+  t.w.VSAttV2Student.startGate(); await sleep(1800);
+  assert.ok(t.calls.some((c) => c.op === 'scan'), 'scan after verified'); ok('inside radius: verified -> scanner opens -> scan sent');
 
   console.log('PASS test_att_gate_student_v401'); process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
