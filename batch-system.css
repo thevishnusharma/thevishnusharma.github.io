@@ -144,3 +144,19 @@
 /* v428: chhoti screen par har row ka text poori chaudai le, buttons neeche (pehle text 1 akshar chaudai me pis jaata tha) */
 @media(max-width:560px){#bm-admin .bm-row{flex-wrap:wrap}#bm-admin .bm-row .g{flex:1 1 100%}#bm-admin .bm-row .bm-btn,#bm-admin .bm-row .cw-b{padding:8px 12px;font-size:12px}}
 #bm-xtab{padding:0 14px 20px;box-sizing:border-box}#bm-xtab .bm-card{margin-left:0;margin-right:0}
+
+/* ===== Admin Students: chhote cards (batch + roll no.) ===== */
+.bsc{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #dbe5fb;border-radius:12px;box-shadow:0 2px 8px rgba(40,80,190,.12);padding:7px 8px;margin-bottom:6px}
+.bsc-av{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;background:#1565e8;color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center}
+.bsc-av img{width:100%;height:100%;object-fit:cover}
+.bsc-m{flex:1;min-width:0}.bsc-n{font-size:13px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#0b1f66}
+.bsc-s{font-size:10.5px;color:#5a6fa8;margin-top:1px}
+.bsc-bs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.bsc-c{display:inline-flex;align-items:center;gap:4px;background:#e6eeff;border-radius:8px;padding:2px 6px;font-size:10px;font-weight:700;color:#0b1f66;white-space:nowrap}
+.bsc-c i{font-style:normal;background:#1565e8;color:#fff;border-radius:6px;padding:0 5px}
+.bsc-c.no{color:#5a6fa8;font-weight:600}
+.bsc-b{flex:none;border:0;background:#e6eeff;color:#1565e8;font-weight:800;font-size:10.5px;border-radius:8px;padding:6px 8px;cursor:pointer}
+.bsc-sum{display:flex;gap:12px;margin:2px 2px 8px;font-size:11px;color:#5a6fa8}.bsc-sum b{color:#0b1f66}
+body.dark-mode .bsc,[data-theme=dark] .bsc{background:#182654;border-color:#2c4283}
+body.dark-mode .bsc-n,body.dark-mode .bsc-c,body.dark-mode .bsc-sum b,[data-theme=dark] .bsc-n,[data-theme=dark] .bsc-c,[data-theme=dark] .bsc-sum b{color:#eaf0ff}
+body.dark-mode .bsc-c,body.dark-mode .bsc-b,[data-theme=dark] .bsc-c,[data-theme=dark] .bsc-b{background:#22356f}

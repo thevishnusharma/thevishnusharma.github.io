@@ -149,9 +149,9 @@
   })();
   function fmHue(n) { var h = 0, t = String(n || "?"); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 90; return 205 + h; }
   function fmAv(s) {
-    var u = s.photo || s.photoURL || s.photoUrl || s.avatar || s.profilePic;
+    var u = s.photoDataUrl || s.photo || s.photoURL || s.photoUrl || s.avatar || s.profilePic;
     if (u && /^(https?:|data:image)/.test(u)) return '<div class="fm-av"><img src="' + e(u) + '" alt=""></div>';
-    var h = fmHue(s.name || s.mobile), ch = String(s.name || "?").trim().charAt(0).toUpperCase() || "?";
+    var h = fmHue(s.name || s.mobile), pp = String(s.name || "?").trim().split(/\s+/), ch = ((pp[0] || "?").charAt(0) + (pp[1] ? pp[1].charAt(0) : "")).toUpperCase() || "?";
     return '<div class="fm-av" style="background:linear-gradient(135deg,hsl(' + h + ',72%,66%),hsl(' + (h + 28) + ',70%,58%))">' + e(ch) + "</div>";
   }
   function fmDue(f) {
