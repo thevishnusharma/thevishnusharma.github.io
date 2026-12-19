@@ -140,6 +140,7 @@
       "#pf-course-btn[disabled]{opacity:.55;box-shadow:none}#pf-msg.ok{color:#15803d;font-weight:700}#pf-msg.err{color:#b91c1c;font-weight:700}";
     document.head.appendChild(st);
   }
+  function pfAvatar(u) { var av = $("pf-av"); if (!av || !u) return; if (av.firstChild && av.firstChild.tagName === "IMG" && av.firstChild.getAttribute("src") === u) return; av.innerHTML = '<img alt="" src="' + esc(u) + '">'; }
   function pfSet(id, v) { var e = $(id); if (e && v != null && v !== "") e.textContent = v; }
   function pfClassList() {
     var l = window.VISHNU_CLASS_OPTIONS;
@@ -150,7 +151,7 @@
     pfSet("pf-v-id", txt("idcard-id-number")); pfSet("pf-v-sess", txt("idcard-session"));
     var c = txt("idcard-class"); if (c && c !== "-") pfSet("pf-v-class", /^class/i.test(c) ? c : "Class " + c);
     var n = txt("idcard-inst-name"); if (n && n !== "Loading..." && n !== "-") { pfSet("pf-v-inst", n); pfSet("pf-inst-chip", n); }
-    var nm = txt("student-dp-name"); if (nm && nm !== "-") { pfSet("pf-v-name", nm); pfSet("pf-nm", nm); var av = $("pf-av"); if (av) av.textContent = initials(nm); }
+    var nm = txt("student-dp-name"); if (nm && nm !== "-") { pfSet("pf-v-name", nm); pfSet("pf-nm", nm); var av = $("pf-av"); if (av && !av.querySelector("img")) av.textContent = initials(nm); }
   }
   var pfCur = null;
   function pfHydrate(mobile, sess) {
@@ -171,10 +172,10 @@
     db.collection("students").doc(key).get().then(function (d) {
       var x = d.exists ? d.data() : {};
       if (x.classId) { pfCur = x.classId; pfSet("pf-v-class", pfLabel(x.classId)); }
-      pfSet("pf-v-roll", x.rollNumber ? String(x.rollNumber) : "");
+      if (x.photoDataUrl) pfAvatar(x.photoDataUrl);
       try { x.__mobile = key; window.VSProfileRing && window.VSProfileRing.fill(x, sess); } catch (e0) {}
       var g = [x.guardianName, x.guardianMobile].filter(Boolean).join(" • "); pfSet("pf-v-guard", g);
-      if (x.name) { pfSet("pf-v-name", x.name); pfSet("pf-nm", x.name); var av = $("pf-av"); if (av) av.textContent = initials(x.name); }
+      if (x.name) { pfSet("pf-v-name", x.name); pfSet("pf-nm", x.name); var av = $("pf-av"); if (av && !av.querySelector("img")) av.textContent = initials(x.name); }
       var iid = x.instituteId || sess.instituteId || null;
       fillSelect(null);
       if (!iid) return;
@@ -246,11 +247,13 @@
         '<div class="apf-box apf-cd" id="pf-course-card"><div class="apf-bh" style="margin-bottom:0"><span class="apf-tile">' + APF.book + '</span><b>Course Details</b></div>' +
         '<p>Galat class chun li ho, ya aap agle course me ja rahe hain (jaise 10th se 12th)? Yahin se badal sakte hain — naya account banane ki zaroorat nahi. Aapka login, ID aur purane results wahi rahenge.</p>' +
         '<div class="apf-selw"><label for="pf-class">Naya Course</label><select id="pf-class" disabled><option>Load ho raha hai…</option></select>' + APF.chev + "</div>" +
-        '<button type="button" class="apf-cta" id="pf-course-btn" data-pf="course" disabled>' + APF.refresh + ' Course badlein</button><p id="pf-msg"></p></div>' +
-        '<div class="apf-sec">ID CARD &amp; PROFILE SETUP</div>' +
-        '<div class="apf-box" id="pf-comp"></div>' +
-        '<div class="apf-box" id="pf-idbox"><div class="apf-bh"><span class="apf-tile">' + APF.user + '</span><b>Aapka ID Card</b></div><p style="margin:0 0 10px;font-size:.78rem;color:var(--nm-mut)">Photo par tap karke photo lagayein ya badlein. Admin ko turant dikhegi.</p><div data-borrow="student-idcard-outer"></div></div>');
-      setTimeout(function () { var c = $("pf-cam"), inp = $("student-dp-photo-input"); if (c) c.onclick = function () { if (inp) inp.click(); else { var b = $("pf-idbox"); b && b.scrollIntoView({ behavior: "smooth" }); } }; }, 50);
+        '<button type="button" class="apf-cta" id="pf-course-btn" data-pf="course" disabled>' + APF.refresh + ' Course badlein</button><p id="pf-msg"></p></div>');
+      setTimeout(function () {
+        var inp = $("student-dp-photo-input"), pick = function () { if (inp) inp.click(); };
+        ["pf-cam", "pf-av"].forEach(function (id) { var c = $(id); if (c) { c.style.cursor = "pointer"; c.onclick = pick; } });
+        var pv = $("student-dp-preview"); pfAvatar(pv && pv.getAttribute("src") && pv.style.display !== "none" ? pv.getAttribute("src") : "");
+        if (pv && window.MutationObserver) { try { new MutationObserver(function () { pfAvatar(pv.style.display !== "none" ? pv.getAttribute("src") : ""); }).observe(pv, { attributes: true, attributeFilter: ["src", "style"] }); } catch (e) {} }
+      }, 50);
       pfHydrate(mobile, sess);
     },
     notif: function (done) {

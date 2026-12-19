@@ -127,3 +127,30 @@ input,select,textarea,.searchable-select-input,.field-row input,.field-row selec
 #pf-msg{min-height:18px;margin:8px 0 0;font-size:.78rem}
 #pf-msg.ok{color:#15803d;font-weight:700}#pf-msg.err{color:#b91c1c;font-weight:700}
 .apf-sec{margin:14px 4px 8px;font-size:.72rem;font-weight:800;letter-spacing:.5px;color:var(--nm-mut)}
+
+/* ===== My Profile: chhote, design jaisa exact size (v-compact) ===== */
+.apf-card{height:117px;padding:12px 14px;gap:14px;border-radius:26px;margin-bottom:11px}
+.apf-bigav{width:88px;height:88px;padding:4px;box-shadow:0 0 0 4px rgba(255,255,255,.7),0 0 0 6px rgba(120,176,255,.35),0 0 20px rgba(46,126,255,.5);cursor:pointer}
+.apf-av{font-size:30px}
+.apf-cam{width:28px;height:28px;right:-2px;bottom:-2px}.apf-cam svg{width:14px;height:14px}
+.apf-who{flex:1}
+.apf-who h2{font-size:20px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apf-ph{font-size:14px;margin:3px 0 6px;gap:6px}.apf-ph svg{width:15px;height:15px}
+.apf-inst{height:24px;padding:0 10px;font-size:10.5px;gap:5px;border-radius:12px;white-space:nowrap}.apf-inst svg{width:13px;height:13px}
+.apf-info{gap:10px;margin-bottom:11px}
+.apf-it{height:50px;padding:0 8px;gap:8px;border-radius:18px;overflow:hidden}
+.apf-it .apf-tile{width:32px;height:32px}.apf-it .apf-tile svg{width:16px;height:16px}
+.apf-it small{display:block;font-size:11px;line-height:1.15;white-space:nowrap}
+.apf-it b{display:block;font-size:13px;line-height:1.2;white-space:nowrap}
+.apf-it b#pf-v-inst{font-size:11px}
+.apf-box{padding:12px;border-radius:20px;margin-bottom:11px}
+.apf-bh{margin-bottom:8px}.apf-bh b{font-size:14px}
+.apf-bh .apf-tile{width:30px;height:30px}.apf-bh .apf-tile svg{width:16px;height:16px}
+.apf-chip{padding:5px 11px;font-size:12px;border-radius:12px}
+.apf-bitem{min-height:60px;padding:0 12px;border-radius:14px}
+.apf-bitem svg.ill{width:60px;height:40px}.apf-bitem b{font-size:16px}.apf-bitem span,.apf-bitem em{font-size:12px}
+.apf-cd p{font-size:11px;line-height:1.35;margin:2px 0 8px}
+.apf-selw{margin-bottom:8px}.apf-selw label{font-size:9px;top:5px;left:12px}
+.apf-selw svg{top:9px;right:11px;width:16px;height:16px}
+.apf-selw select{height:34px;padding:12px 30px 0 12px;font-size:12px;border-radius:17px!important}
+.apf-cta{height:34px;border-radius:17px;font-size:13px}.apf-cta svg{width:16px;height:16px}

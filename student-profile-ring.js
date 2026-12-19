@@ -5,7 +5,7 @@
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var KEY = "vs_profile_pct", last = null;
   function checks(x) {
-    return [["Photo lagayein", !!x.photoData], ["Naam", !!(x.name && String(x.name).trim())], ["Course / Class", !!x.classId],
+    return [["Photo lagayein", !!(x.photoDataUrl || x.photoData)], ["Naam", !!(x.name && String(x.name).trim())], ["Course / Class", !!x.classId],
       ["Parent / Guardian ki detail", !!(x.guardianName || x.guardianMobile)], ["Kisi batch se jude", (x.batchIds || []).length > 0]];
   }
   function pct(x) { var c = checks(x); return Math.round(c.filter(function (a) { return a[1]; }).length / c.length * 100); }
@@ -56,14 +56,16 @@
         return Promise.all([base.doc(id).get().catch(function () { return null; }), base.doc(id).collection("members").doc(mob).get().catch(function () { return null; })]).then(function (r) {
           var b = r[0] && r[0].exists ? r[0].data() : null, m = r[1] && r[1].exists ? r[1].data() : {};
           if (!b) return null;
-          return { name: b.name || "Batch", label: b.classLabel || "", roll: m.roll || "" };
+          var rn = Number(m.rollNo) || parseInt(m.roll, 10) || 0; return { name: b.name || "Batch", label: b.classLabel || "", roll: rn ? (rn >= 10000 ? String(rn) : ("0000" + rn).slice(-4)) : "" };
         });
       })).then(function (rows) {
         rows = rows.filter(Boolean);
+        var cn = (String(x.classId || (se && se.classId) || "").match(/(\d{1,2})/) || [])[1]; /* sirf apni class ke batch */
+        if (cn) rows = rows.filter(function (r) { return ((String(r.label).match(/(\d{1,2})/) || [])[1]) === cn; });
         if (!rows.length) { none(); return; }
         bx.innerHTML = rows.map(function (r) { return '<div class="apf-bitem">' + ILL + "<div><b>" + esc(r.name) + "</b>" + (r.label ? "<span>" + esc(r.label) + "</span>" : "") + (r.roll ? "<em>Roll " + esc(r.roll) + "</em>" : "") + "</div></div>"; }).join("");
         var first = rows.filter(function (r) { return r.roll; })[0];
-        if (chip) { chip.style.display = first ? "" : "none"; chip.textContent = first ? "Roll " + first.roll + " →" : ""; }
+        if (chip) { chip.style.display = first ? "" : "none"; chip.textContent = first ? "Roll " + first.roll : ""; }
         var rv = $("pf-v-roll"); if (rv && first) rv.textContent = first.roll;
       });
     });

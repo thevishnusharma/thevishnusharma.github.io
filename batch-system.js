@@ -343,7 +343,23 @@
       Promise.resolve(save(out)).then(function (ok) { ok === false ? (btn.disabled = false) : md.remove(); }).catch(function (e) { console.warn(e); btn.disabled = false; toast("Save nahi hua: " + (e.code || e.message)); });
     };
   }
-  /* batch me naya student judte hi roll no. 00001, 00002 … (batch ka counter rollSeq transaction se badhta hai) */
+  /* Roll no. hamesha 4 ank: 0001, 0002 … (display ke liye) */
+  function rollTxt(n) { n = parseInt(n, 10) || 0; return n >= 10000 ? String(n) : ("0000" + n).slice(-4); }
+  /* Class filter: student ki class (jaise class_12) aur batch ka classLabel (Class 12) ke ank match hone chahiye */
+  function clsNum(v) { var m = String(v || "").match(/(\d{1,2})/); return m ? m[1] : ""; }
+  function clsOnly(arr, cid) { var n = clsNum(cid); return n ? (arr || []).filter(function (b) { return clsNum(b.classLabel) === n; }) : (arr || []); }
+  /* Batch ke members ke roll no. (jinke paas roll nahi unhe enrolledAt ke order me 0001… de deta hai) */
+  function loadRolls(bid) {
+    A.rolls = A.rolls || {}; var br = bref(A.inst, bid);
+    return br.collection("members").get().then(function (q) {
+      var ms = q.docs.map(function (d) { var x = d.data(); return { m: d.id, n: Number(x.rollNo) || parseInt(x.roll, 10) || 0, t: x.enrolledAt && x.enrolledAt.toMillis ? x.enrolledAt.toMillis() : 0 }; });
+      var miss = ms.filter(function (x) { return !x.n; }).sort(function (a, b) { return a.t - b.t; }), p = Promise.resolve();
+      miss.forEach(function (x) { p = p.then(function () { return assignRoll(bid, x.m); }); });
+      return p.then(function () { return miss.length ? br.collection("members").get() : q; });
+    }).then(function (q) { var m = {}; q.docs.forEach(function (d) { var x = d.data(); m[d.id] = Number(x.rollNo) || parseInt(x.roll, 10) || 0; }); A.rolls[bid] = { t: Date.now(), m: m }; })
+      .catch(function () { A.rolls[bid] = { t: Date.now(), m: {} }; });
+  }
+  /* batch me naya student judte hi roll no. 0001, 0002 … (batch ka counter rollSeq transaction se badhta hai, kabhi dubara use nahi hota) */
   function assignRoll(batchId, mobile) {
     var db = DB(), br = bref(A.inst, batchId), mr = br.collection("members").doc(mobile);
     return db.runTransaction(function (t) {
@@ -351,7 +367,7 @@
         var m = r[1].exists ? r[1].data() : {}; if (m.roll) return;
         var seq = ((r[0].exists && r[0].data().rollSeq) || 0) + 1;
         t.update(br, { rollSeq: seq });
-        t.set(mr, { roll: ("00000" + seq).slice(-5), rollNo: seq }, { merge: true });
+        t.set(mr, { roll: rollTxt(seq), rollNo: seq }, { merge: true });
       });
     }).catch(function (e) { console.warn("[roll]", e); });
   }
@@ -618,11 +634,14 @@
   /* ---------- Students / enrollment ---------- */
   function vStudents(m) {
     var go = function () {
-      var q = (A.f.q || "").toLowerCase(), bf = A.f.batch || "all";
-      var rows = A.students.filter(function (s) { return (bf === "all" || (s.batchIds || []).indexOf(bf) > -1) && (!q || (s.name + s.mobile).toLowerCase().indexOf(q) > -1); }).slice(0, 200);
+      var q = (A.f.q || "").toLowerCase(), bf = A.f.batch || "all"; A.rolls = A.rolls || {};
+      if (bf !== "all" && (!A.rolls[bf] || Date.now() - A.rolls[bf].t > 20000)) { return loadRolls(bf).then(go); }
+      var RM = bf !== "all" && A.rolls[bf] ? A.rolls[bf].m : null;
+      var rows = A.students.filter(function (s) { return (bf === "all" || (s.batchIds || []).indexOf(bf) > -1) && (!q || (s.name + s.mobile).toLowerCase().indexOf(q) > -1); });
+      if (RM) rows.sort(function (a, b) { return (RM[a.mobile] || 9e9) - (RM[b.mobile] || 9e9); }); rows = rows.slice(0, 200);
       var rq = (A.reqs || []).length ? '<div class="bm-card"><h3> Enrollment Requests (' + A.reqs.length + ')</h3>' + A.reqs.map(function (r, ix) { return '<div class="bm-row"><div class="g"><b>' + esc(r.name || (window.VSKey ? VSKey.phone(r.mobile) : r.mobile)) + '</b><small>' + esc(window.VSKey ? VSKey.phone(r.mobile) : r.mobile) + ' • ' + esc(batchName(r.batchId)) + ' • ' + fdate(r.createdAt) + '</small></div>' + '<button class="bm-btn sm" data-ap="' + ix + '">Approve</button><button class="bm-btn red sm" data-rj="' + ix + '">Reject</button></div>'; }).join("") + '</div>' : "";
       m.innerHTML = rq + '<div class="bm-tools"><select id="bm-bf"><option value="all">All Students</option>' + A.batches.map(function (b) { return '<option value="' + b.id + '"' + (bf === b.id ? " selected" : "") + '>In: ' + esc(b.name) + '</option>'; }).join("") + '</select><input id="bm-q" placeholder="Name / mobile search…" value="' + esc(A.f.q || "") + '"></div>' +
-        '<div class="bm-tablewrap"><table class="bm-table"><tr><th>Name</th><th>Mobile</th><th>Batches</th><th>Action</th></tr>' + (rows.length ? rows.map(function (s) { return '<tr><td><b>' + esc(s.name) + '</b></td><td>' + esc(window.VSKey ? VSKey.phone(s.mobile) : s.mobile) + '</td><td>' + esc((s.batchIds || []).map(batchName).join(", ") || "—") + '</td><td><button class="bm-btn sec sm" data-m="' + esc(s.mobile) + '">Manage Batches</button></td></tr>'; }).join("") : '<tr><td colspan="4"><div class="bm-empty">No students found.</div></td></tr>') + '</table></div><div class="bm-note">Sirf aapke institute ke students dikhte hain. Max 200 dikhaye gaye — search use karein.</div>';
+        '<div class="bm-tablewrap"><table class="bm-table"><tr>' + (RM ? '<th>Roll</th>' : '') + '<th>Name</th><th>Mobile</th><th>Batches</th><th>Action</th></tr>' + (rows.length ? rows.map(function (s) { return '<tr>' + (RM ? '<td><b>' + (RM[s.mobile] ? rollTxt(RM[s.mobile]) : '—') + '</b></td>' : '') + '<td><b>' + esc(s.name) + '</b></td><td>' + esc(window.VSKey ? VSKey.phone(s.mobile) : s.mobile) + '</td><td>' + esc((s.batchIds || []).map(batchName).join(", ") || "—") + '</td><td><button class="bm-btn sec sm" data-m="' + esc(s.mobile) + '">Manage Batches</button></td></tr>'; }).join("") : '<tr><td colspan="4"><div class="bm-empty">No students found.</div></td></tr>') + '</table></div><div class="bm-note">Sirf aapke institute ke students dikhte hain. Max 200 dikhaye gaye — search use karein.</div>';
       $("#bm-bf").onchange = function () { A.f.batch = this.value; vStudents(m); };
       $("#bm-q").oninput = function () { A.f.q = this.value; var p = this.selectionStart; go(); var n = $("#bm-q"); n.focus(); n.setSelectionRange(p, p); };
       m.querySelectorAll("[data-ap]").forEach(function (b) { b.onclick = function () { reqAct("ap", A.reqs[+b.dataset.ap]); }; });
@@ -635,7 +654,7 @@
   }
   function reqAct(a, r) {
     if (!r) return; var db = DB(), b = A.batches.filter(function (x) { return x.id === r.batchId; })[0], rr = bref(A.inst, r.batchId).collection("requests").doc(r.mobile);
-    var fin = function (p, msg) { return p.then(function () { audit("enroll.request." + a, r.mobile); A.students = null; toast(msg); return loadAll(); }).then(function () { adminGo("students"); }).catch(function (e) { toast("Nahi hua: " + (e.code || e.message)); }); };
+    var fin = function (p, msg) { return p.then(function () { audit("enroll.request." + a, r.mobile); A.students = null; A.rolls = {}; toast(msg); return loadAll(); }).then(function () { adminGo("students"); }).catch(function (e) { toast("Nahi hua: " + (e.code || e.message)); }); };
     if (a === "rj") { if (!sure("Request reject karein?")) return; return fin(rr.update({ status: "rejected" }), "Reject kiya"); }
     if (b && b.limit && (b.enrolledCount || 0) >= b.limit) return toast("Batch ki limit poori ho chuki hai");
     var go = function () { return rr.parent.parent.collection("members").doc(r.mobile).get().then(function (m0) { return !m0.exists; }, function () { return true; }).then(function (isNew) {
@@ -657,7 +676,7 @@
       var db = DB(), sref = db.collection("students").doc(mobile), exist = {}, step = Promise.all(add.concat(rem).map(function (id) { return bref(A.inst, id).collection("members").doc(mobile).get().then(function (d) { exist[id] = d.exists; }, function () { exist[id] = null; }); })).then(function () {});
       if (add.length) step = step.then(function () { var wb = db.batch(); wb.update(sref, { batchIds: FV().arrayUnion.apply(FV(), add) }); add.forEach(function (id) { wb.set(bref(A.inst, id).collection("members").doc(mobile), { mobile: mobile, name: s.name || "", instituteId: A.inst, enrolledAt: FV().serverTimestamp(), by: adminEmail() }); if (exist[id] === false) wb.update(bref(A.inst, id), { enrolledCount: FV().increment(1) }); }); return wb.commit().then(function () { return Promise.all(add.filter(function (id) { return exist[id] === false; }).map(function (id) { return assignRoll(id, mobile); })); }); });
       if (rem.length) step = step.then(function () { var wb = db.batch(); wb.update(sref, { batchIds: FV().arrayRemove.apply(FV(), rem) }); rem.forEach(function (id) { wb.delete(bref(A.inst, id).collection("members").doc(mobile)); if (exist[id] === true) wb.update(bref(A.inst, id), { enrolledCount: FV().increment(-1) }); }); return wb.commit(); });
-      step.then(function () { s.batchIds = sel; audit("enroll.update", mobile); md.remove(); toast(" Enrollment update hua"); return loadAll(); }).then(function () { adminGo("students"); }).catch(function (e) { toast("Nahi hua: " + (e.code || e.message)); });
+      step.then(function () { s.batchIds = sel; A.rolls = {}; audit("enroll.update", mobile); md.remove(); toast(" Enrollment update hua"); return loadAll(); }).then(function () { adminGo("students"); }).catch(function (e) { toast("Nahi hua: " + (e.code || e.message)); });
     };
   }
 function vTests(m) {
@@ -693,7 +712,7 @@ function vTests(m) {
     try {
       var D = window.VSDiet; if (!D || !D.cget) return false;
       var c = D.cget(VS_K(s.mobile), 7 * 864e5), z = c && c.items; if (!z || !z.inst || !Array.isArray(z.batches)) return false;
-      S.inst = z.inst; S.mine = z.mine || []; S.batches = z.batches; S.avail = z.avail || []; S.reqs = z.reqs || {}; S.items = S.items || {};
+      S.inst = z.inst; S.mine = z.mine || []; S.batches = clsOnly(z.batches, s.classId); S.avail = clsOnly(z.avail || [], s.classId); S.reqs = z.reqs || {}; S.items = S.items || {};
       S.batches.forEach(function (b) { var it = D.cget("vs_diet_items_S_" + String(s.mobile) + "_" + b.id); if (it && it.items) S.items[b.id] = it.items; else if (!S.items[b.id]) S.items[b.id] = []; });
       try { window.VSV169 && window.VSV169.setMine(S.mine); } catch (e) {}
       applyReqCache(); return true;
@@ -731,7 +750,7 @@ function vTests(m) {
       var verP = (window.VSDiet ? window.VSDiet.ver(inst, force) : Promise.resolve(null)).then(function (v) { S.ver = v; return v; });
       var allP = verP.then(fetchAllBatches).catch(function () { return []; });
       return stuP.then(function (d) {
-        var mine = S.mine = (d.exists && d.data().batchIds) || []; try { window.VSV169 && window.VSV169.setMine(S.mine); } catch (e) {}
+        var mine = S.mine = (d.exists && d.data().batchIds) || [], cid = (d.exists && d.data().classId) || s.classId || ""; try { window.VSV169 && window.VSV169.setMine(S.mine); } catch (e) {}
         /* batch docs aur items ek saath; items ke liye batch docs ka intezaar nahi */
         var bP = Promise.all(mine.map(function (id) { return bref(inst, id).get().then(function (b) { return b.exists ? Object.assign({ id: b.id }, b.data()) : null; }).catch(function () { return null; }); }));
         var iP = verP.then(function (ver) {
@@ -746,8 +765,8 @@ function vTests(m) {
           }));
         });
         return Promise.all([bP, iP, allP]).then(function (r) {
-          S.batches = r[0].filter(function (b) { return b && b.published; });
-          S.avail = (r[2] || []).filter(function (b) { return mine.indexOf(b.id) < 0; });
+          S.batches = clsOnly(r[0].filter(function (b) { return b && b.published; }), cid);
+          S.avail = clsOnly((r[2] || []).filter(function (b) { return mine.indexOf(b.id) < 0; }), cid);
           applyReqCache();
         });
       });
