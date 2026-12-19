@@ -1,9 +1,9 @@
 {
   "apk": {
-    "build": 29962051,
-    "name": "1.0.29962051",
-    "url": "https://github.com/thevishnusharma/thevishnusharma.github.io/releases/download/inst-lfqliqvsi2nmaje8abbf-b29962051/The-Vishnu-Sharma.apk",
+    "build": 29952172,
+    "name": "1.0.29952172",
+    "url": "https://github.com/thevishnusharma/thevishnusharma.github.io/releases/download/inst-lfqliqvsi2nmaje8abbf-b29952172/The-Vishnu-Sharma.apk",
     "notes": "App ka naya version aaya hai.",
-    "force": false
+    "force": true
   }
 }

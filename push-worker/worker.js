@@ -45,7 +45,7 @@ async function appCheckResult(request, env, pathname) {
   const mode = String(env.APPCHECK_MODE || 'off').toLowerCase();
   if (mode !== 'monitor' && mode !== 'enforce') return null;
   const m = request.method;
-  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || pathname === '/broadcast' || pathname === '/csp-report' || pathname === '/drive/handoff') return null;   // /broadcast: GitHub Action, apna secret
+  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || pathname === '/broadcast' || pathname === '/institute-meta' || pathname === '/csp-report' || pathname === '/drive/handoff') return null;   // /broadcast: GitHub Action, apna secret
   let pid = env.PROJECT_ID;
   if (!pid && env.SERVICE_ACCOUNT_JSON) { try { pid = JSON.parse(env.SERVICE_ACCOUNT_JSON).project_id; } catch (e) {} }
   if (!pid) return 'no-project';
@@ -1174,6 +1174,28 @@ async function handleApk(request, env, ctx, pathname) {
   return new Response(request.method === 'HEAD' ? null : up.body, { status: up.status, headers: h });
 }
 
+/* v411: Institute ka naam / logo / rang — GitHub APK build (scripts/fetch-institute.js) yahan se leta hai.
+   Pehle build seedha Firestore (anonymous login) se padhta tha; rules/key se wo fail hota to naam "The Vishnu Sharma" aur default "T" logo ban jata tha.
+   Ab Worker service-account se padhta hai (BROADCAST_SECRET se protected). POST /institute-meta {secret, id} */
+const fsStrV = (f) => (f && f.stringValue !== undefined ? f.stringValue : undefined);
+async function instituteMeta(env, id) {
+  const f = await fsGetFields(env, 'institutes/' + encodeURIComponent(id));
+  if (!f) return null;
+  return { name: fsStrV(f.name) || '', brandColor: fsStrV(f.brandColor) || '', logoDataUrl: fsStrV(f.logoDataUrl) || '', active: f.active && f.active.booleanValue === false ? false : true };
+}
+async function handleInstituteMeta(request, env) {
+  if (request.method !== 'POST') throw new HttpErr(405, 'POST chahiye');
+  if (!env.BROADCAST_SECRET) throw new HttpErr(500, 'BROADCAST_SECRET set nahi hai');
+  let req; try { req = JSON.parse(await request.text()); } catch (e) { throw new HttpErr(400, 'Bad JSON'); }
+  const a = te.encode(String(req.secret || '')), b = te.encode(String(env.BROADCAST_SECRET));
+  let diff = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] || 0) ^ (b[i] || 0);
+  if (diff !== 0) throw new HttpErr(403, 'Secret galat hai');
+  if (!instIdOk(req.id)) throw new HttpErr(400, 'Institute ID galat hai');
+  const m = await instituteMeta(env, String(req.id));
+  if (!m) throw new HttpErr(404, 'Institute nahi mila');
+  return { ok: true, ...m };
+}
+
 async function handleOwner(request, env, pathname) {
   const o = await ownerOnly(request, env);
   if (pathname.indexOf('/owner/reads/') === 0 && request.method === 'GET') return await rdOwner(request, env, o, pathname);
@@ -1201,7 +1223,9 @@ async function handleOwner(request, env, pathname) {
     const uniq = Array.from(new Set(ids.map(String)));
     const started = [], failed = [];
     for (const id of uniq) {
-      try { await dispatch(wf, { institute_id: id, app_name: uniq.length === 1 ? String(b.appName || '').slice(0, 40) : '', live_mode: b.live === false ? 'false' : 'true', notes: notes || 'App ka naya version aaya hai.', force }); started.push(id); }
+      let nm = uniq.length === 1 ? String(b.appName || '').slice(0, 40) : '';
+      if (!nm) { try { const im = await instituteMeta(env, id); nm = String((im && im.name) || '').replace(/[<>&"'\\]/g, '').trim().slice(0, 40); } catch (e) { nm = ''; } }   // v411: owner panel me jo naam rakha wahi APK ka naam
+      try { await dispatch(wf, { institute_id: id, app_name: nm, live_mode: b.live === false ? 'false' : 'true', notes: notes || 'App ka naya version aaya hai.', force }); started.push(id); }
       catch (e) { failed.push({ id, error: String((e && e.message) || e).slice(0, 160) }); }
     }
     if (!started.length) throw new HttpErr(502, failed[0].error);
@@ -3036,8 +3060,8 @@ async function handleExamSubmit(request, env) {
 //  1) CORS allowlist: Worker env `ALLOWED_ORIGINS` (comma list, jaise "https://thevishnusharma.github.io,https://localhost,capacitor://localhost"). Set NAHI to purana behavior ("*") — kuch nahi badalta.
 //  2) Body cap: login/OTP/alert/owner/exam jaise JSON endpoints par bahut badi body ko turant 413 (Content-Length se; file/bank/ai-call par koi cap nahi, pehle jaisa).
 //  3) Security headers: nosniff, Referrer-Policy, aur login/owner/alert jaise paths par Cache-Control: no-store.
-const BODY_CAPS = [['/student/', 4 << 20], ['/admin/otp-', 1 << 20], ['/alerts', 256 << 10], ['/alert', 256 << 10], ['/broadcast', 64 << 10], ['/owner/', 2 << 20], ['/exam/', 4 << 20], ['/readlog', 1 << 20]];
-const NO_STORE_PATHS = ['/student/', '/admin/otp-', '/alert', '/broadcast', '/owner/', '/readlog', '/exam/submit'];
+const BODY_CAPS = [['/student/', 4 << 20], ['/admin/otp-', 1 << 20], ['/alerts', 256 << 10], ['/alert', 256 << 10], ['/broadcast', 64 << 10], ['/institute-meta', 4 << 10], ['/owner/', 2 << 20], ['/exam/', 4 << 20], ['/readlog', 1 << 20]];
+const NO_STORE_PATHS = ['/student/', '/admin/otp-', '/alert', '/broadcast', '/institute-meta', '/owner/', '/readlog', '/exam/submit'];
 function allowedOrigins(env) {
   // v425: ALLOWED_ORIGINS khali ho tab bhi '*' nahi: sirf apni website + app (AUTH_ORIGINS) + EXTRA_ORIGINS. Purana behaviour: ALLOWED_ORIGINS="*"
   const raw = String((env && env.ALLOWED_ORIGINS) || '').trim()
@@ -3184,6 +3208,7 @@ const worker = {
       if (pathname === '/alert') return json(await handleAlert(request, env));
       if (pathname === '/alerts' || pathname === '/alerts/clear') return json(await handleAlertsList(request, env, pathname));
       if (pathname === '/broadcast') return json(await handleBroadcast(request, env));
+      if (pathname === '/institute-meta') return json(await handleInstituteMeta(request, env));
       if (pathname.indexOf('/owner/') === 0) return json(await handleOwner(request, env, pathname));
       if (pathname.indexOf('/attendance/') === 0) return await handleAttendance(request, env, pathname);
       if (pathname.indexOf('/ai-call/') === 0) return await handleAICalls(request, env, pathname);

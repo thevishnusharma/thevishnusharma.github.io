@@ -13,14 +13,27 @@ const val = f => f == null ? undefined : (f.stringValue !== undefined ? f.string
 (async () => {
   let d = {};
   try {
-    const a = await (await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + apiKey, { method: 'POST', headers: H, body: '{"returnSecureToken":true}' })).json();
+    const a = await (await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + apiKey, { method: 'POST', headers: H, body: '{"returnSecureToken":true}', signal: AbortSignal.timeout(15000) })).json();
     if (!a.idToken) throw new Error('anonymous sign-in nahi hua: ' + JSON.stringify(a.error || a));
-    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/institutes/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + a.idToken, Referer: H.Referer } });
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/institutes/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + a.idToken, Referer: H.Referer }, signal: AbortSignal.timeout(15000) });
     const j = await r.json();
     if (!r.ok) throw new Error('institute nahi mila / padh nahi paaye: ' + JSON.stringify(j.error || j));
     for (const [k, v] of Object.entries(j.fields || {})) d[k] = val(v);
     console.log('institute mila:', d.name, '| active:', d.active);
-  } catch (e) { console.warn('WARN: Firestore se institute nahi mila —', e.message, '\n      Workflow input (app_name) aur default icon use honge.'); }
+  } catch (e) { console.warn('WARN: Firestore se institute nahi mila —', e.message, '\n      Ab Worker (institute-meta) se koshish.'); }
+
+  /* v411: seedha Firestore fail ho (rules / API key / anonymous login) ya naam-logo khaali mile to Worker se lo (service account, BROADCAST_SECRET) */
+  if ((!d.name || !d.logoDataUrl) && process.env.WORKER_SECRET) {
+    try {
+      const W = (process.env.WORKER_URL || 'https://vishnupush.thevishnusharmaapp.workers.dev').replace(/\/+$/, '');
+      const r = await fetch(W + '/institute-meta', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ secret: process.env.WORKER_SECRET, id }), signal: AbortSignal.timeout(20000) });
+      const j = await r.json();
+      if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+      ['name', 'brandColor', 'logoDataUrl'].forEach(k => { if (!d[k] && j[k]) d[k] = j[k]; });
+      if (d.active === undefined) d.active = j.active;
+      console.log('institute (Worker se) mila:', d.name, '| logo:', d.logoDataUrl ? 'haan' : 'nahi');
+    } catch (e) { console.warn('WARN: Worker se bhi institute nahi mila —', e.message); }
+  }
 
   const name = (manualName || d.name || 'The Vishnu Sharma').replace(/[<>&"'\\]/g, '').trim().slice(0, 40) || 'The Vishnu Sharma';
   const slug = id.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 40) || 'inst';

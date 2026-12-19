@@ -64,6 +64,9 @@ jobs:
 
       - name: Institute ki details (naam, logo, rang)
         id: inst
+        env:
+          WORKER_SECRET: ${{ secrets.BROADCAST_SECRET }}
+          WORKER_URL: ${{ vars.PUSH_WORKER_URL || 'https://vishnupush.thevishnusharmaapp.workers.dev' }}
         run: node scripts/fetch-institute.js
 
       - name: Dependencies
