@@ -3,14 +3,43 @@
 (function () {
   "use strict";
   var WHY = ["Did not understand the concept", "Jaldbaazi", "Forgot the formula", "Andaza lagaya"], L = "ABCD";
-  var S = { items: [], box: null, tab: "All", sheet: null, st: "pending", rv: null, keys: [], ans: null, pos: 0 };
+  var S = { all: [], prev: null, prevFor: "", items: [], box: null, tab: "All", sheet: null, st: "pending", rv: null, keys: [], ans: null, pos: 0 };
   function $(i) { return document.getElementById(i); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function qt(t) { return t.questionHI || t.questionEN || ""; }
   function opts(t) { return (t.optionsHI && t.optionsHI.length ? t.optionsHI : t.optionsEN) || []; }
   function key(t) { return ((t.subject || "") + "|" + (t.chapter || "") + "|" + (qt(t) || "").slice(0, 60)).toLowerCase().replace(/\s+/g, " ").trim(); }
   function ckey(t) { return (t.subject || "Other") + "|" + (t.chapter || "Other"); }
-  function learned() { return Array.isArray(window.__mmLearned) ? window.__mmLearned : []; }
+  function curCls() { try { var s = getStudentSession(); return s && s.classId ? String(s.classId) : ""; } catch (e) { return ""; } }
+  /* Course badalne par purani class ke mistakes naye course me nahi dikhne chahiye. Naye mistakes classId ke saath save hote hain;
+     purane (bina classId) mistakes ko students/{mobile}.previousClassId + classChangedAt se purani class ka maana jata hai. */
+  function clsOf(t) {
+    if (t && t.classId) return String(t.classId);
+    var p = S.prev; if (p && p.from && p.at) { var ta = Date.parse(t && t.addedAt || "") || 0; if (!ta || ta <= p.at) return String(p.from); }
+    return "";
+  }
+  function mine(t) { var c = curCls(); if (!c) return true; var k = clsOf(t); return !k || k === c; }
+  function learned() { return (Array.isArray(window.__mmLearned) ? window.__mmLearned : []).filter(mine); }
+  function loadPrev(items) {
+    try {
+      var s = getStudentSession(), mob = s && normalizeMobile(s.mobile); if (!mob || S.prevFor === mob || !items.some(function (t) { return !t.classId; })) return;
+      S.prevFor = mob; var db = getDB(); if (!db) return;
+      db.collection("students").doc(mob).get().then(function (d) {
+        var x = d && d.exists ? d.data() : null; if (!x || !x.previousClassId) return;
+        S.prev = { from: x.previousClassId, at: Number(x.classChangedAt) || 0 };
+        S.items = S.all.filter(mine); draw();
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  /* Book jaisa: LaTeX (\( \) / \[ \]) ko KaTeX se render karo, \n ko line-break, safe tags (b,i,u,sub,sup,br) allow */
+  function fmt(x) {
+    var h = esc(x).replace(/\\\[/g, "\\(").replace(/\\\]/g, "\\)").replace(/\r?\n/g, "<br>");
+    return h.replace(/&lt;(\/?)(b|i|u|sub|sup|br)\s*\/?&gt;/gi, "<$1$2>");
+  }
+  function mathRender() {
+    var f = window.renderMathIn; if (typeof f !== "function") return;
+    try { if (S.box) f(S.box); var sp = $("mm-sp"); if (sp) f(sp); } catch (e) {}
+  }
   function ring(p, sz, col, cls) {
     var r = sz / 2 - 4, C = 2 * Math.PI * r;
     return '<div class="' + (cls || "mm-ring") + '" style="width:' + sz + "px;height:" + sz + 'px"><svg width="' + sz + '" height="' + sz + '"><circle cx="' + sz / 2 + '" cy="' + sz / 2 + '" r="' + r + '" fill="none" stroke="' + (cls ? "rgba(255,255,255,.22)" : "#e6e9f2") + '" stroke-width="5"/><circle cx="' + sz / 2 + '" cy="' + sz / 2 + '" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - p) + '"/></svg><b>' + Math.round(p * 100) + "%</b></div>";
@@ -38,17 +67,21 @@
         return '<div class="mm-cc" data-ch="' + esc(c.k) + '">' + (rp ? '<span class="mm-tag mm-rp">' + rp + " baar-baar</span>" : "") + ring(all ? c.l.length / all : 0, 46, c.p.length ? "#2170ef" : "#0f8a5f") + '<span class="sj">' + esc(c.s) + "</span><h3>" + esc(c.c) + "</h3><p>" + (c.p.length ? c.p.length + " remaining" : "All learned") + " · " + all + " kul</p></div>";
       }).join("") || '<div class="mm-empty">No mistakes in this subject.</div>') + "</div></div>";
   }
-  function item(t, pending) {
-    var o = opts(t), ua = t.userAnswer, ex = t.explanationHI || t.explanationEN || "";
-    return '<div class="mm-q"><div class="mm-meta"><span>' + esc(t.testTitle || "") + "</span>" + ((Number(t.times) || 1) > 1 ? '<span class="mm-tag">' + t.times + " baar galat</span>" : "") + "</div><p>" + esc(qt(t)) + '</p><div class="mm-ans">' +
-      (ua != null && o[ua] != null ? '<div class="mm-xx"><small>Your answer</small>' + L[ua] + ") " + esc(o[ua]) + "</div>" : "") + '<div class="mm-oo"><small>Correct answer</small>' + L[t.correctAnswer] + ") " + esc(o[t.correctAnswer]) + "</div></div>" + (ex ? '<div class="mm-ex">' + esc(ex) + "</div>" : "") +
+  function item(t, pending, n) {
+    var o = opts(t), ua = t.userAnswer, ca = Number(t.correctAnswer), ex = t.explanationHI || t.explanationEN || "";
+    var ol = o.map(function (x, j) {
+      var c = j === ca ? " good" : (ua != null && j === Number(ua) ? " bad" : ""), tag = j === ca ? "<i>✓ Sahi jawab</i>" : (c ? "<i>✗ Aapka jawab</i>" : "");
+      return '<div class="mm-ol' + c + '"><b>(' + L[j] + ')</b><span>' + fmt(x) + "</span>" + tag + "</div>";
+    }).join("");
+    return '<div class="mm-q"><div class="mm-meta"><span>' + esc(t.testTitle || "") + "</span>" + ((Number(t.times) || 1) > 1 ? '<span class="mm-tag">' + t.times + " baar galat</span>" : "") + '</div><div class="mm-qb"><span class="mm-qn">Q' + (n || "") + '.</span><div class="mm-qt">' + fmt(qt(t)) + '</div></div><div class="mm-opl">' + ol + "</div>" +
+      (ex ? '<div class="mm-ex"><b>Hal / Solution:</b> ' + fmt(ex) + "</div>" : "") +
       (pending ? '<div class="mm-why"><small>Reason for mistake (personal note)</small>' + WHY.map(function (w, i) { return '<button type="button" class="c' + (t.why === i ? " on" : "") + '" data-why="' + i + '" data-k="' + esc(key(t)) + '">' + w + "</button>"; }).join("") + '</div><button type="button" class="mm-btn ok s" data-ok="' + esc(key(t)) + '">Seekh liya</button>' : "") + "</div>";
   }
   function sheet() {
     var c = chapters().filter(function (x) { return x.k === S.sheet; })[0]; if (!c) return "";
     var list = S.st === "pending" ? c.p : c.l;
     return '<div class="mm-sph"><div class="t"><small>' + esc(c.s) + "</small><h3>" + esc(c.c) + '</h3></div><button type="button" class="mm-cx" data-x="1">×</button></div><div class="mm-spt"><button type="button" class="' + (S.st === "pending" ? "on" : "") + '" data-st="pending">Baaki (' + c.p.length + ')</button><button type="button" class="' + (S.st === "ok" ? "on" : "") + '" data-st="ok">Learned (' + c.l.length + ')</button></div>' +
-      '<div class="mm-spb">' + (list.map(function (t) { return item(t, S.st === "pending"); }).join("") || '<div class="mm-empty">Nothing here yet.</div>') + '</div><div class="mm-spf"><button type="button" class="mm-btn o" data-rv="' + esc(c.k) + '"' + (c.p.length ? "" : " disabled") + '>Revise</button><button type="button" class="mm-btn" data-pr="' + esc(c.k) + '"' + (c.p.length ? "" : " disabled") + ">Practice</button></div>";
+      '<div class="mm-spb">' + (list.map(function (t, i) { return item(t, S.st === "pending", i + 1); }).join("") || '<div class="mm-empty">Nothing here yet.</div>') + '</div><div class="mm-spf"><button type="button" class="mm-btn o" data-rv="' + esc(c.k) + '"' + (c.p.length ? "" : " disabled") + '>Revise</button><button type="button" class="mm-btn" data-pr="' + esc(c.k) + '"' + (c.p.length ? "" : " disabled") + ">Practice</button></div>";
   }
   function find(k) { return S.items.filter(function (t) { return key(t) === k; })[0]; }
   function rev() {
@@ -56,9 +89,9 @@
     var head = function (sub) { return '<div class="mm-sph"><div class="t"><small>' + sub + "</small><h3>Revise</h3></div>" + '<button type="button" class="mm-cx" data-x="1">×</button></div>'; };
     if (!t) return head("") + '<div class="mm-spb"><div class="mm-empty">All revised.</div></div>';
     var o = opts(t), ex = t.explanationHI || t.explanationEN || "";
-    return head("Card " + (i + 1) + " / " + l.length) + '<div class="mm-spb"><div class="mm-prog"><i style="width:' + (i / l.length * 100) + '%"></i></div><div class="mm-meta"><span>' + esc(t.subject || "") + " · " + esc(t.chapter || "") + '</span></div><p style="font-weight:600;margin:6px 0 12px;font-size:15px">' + esc(qt(t)) + "</p>" +
-      o.map(function (x, j) { var c = S.ans === null ? "" : j === Number(t.correctAnswer) ? "good" : j === S.ans ? "bad" : "dim"; return '<button type="button" class="mm-op ' + c + '" data-op="' + j + '"' + (S.ans === null ? "" : " disabled") + ">" + L[j] + ") " + esc(x) + "</button>"; }).join("") +
-      (S.ans !== null ? '<div class="mm-ex">' + (S.ans === Number(t.correctAnswer) ? "Sahi. " : "Galat. ") + esc(ex) + "</div>" : "") + '</div><div class="mm-spf"><button type="button" class="mm-btn o" data-nx="1">Later</button><button type="button" class="mm-btn ok" data-ok="' + esc(key(t)) + '"' + (S.ans !== null ? "" : " disabled") + ">Seekh liya</button></div>";
+    return head("Card " + (i + 1) + " / " + l.length) + '<div class="mm-spb"><div class="mm-prog"><i style="width:' + (i / l.length * 100) + '%"></i></div><div class="mm-meta"><span>' + esc(t.subject || "") + " · " + esc(t.chapter || "") + '</span></div><div class="mm-qb"><span class="mm-qn">Q.</span><div class="mm-qt">' + fmt(qt(t)) + "</div></div>" +
+      o.map(function (x, j) { var c = S.ans === null ? "" : j === Number(t.correctAnswer) ? "good" : j === S.ans ? "bad" : "dim"; return '<button type="button" class="mm-op ' + c + '" data-op="' + j + '"' + (S.ans === null ? "" : " disabled") + "><b>(" + L[j] + ")</b> " + fmt(x) + "</button>"; }).join("") +
+      (S.ans !== null ? '<div class="mm-ex">' + (S.ans === Number(t.correctAnswer) ? "Sahi. " : "Galat. ") + fmt(ex) + "</div>" : "") + '</div><div class="mm-spf"><button type="button" class="mm-btn o" data-nx="1">Later</button><button type="button" class="mm-btn ok" data-ok="' + esc(key(t)) + '"' + (S.ans !== null ? "" : " disabled") + ">Seekh liya</button></div>";
   }
   function sheetEl() {
     var e = $("mm-sh"); if (e) return e;
@@ -68,13 +101,14 @@
     if (S.box) S.box.innerHTML = S.items.length || learned().length ? home() : '<div class="mm"><div class="mm-empty" style="margin:0">No mistakes saved.</div></div>';
     var sh = sheetEl(), on = !!(S.rv || S.sheet); sh.classList.toggle("on", on);
     $("mm-sp").innerHTML = S.rv ? rev() : S.sheet ? sheet() : "";
+    mathRender();
   }
   function close() { S.sheet = null; S.rv = null; S.ans = null; S.pos = 0; }
-  function idxOf(k) { for (var i = 0; i < S.items.length; i++) if (key(S.items[i]) === k) return i; return -1; }
+  function idxOf(k) { for (var i = 0; i < S.all.length; i++) if (key(S.all[i]) === k) return i; return -1; }
   function setWhy(k, w) {
     try {
-      var s = getStudentSession(), db = getDB(), mob = normalizeMobile(s.mobile), arr = S.items.map(function (t) { return key(t) === k ? Object.assign({}, t, { why: w }) : t; });
-      S.items = arr; draw(); db.collection("studentMistakes").doc(mob).set({ mobile: mob, items: arr }, { merge: true }).catch(function (e) { console.warn("why save failed", e); });
+      var s = getStudentSession(), db = getDB(), mob = normalizeMobile(s.mobile), arr = S.all.map(function (t) { return key(t) === k ? Object.assign({}, t, { why: w }) : t; });
+      S.all = arr; S.items = arr.filter(mine); draw(); db.collection("studentMistakes").doc(mob).set({ mobile: mob, items: arr }, { merge: true }).catch(function (e) { console.warn("why save failed", e); });
     } catch (e) { console.warn(e); }
   }
   function practice(list) {
@@ -103,5 +137,5 @@
     else return;
     draw();
   });
-  window.MyMistakes = { render: function (items, box) { S.items = Array.isArray(items) ? items : []; S.box = box; draw(); } };
+  window.MyMistakes = { visible: function (items) { return (Array.isArray(items) ? items : []).filter(mine); }, render: function (items, box) { S.all = Array.isArray(items) ? items : []; S.items = S.all.filter(mine); S.box = box; loadPrev(S.all); draw(); } };
 })();

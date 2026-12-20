@@ -3,14 +3,21 @@
    Question bank wahi (questionBank / VSQuestionBankChunks), start logic purane startPractice jaisa — bas (subject, chapter) jodiyon se filter. */
 (function () {
   "use strict";
-  var S = { sel: {}, open: {}, want: 10, q: "", data: null, state: "idle", ci: null, busy: false };
+  var S = { sel: {}, open: {}, want: 10, q: "", data: null, state: "idle", ci: null, busy: false, cls: null };
   var ARR = '<svg class="pm-ar" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
   function $(i) { return document.getElementById(i); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function sess() { try { return typeof getStudentSession === "function" ? getStudentSession() : null; } catch (e) { return null; } }
+  function cls() { var s = sess(); return s && s.classId ? String(s.classId) : ""; }
+  /* Practice me sirf student ki ABHI wali class ke sawal (course badalne par purani class ke nahi). */
   function bank() {
-    try { return (typeof getStudentClassScopedQuestionBank === "function" ? getStudentClassScopedQuestionBank() : (typeof questionBank !== "undefined" ? questionBank : [])) || []; } catch (e) { return []; }
+    var c = cls();
+    try {
+      var b = (typeof getStudentClassScopedQuestionBank === "function" ? getStudentClassScopedQuestionBank() : (typeof questionBank !== "undefined" ? questionBank : [])) || [];
+      return c ? b.filter(function (q) { return !q.classId || String(q.classId) === c; }) : b;
+    } catch (e) { return []; }
   }
+  function resetAll() { S.sel = {}; S.open = {}; S.data = null; S.ci = null; S.q = ""; S.busy = false; S.state = "idle"; S.cls = cls(); }
   function subj(q) { try { return typeof getQuestionSubject === "function" ? getQuestionSubject(q) : (q.subject || ""); } catch (e) { return q.subject || ""; } }
   function build() {
     var d = {};
@@ -34,7 +41,8 @@
      Ab chapter list index se turant (KB), sawal sirf Start par aur sirf chune hue subjects ke. Fail par Retry button (khali screen nahi). */
   function refresh() {
     if (S.state === "loading") return;
-    S.state = "loading"; draw();
+    if (S.cls !== null && S.cls !== cls()) resetAll();
+    S.cls = cls(); S.state = "loading"; draw();
     var done = function (ok) { S.data = S.data || build(); S.state = ok ? "ready" : "error"; prune(); draw(); };
     var legacy = function () { ensure().then(function () { S.ci = null; S.data = null; done(true); }, function () { S.ci = null; S.data = null; done(Object.keys(build()).length > 0); }); };
     var go = function () {
@@ -123,10 +131,11 @@
   document.addEventListener("change", function (ev) { if (ev.target && ev.target.id === "pm-cn") { S.want = Math.max(1, parseInt(ev.target.value, 10) || 10); draw(); } });
   function init() {
     var card = $("practice-mode-card"); if (!card || !$("pm-root")) return;
-    var seen = false, check = function () { if (!card.classList.contains("hidden") && !seen) { seen = true; refresh(); } else if (card.classList.contains("hidden")) seen = false; };
+    var seen = false, check = function () { if (!card.classList.contains("hidden") && S.cls !== null && S.cls !== cls()) { resetAll(); seen = false; } if (!card.classList.contains("hidden") && !seen) { seen = true; refresh(); } else if (card.classList.contains("hidden")) seen = false; };
     try { new MutationObserver(check).observe(card, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
     check();
   }
   if (document.readyState !== "loading") init(); else document.addEventListener("DOMContentLoaded", init);
-  window.PracticeMulti = { refresh: refresh };
+  window.addEventListener("vs-class-changed", function () { resetAll(); S.cls = null; });
+  window.PracticeMulti = { refresh: refresh, reset: resetAll };
 })();

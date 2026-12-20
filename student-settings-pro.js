@@ -230,7 +230,21 @@
       }
       return say("Course nahi badla" + (denied ? " — " + (why || "server ne permission nahi di (rules/institute check). Apne admin se class badalne ko kahein.") : ": " + ((lastErr && lastErr.message) || "unknown error")), "err");
     }
+    /* v462: purane mistakes par purani classId laga do (taaki naye course me wo na dikhein) + purani class ka bank cache saaf */
+    if (old) {
+      try {
+        var mref = db.collection("studentMistakes").doc(key), msn = await mref.get();
+        if (msn.exists) {
+          var md = msn.data(), tag = function (a) { return Array.isArray(a) ? a.map(function (t) { return t && !t.classId ? Object.assign({}, t, { classId: old }) : t; }) : a; }, up = {};
+          if (Array.isArray(md.items)) up.items = tag(md.items); if (Array.isArray(md.learnedItems)) up.learnedItems = tag(md.learnedItems);
+          if (up.items || up.learnedItems) await mref.set(up, { merge: true });
+        }
+      } catch (em) { console.warn("[course] mistakes tag", em); }
+    }
+    try { localStorage.removeItem("vishnu_bank_cache"); localStorage.removeItem("vs_bank_sync_ts"); } catch (e) {}
+    try { if (window.__bankIdb && window.__bankIdb.delete) window.__bankIdb.delete("bank"); } catch (e) {}
     try { if (typeof window.setStudentSession === "function") window.setStudentSession(Object.assign({}, sess, { classId: nid })); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent("vs-class-changed", { detail: { from: old, to: nid } })); } catch (e) {}
     try { localStorage.removeItem("vishnu_idcard_student_" + key); } catch (e) {}
     pfCur = nid; pfSet("pf-v-class", pfLabel(nid));
     say("✅ Course " + pfLabel(nid) + " ho gaya. App naye course ke saath reload ho rahi hai…", "ok");
