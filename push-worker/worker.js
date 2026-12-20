@@ -1661,6 +1661,26 @@ async function authSetPin(request, env, body) {
   await fsSetFields(env, 'students/' + mobile, { hasPin: true }, []);
   return { ok: true };
 }
+/* v460: Student apna course/class khud badle — SERVER verify karta hai (Firestore Rules ki bareekiyon par nirbhar nahi).
+   Shartein: student ka Google-signed token (role=student, mobile==key), class institute ki allowedClasses me. Sirf 3 fields likhta hai. */
+async function authChangeClass(request, env, body) {
+  const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), u = await verifyIdToken(body.idToken, env.PROJECT_ID || sa.project_id), mobile = mobileOf(body.mobile), cid = String(body.classId || '');
+  if (!mobile || u.role !== 'student' || u.mobile !== mobile) throw new HttpErr(403, 'Pehle login karein.');
+  if (!/^[A-Za-z0-9_-]{1,30}$/.test(cid)) throw new HttpErr(400, 'Sahi course chunein.');
+  const st = await fsGetFields(env, 'students/' + mobile);
+  if (!st) throw new HttpErr(404, 'Student account nahi mila.');
+  const iid = sFld(st, 'instituteId');
+  if (iid) {
+    const ins = await fsGetFields(env, 'institutes/' + iid);
+    const vals = ins && ins.allowedClasses && ins.allowedClasses.arrayValue && ins.allowedClasses.arrayValue.values;
+    const allowed = Array.isArray(vals) ? vals.map((v) => v && v.stringValue).filter(Boolean) : [];
+    if (allowed.length && allowed.indexOf(cid) < 0) throw new HttpErr(403, 'Aapke institute me ye course allowed nahi hai. Admin se kahein.');
+  }
+  const prev = sFld(st, 'classId'), set = { classId: cid, classChangedAt: Date.now() };
+  if (prev) set.previousClassId = prev;
+  await fsSetFields(env, 'students/' + mobile, set, []);
+  return { ok: true, classId: cid };
+}
 async function authResetWithPin(request, env, body) {
   let mobile = mobileOf(body.mobile); const pin = String(body.pin || ''), np = body.newPassword;
   if (!mobile || !/^\d{4}$/.test(pin)) throw new HttpErr(400, 'Sahi mobile number aur 4 digit PIN likhein.');
@@ -2003,6 +2023,7 @@ async function handleStudentAuth(request, env, pathname) {
     const r = pathname === '/student/login' ? await authLogin(request, env, body)
       : pathname === '/student/register' ? await authRegister(request, env, body)
       : pathname === '/student/set-pin' ? await authSetPin(request, env, body)
+      : pathname === '/student/change-class' ? await authChangeClass(request, env, body)
       : pathname === '/student/reset-with-pin' ? await authResetWithPin(request, env, body)
       : pathname === '/student/admin-reset' ? await authAdminReset(request, env, body)
       : pathname === '/student/delete-account' ? await authDeleteAccount(request, env, body)

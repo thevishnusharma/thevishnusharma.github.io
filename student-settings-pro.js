@@ -199,8 +199,19 @@
     var key = typeof window.normalizeMobile === "function" ? window.normalizeMobile(mobile) : mobile;
     btn.disabled = true; say("Badal rahe hain…", "");
     var ref = db.collection("students").doc(key), ok = false, lastErr = null;
-    try { await ref.set({ classId: nid, previousClassId: old, classChangedAt: Date.now() }, { merge: true }); ok = true; }
-    catch (e1) { lastErr = e1; try { await ref.set({ classId: nid }, { merge: true }); ok = true; } catch (e2) { lastErr = e2; } }
+    /* v460: pehle SERVER (Worker) se — wahi verify karke likhta hai. Purana Worker (404) / network fail ho to purana seedha Firestore tareeka. */
+    if (window.VSAuth && VSAuth.enabled && VSAuth.enabled() && VSAuth.changeClass) {
+      try { await VSAuth.changeClass(key, nid); ok = true; }
+      catch (ew) {
+        var st = ew && ew.status;
+        if (st === 400 || st === 403 || st === 409) { btn.disabled = false; return say("Course nahi badla — " + ((ew && ew.message) || "server ne mana kiya."), "err"); }
+        console.warn("[course] worker path unavailable, falling back", ew && (ew.status || ew.message));
+      }
+    }
+    if (!ok) {
+      try { await ref.set({ classId: nid, previousClassId: old, classChangedAt: Date.now() }, { merge: true }); ok = true; }
+      catch (e1) { lastErr = e1; try { await ref.set({ classId: nid }, { merge: true }); ok = true; } catch (e2) { lastErr = e2; } }
+    }
     if (!ok) {
       btn.disabled = false;
       var denied = lastErr && lastErr.code === "permission-denied", why = "";

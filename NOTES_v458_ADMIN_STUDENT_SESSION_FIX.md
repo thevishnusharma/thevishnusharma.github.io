@@ -8,3 +8,8 @@ Fix:
 4. vs-shield.js: idle logout Student view me 4x limit; activity events badhe (click/input/pointermove/touchmove/focusin).
 5. Debug: har admin logout ka kaaran localStorage "vs_admin_logout_why" me (console: localStorage.vs_admin_logout_why).
 Tests: tests/unit/test_slot_view_v453.js. sw cache v458, build 458.
+
+# v460 — Course change via Worker
+Console diag: key=<instId>__<mobile>, token/allowedClasses theek, phir bhi Firestore rule permission-denied.
+Fix: naya Worker endpoint POST /student/change-class (token verify + allowedClasses check, sirf classId/previousClassId/classChangedAt likhta hai).
+Client (student-settings-pro.js) pehle Worker, 404/network par purana direct-write fallback. DEPLOY: cd push-worker && npx wrangler deploy

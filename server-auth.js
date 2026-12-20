@@ -47,6 +47,7 @@
     },
     /* v408: extra = { joinCode, profile } => poora registration Worker par (institute/join-code/student doc/count). Key client ne pehle hi tay ki (composite ya mobile). */
     register: function (mobile, password, pin, instituteId, extra) { var b = { mobile: mobile, password: password, pin: pin, instituteId: instituteId || undefined }; if (extra && extra.profile) { b.profile = extra.profile; b.joinCode = extra.joinCode || undefined; b.composite = false; } return post("/student/register", b); },
+    changeClass: async function (mobile, classId) { return post("/student/change-class", { idToken: await idToken(), mobile: mobile, classId: classId }); },
     setPin: async function (mobile, pin) { return post("/student/set-pin", { idToken: await idToken(), mobile: mobile, pin: pin }); },
     resetWithPin: async function (mobile, pin, newPassword, instituteId) {
       var body = { mobile: mobile, pin: pin, newPassword: newPassword, instituteId: instituteId || undefined };
