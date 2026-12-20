@@ -43,6 +43,8 @@ jobs:
       KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0   # rebase/push retry ke liye poori history
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -160,7 +162,12 @@ jobs:
           NOTES: ${{ inputs.notes }}
           FORCE: ${{ inputs.force }}
         run: |
-          gh release create "app-b$CODE" The-Vishnu-Sharma.apk --title "The Vishnu Sharma b$CODE" --notes "$NOTES"
+          # Idempotent: re-run par release pehle se ho to dobara fail na ho
+          if gh release view "app-b$CODE" >/dev/null 2>&1; then
+            gh release upload "app-b$CODE" The-Vishnu-Sharma.apk --clobber
+          else
+            gh release create "app-b$CODE" The-Vishnu-Sharma.apk --title "The Vishnu Sharma b$CODE" --notes "$NOTES"
+          fi
           node -e "
             const fs=require('fs');
             const o={apk:{build:+process.env.CODE,name:'1.0.'+process.env.CODE,
@@ -171,8 +178,16 @@ jobs:
           git config user.email "github-actions@github.com"
           git add app-version.json
           git commit -m "APK b$CODE released"
-          git pull --rebase
-          git push
+          # Race fix: build ke dauran main par naya push aa sakta hai (jaise website update). Rebase + retry, 5 baar tak.
+          ok=0
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            if git rebase origin/main || { git rebase --abort 2>/dev/null; git checkout --theirs app-version.json 2>/dev/null; false; }; then
+              if git push origin HEAD:main; then ok=1; break; fi
+            fi
+            sleep $((i*4))
+          done
+          [ "$ok" = "1" ] || { echo "push 5 koshish ke baad bhi fail"; exit 1; }
 
       - name: Students / admin ko push
         if: env.HAS_KEYSTORE == 'true' && inputs.audience != 'none'
