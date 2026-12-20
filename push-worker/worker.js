@@ -306,7 +306,10 @@ async function handleAlert(request, env) {
     t: Date.now(), type: clip(a.type, 24), sev: ['critical', 'error', 'warn'].indexOf(a.sev) >= 0 ? a.sev : 'error',
     msg: clip(a.msg, 300), src: clip(a.src, 120), stack: clip(a.stack, 500), role: clip(a.role, 12), inst: clip(a.inst, 60),
     plat: clip(a.plat, 8), screen: clip(a.screen, 60), app: clip(a.app, 20), net: clip(a.net, 24), ua: clip(a.ua, 120), ctx: clip(a.ctx, 160),
-    online: a.online !== false, up: Number(a.up) || 0
+    online: a.online !== false, up: Number(a.up) || 0,
+    // v467: aasan Hindi detail (client error-reporter.js se) — Owner Panel aur push me seedhe dikhti hai
+    title: clip(a.title, 80), what: clip(a.what, 300), why: clip(a.why, 340), fix: clip(a.fix, 340), fn: clip(a.fn, 160),
+    raw: clip(a.raw, 220), iname: clip(a.iname, 60), where: clip(a.where, 60)
   };
   if (!al.msg) throw new HttpErr(400, 'msg chahiye');
   const fp = await sha(al.type + '|' + al.msg.slice(0, 100) + '|' + al.src.slice(0, 80) + '|' + al.inst);
@@ -323,8 +326,13 @@ async function handleAlert(request, env) {
   if (!doPush) return { ok: true, pushed: false, seen };
 
   const icon = al.sev === 'critical' ? '🚨' : al.sev === 'error' ? '⚠️' : 'ℹ️';
-  const title = (icon + ' The Vishnu Sharma ' + al.sev.toUpperCase() + ' • ' + (al.role || 'user') + '/' + (al.plat || 'web')).slice(0, 100);
-  const lines = [al.msg, al.src && ('File: ' + al.src), al.screen && ('Screen: ' + al.screen), al.inst && ('Institute: ' + al.inst),
+  const title = (icon + ' ' + (al.title || ('The Vishnu Sharma ' + al.sev.toUpperCase())) + ' • ' + (al.role || 'user') + '/' + (al.plat || 'web')).slice(0, 100);
+  const lines = al.title
+    ? [al.what || al.msg, al.fn && ('कहाँ/फ़ंक्शन: ' + al.fn), al.where && ('स्क्रीन: ' + al.where),
+       (al.iname || al.inst) && ('इंस्टीट्यूट: ' + (al.iname || '') + (al.iname && al.inst ? ' (' + al.inst + ')' : (al.inst || ''))),
+       al.why && ('क्यों: ' + al.why), al.fix && ('क्या करें: ' + al.fix),
+       'App: ' + al.app + ' • Net: ' + (al.net || (al.online ? 'online' : 'offline')), al.raw && ('Raw: ' + al.raw)].filter(Boolean)
+    : [al.msg, al.src && ('File: ' + al.src), al.screen && ('Screen: ' + al.screen), al.inst && ('Institute: ' + al.inst),
     'App: ' + al.app + ' • Net: ' + (al.net || (al.online ? 'online' : 'offline'))].filter(Boolean);
   const out = { fcm: false, telegram: false };
 

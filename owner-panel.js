@@ -97,9 +97,24 @@ Isse is institute se uska access turant band ho jaayega. (Uska Firebase Auth log
     var box=document.getElementById("owner-alerts-list"); if(!box)return; box.textContent="Load ho raha hai...";
     try{
       var j=await call("/alerts"), a=j.alerts||[];
-      box.innerHTML=a.length?a.map(function(x){var c=x.sev==="critical"?"#b91c1c":x.sev==="error"?"#1253bc":"#64748b";
-        return '<div style="border-top:1px solid #e2e8f0;padding:7px 0"><b style="color:'+c+'">'+esc((x.sev||"").toUpperCase())+'</b> • '+esc(x.role||"")+"/"+esc(x.plat||"")+" • "+ago(x.t)+" pehle<br>"+esc(x.msg)+
-          '<div style="color:#64748b;font-size:.7rem">'+[x.src,x.screen,x.inst&&("inst: "+x.inst),"app "+x.app,x.net].filter(Boolean).map(esc).join(" • ")+"</div></div>"}).join(""):"✅ Koi alert nahi.";
+      /* v467: har alert ek saaf Hindi card — kya hua / kahan (function) / kis institute ka / kyun / kya karein. Purane alert (jisme ye fields nahi) ke liye bhi wahi explain-logic. */
+      var SEV={critical:["🔴 गंभीर","#b91c1c"],error:["⚠️ गलती","#1253bc"],warn:["ℹ️ चेतावनी","#64748b"]},
+          RL={student:"स्टूडेंट",admin:"एडमिन",owner:"ओनर",guest:"बिना-लॉगिन विज़िटर",system:"सिस्टम"},
+          PL={apk:"Android ऐप",pwa:"वेब-ऐप",web:"ब्राउज़र",worker:"सर्वर"};
+      function instName(x){
+        if(x.iname)return x.iname+(x.inst?" ("+x.inst+")":"");
+        try{var I=(typeof _ownerInstitutesCache!=="undefined"&&_ownerInstitutesCache[x.inst])||null; if(I&&I.name)return I.name+" ("+x.inst+")";}catch(e){}
+        return x.inst||"";
+      }
+      function row(l,v,col){return v?'<div style="margin-top:3px"><b>'+l+':</b> <span'+(col?' style="color:'+col+'"':"")+'>'+esc(v)+"</span></div>":""}
+      box.innerHTML=a.length?a.map(function(x){
+        var sv=SEV[x.sev]||SEV.error, h=x;
+        if(!x.title&&window.VSAlert&&window.VSAlert.explain){try{h=Object.assign({},x,window.VSAlert.explain(x.type,x.raw||x.msg,{role:x.role,stack:x.stack,ctx:x.ctx,fn:x.fn}))}catch(e){}}
+        var tech=[x.raw&&("मूल संदेश: "+x.raw),x.src,x.ctx,x.screen&&("screen: "+x.screen),"app "+x.app,x.net,x.stack&&("stack: "+x.stack)].filter(Boolean).map(esc).join("<br>");
+        return '<div style="border-top:1px solid #e2e8f0;padding:9px 0"><b style="color:'+sv[1]+'">'+sv[0]+"</b> • "+esc(RL[x.role]||x.role||"")+" • "+esc(PL[x.plat]||x.plat||"")+" • "+ago(x.t)+" पहले"+
+          '<div style="font-weight:700;font-size:.86rem;margin:4px 0 2px;color:#0f172a">'+esc(h.title||h.msg||"")+"</div>"+
+          row("क्या हुआ",h.what)+row("कहाँ (फ़ंक्शन)",h.fn||x.src)+row("स्क्रीन",x.where||x.screen)+row("इंस्टीट्यूट",instName(x),"#0f766e")+row("क्यों हुआ",h.why)+row("क्या करें",h.fix,"#166534")+
+          (tech?'<details style="margin-top:5px;color:#64748b;font-size:.7rem"><summary style="cursor:pointer">तकनीकी जानकारी</summary>'+tech+"</details>":"")+"</div>"}).join(""):"✅ Koi alert nahi.";
     }catch(e){var m=String(e&&e.message||e);box.textContent="Alerts nahi mile: "+m+(/Sirf owner/i.test(m)?" — Owner email Worker ki OWNER_EMAILS list me nahi hai (Cloudflare > Worker > Settings > Variables)":/BANK_KV|SERVICE_ACCOUNT/i.test(m)?" — Worker me BANK_KV + SERVICE_ACCOUNT_JSON set karein":"")}
   };
   window.ownerClearAlerts=async function(){ if(!confirm("Saare alerts clear karein?"))return; try{await call("/alerts/clear","POST");window.ownerLoadAlerts()}catch(e){alert("Clear nahi hua: "+(e&&e.message||e))} };

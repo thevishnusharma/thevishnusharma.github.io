@@ -62,7 +62,21 @@
     clearTimeout(flashT); flashT = setTimeout(function () { flashOk = false; paint(); }, 4500);
   }
   function settle(failed) { pending = Math.max(0, pending - 1); paint(); if (pending === 0 && !unknown && !offline()) { if (failed) { hadOffline = false; paint(); } else finishedOk(); } if (pending === 0) fireSynced(); }
-  function track(p) {
+  /* v467: write fail hone par ye batana ki KAUN SI collection (id chhupakar) aur KAUN SA function ne write kiya */
+  function pathOf(ref) {
+    try { var pa = ref && ref.path; if (!pa) return ""; return String(pa).split("/").map(function (seg, i) { return i % 2 ? "{id}" : seg; }).join("/").slice(0, 80); } catch (e) { return ""; }
+  }
+  function stackNow() { try { return new Error().stack || ""; } catch (e) { return ""; } }
+  /* permission-denied ka sabse aam karan: login token purana. Ek baar (5 min me) chup-chaap naya token le lo — agle write khud chal jayenge. */
+  var lastHeal = 0;
+  function healToken() {
+    try {
+      var n = Date.now(); if (n - lastHeal < 300000) return; lastHeal = n;
+      var a = window.vishnuFirebase && window.vishnuFirebase.auth, u = a && a.currentUser;
+      if (u && typeof u.getIdToken === "function") u.getIdToken(true).catch(function () {});
+    } catch (e) {}
+  }
+  function track(p, meta) {
     if (!p || typeof p.then !== "function") return;
     pending++; var slow = null;
     if (offline()) { hadOffline = true; notice(false); }
@@ -70,17 +84,21 @@
     paint();
     p.then(function () { clearTimeout(slow); settle(); }, function (e) {
       clearTimeout(slow); var wasOff = hadOffline; settle(true);
-      try { window.VSAlert && window.VSAlert.report("save", "Write reject: " + String((e && (e.code || e.message)) || "error"), {}, "error"); } catch (x) {}
+      try {
+        var rc = String((e && (e.code || e.message)) || "error"), mt = meta || {};
+        if (/permission/i.test(rc)) healToken();
+        window.VSAlert && window.VSAlert.report("save", "Write reject: " + rc, { ctx: "op=" + (mt.op || "") + " path=" + (mt.path || ""), stack: mt.stack || "" }, "error");
+      } catch (x) {}
       if (wasOff) toast("<b>The server did not accept one offline change</b><br>" + String((e && (e.code || e.message)) || "error").slice(0, 80));
     });
   }
-  function guard(p) { if (!window.__vsBg) track(p); return offline() ? Promise.resolve() : p; }
+  function guard(p, meta) { if (!window.__vsBg) track(p, meta); return offline() ? Promise.resolve() : p; }
 
   function wrapWrites(P, names) {
     if (!P) return;
     names.forEach(function (n) {
       var o = P[n]; if (typeof o !== "function" || o.__os) return;
-      P[n] = function () { return guard(o.apply(this, arguments)); }; P[n].__os = 1;
+      P[n] = function () { var meta = { op: n, path: pathOf(this), stack: stackNow() }; return guard(o.apply(this, arguments), meta); }; P[n].__os = 1;
     });
   }
   function wrapAdd(P) {
@@ -88,7 +106,7 @@
     var o = P.add;
     P.add = function (data) {
       if (offline()) { try { var ref = this.doc(); ref.set(data); return Promise.resolve(ref); } catch (e) {} }
-      var p = o.apply(this, arguments); track(p); return p;
+      var p = o.apply(this, arguments); track(p, { op: "add", path: pathOf(this), stack: stackNow() }); return p;
     }; P.add.__os = 1;
   }
   var installed = false;

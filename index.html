@@ -18,7 +18,7 @@
      aur Back button app ke andar peeche jata hai. -->
 <script src="inline/index-inline-02.js"></script>
 <script src="app-bridge.js"></script>
-<script src="error-reporter.js?v=1"></script>
+<script src="error-reporter.js?v=2"></script>
 <link rel="stylesheet" href="inline/index-inline-01.css?v=3">
 
   <meta charset="UTF-8" />
@@ -1484,6 +1484,29 @@ Explanation: दिल्ली भारत की राजधानी है
 2. समाजवाद पर एक निबंध लिखिए।
 Marks: 5
 Model Answer: समाजवाद एक आर्थिक व्यवस्था है जिसमें...</div>
+
+          <div id="bulk-ai-helper" style="background:#ecfeff;border:1px solid #a5f3fc;border-radius:10px;padding:12px;margin-bottom:14px;">
+            <div style="font-weight:800;color:#0e7490;margin-bottom:4px;">🤖 AI से Questions बनवाएँ (फोटो → Bulk Format)</div>
+            <ol style="margin:0 0 10px 18px;padding:0;font-size:.8rem;color:#334155;line-height:1.6;">
+              <li>नीचे वाली <b>Guide File</b> डाउनलोड करें (इसमें ऐप का पूरा फॉर्मेट, Hindi MCQ और Math LaTeX के नियम हैं)।</li>
+              <li>किसी भी AI चैट (ChatGPT / Gemini / Claude) में यह फाइल + प्रश्नों की फोटो डालें।</li>
+              <li>उसके साथ नीचे वाला Prompt Copy करके भेजें।</li>
+              <li>AI जो code block दे, उसे Copy करके नीचे <b>Paste Questions</b> में डालें और Preview दबाएँ।</li>
+            </ol>
+            <button type="button" class="btn-primary" style="width:100%;margin-bottom:10px;" onclick="downloadBulkAIGuide()">⬇️ AI Guide File Download (.txt)</button>
+            <label for="bulk-ai-prompt" style="font-size:.8rem;font-weight:700;color:#0e7490;">📋 AI के लिए Prompt (फाइल और फोटो के साथ भेजें)</label>
+            <textarea id="bulk-ai-prompt" readonly rows="10" style="width:100%;font-size:.8rem;line-height:1.5;margin-top:4px;background:#fff;">मैंने एक गाइड फाइल (Vishnu-Bulk-Upload-AI-Guide.txt) और प्रश्नों की फोटो/PDF भेजी है।
+
+1. पहले गाइड फाइल पूरी पढ़ो और उसका फॉर्मेट हूबहू follow करो।
+2. फोटो में जितने भी प्रश्न हैं, सब इसी फॉर्मेट में लिखो। एक भी प्रश्न मत छोड़ो।
+3. प्रश्न जिस भाषा में हैं (हिंदी या English) उसी भाषा में लिखो।
+4. गणित/विज्ञान के सूत्र LaTeX में \( ... \) के अंदर लिखो। हिंदी शब्द \( \) के अंदर मत डालना।
+5. सारे प्रश्न सिर्फ एक ही code block में दो, ताकि मैं एक टैप में Copy कर सकूँ। code block के अंदर कोई और टेक्स्ट मत लिखना।
+6. उत्तर फोटो में दिया हो तो वही लो, नहीं दिया हो तो खुद ध्यान से हल करके सही उत्तर लिखो।
+7. code block के बाहर सिर्फ एक छोटी लाइन में बताओ: कुल कितने प्रश्न हैं और किन प्रश्नों में चित्र लगाना पड़ेगा।</textarea>
+            <button type="button" class="btn-secondary" style="width:100%;margin-top:6px;" onclick="copyBulkAIPrompt()">📋 Prompt Copy करें</button>
+            <div id="bulk-ai-copy-status" style="display:none;font-size:.8rem;margin-top:6px;color:#0f766e;"></div>
+          </div>
 
           <div class="field-row" style="display:flex;gap:14px;flex-wrap:wrap;">
             <div style="flex:1;min-width:160px;">
