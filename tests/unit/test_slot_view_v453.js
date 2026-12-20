@@ -1,0 +1,23 @@
+/* v453: admin login + Student view => student kaam STUDENT slot se jaye (course change permission-denied fix), admin kaam admin slot se. */
+const fs = require("fs"), vm = require("vm"), assert = require("assert");
+const src = fs.readFileSync(require("path").join(__dirname, "../../firebase-config.js"), "utf8");
+const store = {};
+const mkApp = (name) => ({ name, firestore: () => ({ settings() {}, enablePersistence: () => Promise.resolve(), tag: name }), storage: () => ({}), auth: () => ({ tag: name, onIdTokenChanged() {}, onAuthStateChanged(cb) { cb({ uid: name }); return () => {}; } }) });
+const apps = {};
+const firebase = { apps: [], initializeApp(c, n) { n = n || "[DEFAULT]"; apps[n] = mkApp(n); this.apps.push(apps[n]); return apps[n]; }, app(n) { if (!apps[n || "[DEFAULT]"]) throw new Error("no app"); return apps[n || "[DEFAULT]"]; } };
+const win = { VS_CONFIG: { anonymousAuth: false, appCheck: { enabled: false } }, addEventListener() {}, fetch: undefined };
+const ctx = { window: win, firebase, location: { pathname: "/index.html" }, localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } }, console, setTimeout, Promise, JSON, Object };
+win.window = win; vm.createContext(ctx); ctx.window = win; vm.runInContext(src, ctx);
+const vf = win.vishnuFirebase; assert(vf.dual, "dual auth on");
+store["vishnu_admin_logged_in"] = "true"; vf.syncRole();
+assert.strictEqual(vf.db.tag, "[DEFAULT]", "admin screen => admin db");
+win.__vsViewStudent = true;
+assert.strictEqual(vf.db.tag, "[DEFAULT]", "student view but NO student session => admin db (login screen)");
+store["vishnu_student_session"] = "{}";
+assert.strictEqual(vf.db.tag, "student", "student view + session => student db");
+assert.strictEqual(vf.auth.tag, "student");
+win.__vsForceRole = "admin";
+assert.strictEqual(vf.db.tag, "[DEFAULT]", "force admin wins");
+win.__vsForceRole = null; win.__vsViewStudent = false;
+assert.strictEqual(vf.db.tag, "[DEFAULT]", "back to admin screen => admin db");
+console.log("ok");

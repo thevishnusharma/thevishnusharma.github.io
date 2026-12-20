@@ -190,12 +190,22 @@ try {
     function syncRole() { try { role = localStorage.getItem("vishnu_admin_logged_in") === "true" ? "admin" : "student"; } catch (e) {} return role; }
     syncRole();
     try { window.addEventListener("storage", function (ev) { if (!ev || ev.key === null || ev.key === "vishnu_admin_logged_in") syncRole(); }); } catch (e) {}
-    function cur() { return slots[window.__vsForceRole || role] || slots.admin; }
+    /* v453 ROOT FIX: pehle slot sirf "admin flag" se chunta tha. Admin login ke saath Student view kholne par student ka kaam
+       (course change, profile, tests) bhi ADMIN identity se jata tha => rules ne permission-denied diya aur admin/student session ulajhte the.
+       Ab: Student screen dikh rahi ho AUR student session maujood ho to STUDENT slot. Admin ke andar ke kaam (__vsForceRole / admin screen) pehle jaise admin slot. */
+    function stuSess() { try { return !!localStorage.getItem("vishnu_student_session"); } catch (e) { return false; } }
+    function cur() {
+      var f = window.__vsForceRole;
+      if (f) return slots[f] || slots.admin;
+      var r = role;
+      if (r === "admin" && dual && window.__vsViewStudent === true && stuSess()) r = "student";
+      return slots[r] || slots.admin;
+    }
 
     vf.apps = slots;
     vf.dual = dual;
     vf.syncRole = syncRole;
-    vf.currentRole = function () { return window.__vsForceRole || role; };
+    vf.currentRole = function () { var c = cur(); return (c && c.role) || window.__vsForceRole || role; };
     ["db", "storage", "auth", "authReady"].forEach(function (k) {
       Object.defineProperty(vf, k, { configurable: true, enumerable: true, get: function () { var c = cur(); return (c && c[k]) || null; }, set: function () {} });
     });

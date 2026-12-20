@@ -62,7 +62,7 @@
   function mins() { try { var v = parseInt(localStorage.getItem("vs_admin_idle_min"), 10); if (v >= 0 && v <= 600) return v; } catch (e) {} return 30; }
   function isAdmin() { try { return localStorage.getItem("vishnu_admin_logged_in") === "true"; } catch (e) { return false; } }
   function touch() { last = Date.now(); if (bar) { bar.remove(); bar = null; } }
-  ["pointerdown", "keydown", "touchstart", "wheel"].forEach(function (ev) { document.addEventListener(ev, touch, { passive: true, capture: true }); });
+  ["pointerdown", "pointermove", "keydown", "touchstart", "touchmove", "wheel", "click", "input", "focusin"].forEach(function (ev) { document.addEventListener(ev, touch, { passive: true, capture: true }); });
   window.addEventListener("scroll", function () { last = Date.now(); }, { passive: true, capture: true });
   function showBar(left) {
     if (!bar) {
@@ -74,13 +74,15 @@
     bar.textContent = "Suraksha ke liye admin logout ho raha hai (" + left + "s) — rukne ke liye tap karo";
   }
   function doLogout() {
+    try { if (window._vsWhy) window._vsWhy("idle-timeout"); } catch (e) {}
     var c = window.confirm; window.confirm = function () { return true; };
     try { if (typeof window.logoutAdmin === "function") window.logoutAdmin(); } catch (e) {}
     window.confirm = c;
   }
   function check() {
     var m = mins(); if (!m || !isAdmin() || document.hidden && false) { if (bar) touch(); return; }
-    var idle = Date.now() - last, lim = m * 60000;
+    /* v453: admin Student view me ho (student kaam kar raha ho / exam padh raha ho) to limit 4x — admin isi wajah se chupchaap logout nahi hona chahiye */
+    var idle = Date.now() - last, lim = m * 60000 * (window.__vsViewStudent === true ? 4 : 1);
     if (idle >= lim) { clearInterval(tick); doLogout(); }
     else if (idle >= lim - WARN_MS) showBar(Math.max(1, Math.ceil((lim - idle) / 1000)));
   }
