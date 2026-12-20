@@ -59,7 +59,7 @@
 (function () {
   "use strict";
   var WARN_MS = 30000, last = Date.now(), bar = null, tick = 0;
-  function mins() { try { var v = parseInt(localStorage.getItem("vs_admin_idle_min"), 10); if (v >= 0 && v <= 600) return v; } catch (e) {} return 30; }
+  function mins() { try { var v = parseInt(localStorage.getItem("vs_admin_idle_min"), 10); if (v >= 0 && v <= 1440) return v; } catch (e) {} try { var c = parseInt((window.VS_CONFIG || {}).adminIdleMinutes, 10); if (c >= 0 && c <= 1440) return c; } catch (e) {} return 480; }
   function isAdmin() { try { return localStorage.getItem("vishnu_admin_logged_in") === "true"; } catch (e) { return false; } }
   function touch() { last = Date.now(); if (bar) { bar.remove(); bar = null; } }
   ["pointerdown", "pointermove", "keydown", "touchstart", "touchmove", "wheel", "click", "input", "focusin"].forEach(function (ev) { document.addEventListener(ev, touch, { passive: true, capture: true }); });
@@ -141,4 +141,25 @@
       return /^(https?:|mailto:|tel:|blob:)$/.test(x.protocol) ? s : "";
     } catch (e) { return ""; }
   };
+})();
+
+
+/* ---- v463: admin kyun logout hua — agle load par chhoti patti (diagnosis + bharosa) ---- */
+(function () {
+  "use strict";
+  function run() {
+    try {
+      var raw = localStorage.getItem("vs_admin_logout_why"); if (!raw) return;
+      var r = JSON.parse(raw); localStorage.removeItem("vs_admin_logout_why");
+      if (!r || !r.why || Date.now() - Date.parse(r.at) > 180000 || /^logoutAdmin\(manual\)/.test(r.why)) return;
+      var w = String(r.why), m = "Admin logout ho gaya (" + w + ")";
+      if (w === "idle-timeout") m = "Kaafi der inactive rehne se admin suraksha ke liye logout hua.";
+      else if (/^stale-guard/.test(w)) m = "Is phone par admin ka login restore nahi ho paya, isliye logout hua. Dobara login karein.";
+      else if (/^forced:/.test(w)) m = "Admin ID/institute ki sthiti badalne se logout hua.";
+      var b = document.createElement("div");
+      b.style.cssText = "position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:2147483000;background:#0a2268;color:#fff;border-radius:14px;padding:11px 14px;font:600 13px/1.4 system-ui;box-shadow:0 8px 24px rgba(0,0,0,.25)";
+      b.textContent = m; document.body.appendChild(b); setTimeout(function () { b.remove(); }, 9000);
+    } catch (e) {}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
 })();

@@ -1568,7 +1568,7 @@ async function addOtpAuthClaim(env, sa, pid, uid, authTime) {
   const lr = await fetch(base + '/accounts:lookup', { method: 'POST', headers: H, body: JSON.stringify({ localId: [uid] }) });
   if (!lr.ok) throw new HttpErr(502, 'Account padh nahi paaye (' + lr.status + ')');
   const u = ((await lr.json()).users || [])[0]; let claims = {}; try { claims = JSON.parse((u && u.customAttributes) || '{}'); } catch (e) {}
-  const list = (Array.isArray(claims.otpAuth) ? claims.otpAuth : []).filter((x) => Number.isFinite(x)).slice(-4);
+  const list = (Array.isArray(claims.otpAuth) ? claims.otpAuth : []).filter((x) => Number.isFinite(x)).slice(-12);
   if (list.indexOf(authTime) < 0) list.push(authTime);
   claims.otpAuth = list;                           // is login-session (auth_time) ko OTP-verified likho; purane claims (vsRole etc.) jas ke tas
   const ur = await fetch(base + '/accounts:update', { method: 'POST', headers: H, body: JSON.stringify({ localId: uid, customAttributes: JSON.stringify(claims) }) });
