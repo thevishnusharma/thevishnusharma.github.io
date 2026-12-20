@@ -380,5 +380,62 @@ global.fetch = async (url, init = {}) => {
     assert.strictEqual((await (await callO('/admin/otp-config', { idToken: T })).json()).required, false);
     assert.strictEqual((await callO('/admin/otp-send', { idToken: T })).status, 403); assert.strictEqual(mails.length, 0);
   });
+
+  // ---- v466: admin password / Security PIN reset (composite-key bug) ----
+  const AR = { ...OTPENV };
+  const adminReset = (email, body) => callO('/student/admin-reset', { idToken: idTok({ email, sub: 'uid_' + email }), ...body }, { env: AR });
+  await t('admin reset: composite-key student (inst_A__mobile) ab mil jata hai (pehle "registered nahi" aata tha)', async () => {
+    reset(); sdoc('admins/ad@example.com', { active: true, instituteId: 'inst_A' });
+    sdoc('students/inst_A__9525208263', { name: 'V', instituteId: 'inst_A', mobile: '9525208263', hasPin: true });
+    sdoc('studentSecrets/inst_A__9525208263', { pw: 'old', pin: 'oldpin' });
+    const r = await adminReset('ad@example.com', { mobile: '9525208263', newPassword: 'New#pass99' });
+    assert.strictEqual(r.status, 200, await r.clone().text());
+    assert.notStrictEqual(store.get('studentSecrets/inst_A__9525208263').pw, 'old');
+    assert.strictEqual(store.get('studentSecrets/inst_A__9525208263').pin, 'oldpin', 'password reset PIN ko nahi chhoota');
+    assert.ok(!store.has('students/9525208263') && !store.has('studentSecrets/9525208263'), 'plain-key doc nahi banni chahiye');
+  });
+  await t('admin reset: purani plain-key (students/<mobile>) wala student bhi chalta hai', async () => {
+    reset(); sdoc('admins/ad@example.com', { active: true, instituteId: 'inst_A' });
+    sdoc('students/9525208263', { name: 'V', instituteId: 'inst_A', mobile: '9525208263' }); sdoc('studentSecrets/9525208263', { pw: 'old' });
+    assert.strictEqual((await adminReset('ad@example.com', { mobile: '9525208263', newPassword: 'New#pass99' })).status, 200);
+    assert.notStrictEqual(store.get('studentSecrets/9525208263').pw, 'old');
+  });
+  await t('admin reset: ek hi mobile do institutes me — sirf apne institute ka student badalta hai', async () => {
+    reset(); sdoc('admins/ad@example.com', { active: true, instituteId: 'inst_A' });
+    sdoc('students/inst_A__9525208263', { instituteId: 'inst_A', mobile: '9525208263' }); sdoc('studentSecrets/inst_A__9525208263', { pw: 'A_old' });
+    sdoc('students/inst_B__9525208263', { instituteId: 'inst_B', mobile: '9525208263' }); sdoc('studentSecrets/inst_B__9525208263', { pw: 'B_old' });
+    assert.strictEqual((await adminReset('ad@example.com', { mobile: '9525208263', newPassword: 'New#pass99' })).status, 200);
+    assert.notStrictEqual(store.get('studentSecrets/inst_A__9525208263').pw, 'A_old');
+    assert.strictEqual(store.get('studentSecrets/inst_B__9525208263').pw, 'B_old', 'doosre institute ka student safe');
+  });
+  await t('admin reset: dusre institute ka student (sirf B me hai) -> admin A reset nahi kar sakta', async () => {
+    reset(); sdoc('admins/ad@example.com', { active: true, instituteId: 'inst_A' });
+    sdoc('students/inst_B__9525208263', { instituteId: 'inst_B', mobile: '9525208263' }); sdoc('studentSecrets/inst_B__9525208263', { pw: 'B_old' });
+    const r = await adminReset('ad@example.com', { mobile: '9525208263', newPassword: 'New#pass99' });
+    assert.strictEqual(r.status, 404); assert.strictEqual(store.get('studentSecrets/inst_B__9525208263').pw, 'B_old');
+  });
+  await t('admin reset: PIN reset — pin/pinHash hat jate hain, hasPin=false, password same rehta hai', async () => {
+    reset(); sdoc('admins/ad@example.com', { active: true, instituteId: 'inst_A' });
+    sdoc('students/inst_A__9525208263', { instituteId: 'inst_A', mobile: '9525208263', hasPin: true, pinHash: 'x' }); sdoc('studentSecrets/inst_A__9525208263', { pw: 'keep', pin: 'oldpin', pinHash: 'y' });
+    const r = await adminReset('ad@example.com', { mobile: '9525208263', resetPin: true });
+    assert.strictEqual(r.status, 200); const j = await r.json(); assert.strictEqual(j.pinReset, true); assert.strictEqual(j.passwordReset, false);
+    const sec = store.get('studentSecrets/inst_A__9525208263'), st = store.get('students/inst_A__9525208263');
+    assert.strictEqual(sec.pw, 'keep'); assert.ok(sec.pin === undefined && sec.pinHash === undefined, 'PIN hat gaya');
+    assert.strictEqual(st.hasPin, false); assert.ok(st.pinHash === undefined);
+  });
+  await t('admin reset: password + PIN dono ek saath', async () => {
+    reset(); sdoc('admins/ad@example.com', { active: true, instituteId: 'inst_A' });
+    sdoc('students/inst_A__9525208263', { instituteId: 'inst_A', mobile: '9525208263', hasPin: true }); sdoc('studentSecrets/inst_A__9525208263', { pw: 'old', pin: 'oldpin' });
+    assert.strictEqual((await adminReset('ad@example.com', { mobile: '9525208263', newPassword: 'New#pass99', resetPin: true })).status, 200);
+    const sec = store.get('studentSecrets/inst_A__9525208263'); assert.notStrictEqual(sec.pw, 'old'); assert.strictEqual(sec.pin, undefined);
+  });
+  await t('admin reset: na password na PIN -> 400; band/non-admin -> 403', async () => {
+    reset(); sdoc('admins/ad@example.com', { active: true, instituteId: 'inst_A' }); sdoc('students/inst_A__9525208263', { instituteId: 'inst_A', mobile: '9525208263' }); sdoc('studentSecrets/inst_A__9525208263', { pw: 'old' });
+    assert.strictEqual((await adminReset('ad@example.com', { mobile: '9525208263' })).status, 400);
+    assert.strictEqual((await adminReset('random@example.com', { mobile: '9525208263', newPassword: 'New#pass99' })).status, 403);
+    sdoc('admins/off@example.com', { active: false, instituteId: 'inst_A' });
+    assert.strictEqual((await adminReset('off@example.com', { mobile: '9525208263', newPassword: 'New#pass99' })).status, 403);
+    assert.strictEqual(store.get('studentSecrets/inst_A__9525208263').pw, 'old');
+  });
   console.log('\n' + n + ' passed'); fs.unlinkSync(tmp);
 })();

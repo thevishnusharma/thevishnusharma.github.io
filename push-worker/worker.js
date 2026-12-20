@@ -1707,20 +1707,44 @@ async function authResetWithPin(request, env, body) {
 async function authAdminReset(request, env, body) {
   const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), u = await verifyIdToken(body.idToken, env.PROJECT_ID || sa.project_id), email = String(u.email || '').toLowerCase(), mobile = mobileOf(body.mobile);
   if (!email || !mobile) throw new HttpErr(403, 'Admin email login chahiye.');
-  pwPolicy(body.newPassword);
+  /* v466: password reset ya/aur Security PIN reset. PIN reset = purana PIN hata do; student agle login par apna naya PIN khud set karta hai. */
+  const doPw = typeof body.newPassword === 'string' && body.newPassword.length > 0, doPin = body.resetPin === true;
+  if (!doPw && !doPin) throw new HttpErr(400, 'Naya password likhein ya Security PIN reset chunein.');
+  if (doPw) pwPolicy(body.newPassword);
   const owners = String(env.OWNER_EMAILS || 'thevishnusharmaapp@gmail.com,thevishnusharmaapp@gmail.com').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
-  const st = await fsGetFields(env, 'students/' + mobile), sec = await fsGetFields(env, 'studentSecrets/' + mobile);
-  if (!st && !sec) throw new HttpErr(404, 'Ye mobile number kisi student ke record mein nahi mila.');
+  let ai = '';
   if (owners.indexOf(email) < 0) {
     const a = await adminFields(env, email);
     if (!a || !(a.active && a.active.booleanValue === true)) throw new HttpErr(403, 'Aap admin nahi hain ya account band hai.');
-    const ai = sFld(a, 'instituteId'), si = sFld(st, 'instituteId');
-    if (si && ai !== si) throw new HttpErr(403, 'Ye student aapke institute ka nahi hai.');
-  }
-  await fsSetFields(env, 'studentSecrets/' + mobile, { pw: await pwMake(env, body.newPassword), updatedAt: new Date() }, ['hash']);
-  if (st) await fsSetFields(env, 'students/' + mobile, {}, ['hash']).catch(() => {});
-  await rlClear(env, ['rl:m:' + mobile, 'rl:p:' + mobile]);
-  return { ok: true };
+    ai = sFld(a, 'instituteId') || '';
+  } else ai = instOf(body.instituteId);
+  /* v466 ROOT FIX: student ki doc ki key kai tarah ki ho sakti hai — sirf "<mobile>" ya institute-wali "<institute>__<mobile>". Pehle yahan sirf students/<mobile> dekha jaata tha,
+     isliye composite-key wale students ka reset "registered nahi" bol deta tha. Ab login/reset jaisi hi key-resolution (+ mobile field se backup search), aur hamesha admin ke institute tak seemit. */
+  const load = async (k) => { const s1 = await fsGetFields(env, 'students/' + k), s2 = await fsGetFields(env, 'studentSecrets/' + k); return (s1 || s2) ? { k, st: s1, sec: s2 } : null; };
+  const instMatch = (si) => !ai || !si || si === ai;
+  let hit = null;
+  if (/^\d{10}$/.test(mobile)) {
+    if (ai) {
+      hit = await load(ai + '__' + mobile);
+      if (!hit) { const h2 = await load(mobile); if (h2 && instMatch(sFld(h2.st || {}, 'instituteId'))) hit = h2; }
+    }
+    if (!hit) {
+      const docs = await fsQueryMobile(env, 'students', mobile).catch(() => []), cands = [];
+      for (const d of docs) { const p = fsDocPath(d), k = p.split('/')[1]; if (!k || !instMatch(sFld(d.fields || {}, 'instituteId'))) continue; cands.push({ k, si: sFld(d.fields || {}, 'instituteId') }); }
+      let pick = null;
+      if (cands.length === 1) pick = cands[0]; else if (cands.length > 1) { const same = ai ? cands.filter((c) => c.si === ai) : []; if (same.length === 1) pick = same[0]; else throw new HttpErr(409, 'Ye mobile number kai institutes me mila. Us institute ka admin login use karein.'); }
+      if (pick) hit = await load(pick.k);
+    }
+  } else { hit = await load(mobile); }
+  if (!hit) throw new HttpErr(404, 'Ye mobile number aapke institute ke student record mein nahi mila.');
+  const k = hit.k, si = sFld(hit.st || {}, 'instituteId');
+  if (ai && si && ai !== si) throw new HttpErr(403, 'Ye student aapke institute ka nahi hai.');
+  if (doPw) await fsSetFields(env, 'studentSecrets/' + k, { pw: await pwMake(env, body.newPassword), updatedAt: new Date() }, ['hash']);
+  if (doPin) await fsSetFields(env, 'studentSecrets/' + k, { updatedAt: new Date() }, ['pin', 'pinHash', 'pinProof']);
+  if (doPw) await revokeTrusted(env, k);
+  if (hit.st) await fsSetFields(env, 'students/' + k, doPin ? { hasPin: false } : {}, doPin ? ['hash', 'pinHash'] : ['hash']).catch(() => {});
+  await rlClear(env, ['rl:m:' + k, 'rl:p:' + k]);
+  return { ok: true, passwordReset: doPw, pinReset: doPin };
 }
 function fsDocumentUrl(pid, path) { return fsUrl(pid) + path.split('/').map(encodeURIComponent).join('/'); }
 async function fsQueryMobile(env, collectionId, mobile) {

@@ -158,7 +158,7 @@
       else if (/^forced:/.test(w)) m = "Admin ID/institute ki sthiti badalne se logout hua.";
       var b = document.createElement("div");
       b.style.cssText = "position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:2147483000;background:#0a2268;color:#fff;border-radius:14px;padding:11px 14px;font:600 13px/1.4 system-ui;box-shadow:0 8px 24px rgba(0,0,0,.25)";
-      b.textContent = m; document.body.appendChild(b); setTimeout(function () { b.remove(); }, 9000);
+      b.textContent = m + " (tap: details copy)"; b.onclick = function () { try { navigator.clipboard.writeText(localStorage.getItem("vs_auth_log") || "[]"); } catch (e) {} b.textContent = "Details copy ho gaye — mujhe bhej do"; }; document.body.appendChild(b); setTimeout(function () { b.remove(); }, 15000);
     } catch (e) {}
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();

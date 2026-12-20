@@ -1691,10 +1691,13 @@ B"></textarea>
             </div>
             <div class="field-row" style="margin:0;">
               <label for="admin-reset-student-pass">New Password</label>
-              <input id="admin-reset-student-pass" type="text" placeholder="Kam se kam 4 characters" style="max-width:200px;" />
+              <input id="admin-reset-student-pass" type="text" placeholder="Kam se kam 6 characters" style="max-width:200px;" />
             </div>
             <button type="button" id="admin-reset-student-btn" class="btn-primary" style="background:linear-gradient(135deg,#dc2626,#b91c1c);">Reset</button>
+            <button type="button" id="admin-reset-pin-btn" class="btn-secondary" onclick="adminResetStudentPin()">Sirf PIN reset</button>
           </div>
+          <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:.85rem;color:#7f1d1d;" for="admin-reset-pin-too"><input type="checkbox" id="admin-reset-pin-too" /> Security PIN bhi reset karo</label>
+          <p style="font-size:.78rem;color:#7f1d1d;margin:6px 0 0;">PIN reset hone par student agle login par apna naya 4-digit PIN khud set karega.</p>
         </div>
         </div>
         <!-- /Password Reset -->
@@ -2258,7 +2261,7 @@ B"></textarea>
 <script defer src="firebase-config.js"></script>
 <script defer src="records-lockdown.js"></script>
 <script defer src="vs-key.js"></script>
-<script defer src="server-auth.js"></script>
+<script defer src="server-auth.js?v=2"></script>
 <script defer src="otp-ui.js"></script>
 
 <!-- PERF FIX: 5 question-bank files (176 KiB combined — mathematics

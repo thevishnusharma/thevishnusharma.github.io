@@ -59,7 +59,7 @@
       }
       return j;
     },
-    adminReset: async function (mobile, newPassword) { return post("/student/admin-reset", { idToken: await idToken(true), mobile: mobile, newPassword: newPassword }); },
+    adminReset: async function (mobile, newPassword, resetPin) { return post("/student/admin-reset", { idToken: await idToken(true), mobile: mobile, newPassword: newPassword || "", resetPin: !!resetPin }); },
     institutes: async function () { if (window.VSInstitutes) { try { return await window.VSInstitutes.list(); } catch (e) {} } var j = await post("/student/institutes", {}); return j.institutes || []; },
     deleteMyAccount: function (mobile, confirmMobile, password, instituteId) { return postDelete({ mobile: mobile, confirmMobile: confirmMobile, password: password, instituteId: instituteId || undefined }); },
     adminDelete: async function (mobile, confirmMobile) { return postDelete({ idToken: await idToken(true), mobile: mobile, confirmMobile: confirmMobile }); },
