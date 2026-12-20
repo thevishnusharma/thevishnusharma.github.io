@@ -201,7 +201,24 @@
     var ref = db.collection("students").doc(key), ok = false, lastErr = null;
     try { await ref.set({ classId: nid, previousClassId: old, classChangedAt: Date.now() }, { merge: true }); ok = true; }
     catch (e1) { lastErr = e1; try { await ref.set({ classId: nid }, { merge: true }); ok = true; } catch (e2) { lastErr = e2; } }
-    if (!ok) { btn.disabled = false; return say("Course nahi badla" + (lastErr && lastErr.code === "permission-denied" ? " — server ne permission nahi di. Apne admin se class badalne ko kahein." : ": " + ((lastErr && lastErr.message) || "unknown error")), "err"); }
+    if (!ok) {
+      btn.disabled = false;
+      var denied = lastErr && lastErr.code === "permission-denied", why = "";
+      if (denied) {
+        /* v459: asli wajah dikhao (sirf message — behaviour same). Dono check chhote reads/token par hain. */
+        try {
+          var iid = sess.instituteId || null, ins = iid ? await db.collection("institutes").doc(iid).get() : null, al = ins && ins.exists ? ins.data().allowedClasses : null;
+          if (Array.isArray(al) && al.length && al.indexOf(nid) < 0) why = "Aapke institute me " + pfLabel(nid) + " allowed nahi hai. Admin se Institute settings me ye class add karwayein.";
+          else {
+            var au = window.vishnuFirebase && window.vishnuFirebase.auth, cu = au && au.currentUser;
+            if (!cu) why = "Login session nahi mila. Logout karke dobara login karein.";
+            else if (cu.getIdTokenResult) { var tr = await cu.getIdTokenResult(true), cm = (tr.claims || {}).mobile; if (!cm) why = "Login token me student ki pehchan nahi hai. Logout karke dobara login karein."; else if (String(cm) !== String(key)) why = "Token ka mobile (" + cm + ") aur account key (" + key + ") alag hain."; }
+          }
+        } catch (ed) { console.warn("[course] diag", ed); }
+        console.warn("[course] permission-denied", { key: key, to: nid, from: old, why: why });
+      }
+      return say("Course nahi badla" + (denied ? " — " + (why || "server ne permission nahi di (rules/institute check). Apne admin se class badalne ko kahein.") : ": " + ((lastErr && lastErr.message) || "unknown error")), "err");
+    }
     try { if (typeof window.setStudentSession === "function") window.setStudentSession(Object.assign({}, sess, { classId: nid })); } catch (e) {}
     try { localStorage.removeItem("vishnu_idcard_student_" + key); } catch (e) {}
     pfCur = nid; pfSet("pf-v-class", pfLabel(nid));
