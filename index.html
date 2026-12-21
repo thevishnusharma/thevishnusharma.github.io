@@ -1186,25 +1186,27 @@
           <div id="create-drafts-list" class="list-box"><p class="muted-text">No drafts.</p></div>
           <div id="create-drafts-legacy" style="margin-top:10px;"></div>
         </div>
-        <form id="test-form" class="card">
+        <form id="test-form" class="card" onreset="setTimeout(function(){syncDetailsFormState(null)},0)">
           <h3 class="section-title">Test Details</h3>
-          <p class="muted-text" style="margin:0 0 10px;">Yahan se sirf test ka naam, marks aur time set hota hai. Questions Paper Generator ke draft se aate hain; bina question ka (upcoming) test bhi bana sakte hain.</p>
+          <div id="details-required-banner" style="display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:.84rem;font-weight:600;line-height:1.5;">⚠️ Is test ko publish karne se pehle Test Details bharna <b>zaroori</b> hai. Neeche Duration, Marks aur Attempt Limit check/bharkar <b>💾 Save Details</b> (ya <b>Save Details &amp; Publish</b>) dabayein.</div>
+          <p class="muted-text" style="margin:0 0 10px;">Test publish hone se pehle yahan ki details bharna <b>compulsory</b> hai — test kitne minute ka hai, marks, attempt limit, negative marking, schedule sab yahin se set/edit hota hai. Questions Paper Generator ke draft se aate hain; bina question ka (upcoming) test bhi bana sakte hain.</p>
           <div class="field-row"><label for="test-title">Test Title</label><input id="test-title" type="text" required placeholder="e.g. Weekly Test 1" /></div>
           <div class="field-row">
             <label for="test-category">Category (optional)</label>
             <input id="test-category" type="text" placeholder="e.g. Percentage, Ratio and Proportion" />
           </div>
-          <div class="field-row"><label for="test-minutes">Duration (min)</label><input id="test-minutes" type="number" min="1" required placeholder="e.g. 30" /></div>
-          <div class="field-row"><label for="test-marks">Marks / Question (MCQ default 1)</label><input id="test-marks" type="number" value="1" step="0.25" /></div>
+          <div class="field-row"><label for="test-minutes">Duration (min) <span style="color:#dc2626">*</span></label><input id="test-minutes" type="number" min="1" required placeholder="e.g. 30" /></div>
+          <div class="field-row"><label for="test-marks">Marks / Question <span style="color:#dc2626">*</span></label><input id="test-marks" type="number" value="1" step="0.25" /></div>
           <div class="field-row">
-            <label for="test-attempt-limit">MCQ Attempt Limit (optional)</label>
-            <input id="test-attempt-limit" type="number" min="1" placeholder="e.g. 90 (blank = attempt all MCQs)" />
+            <label for="test-attempt-limit">MCQ Attempt Limit <span style="color:#dc2626">*</span></label>
+            <input id="test-attempt-limit" type="number" min="1" placeholder="e.g. 90 (kitne MCQ attempt kar sakte hain)" oninput="if(this.value){var a=document.getElementById('test-attempt-all');if(a)a.checked=false}" />
+            <label style="display:flex;align-items:center;gap:8px;font-size:.82rem;margin-top:6px;font-weight:600;"><input type="checkbox" id="test-attempt-all" onchange="var l=document.getElementById('test-attempt-limit');l.disabled=this.checked;if(this.checked)l.value=''" /> Sabhi MCQ attempt karne hain (koi limit nahi)</label>
           </div>
           <div class="field-row">
             <label for="test-subjective-marks">Subjective Marks (optional)</label>
             <input id="test-subjective-marks" type="number" min="0" step="0.5" placeholder="e.g. 60 (if the paper also has subjective questions)" />
           </div>
-          <div class="hidden">
+          <div>
             <div class="field-row">
               <label for="test-negative-enabled">Negative Marking</label>
 
@@ -1302,7 +1304,8 @@
           <div id="draft-list" class="list-box"></div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px;">
             <button type="submit" class="btn-primary">💾 Save Test</button>
-            <button type="button" id="save-draft-btn" class="btn-draft">📝 Save as Draft</button>
+            <button type="button" id="save-draft-btn" class="btn-draft">📝 Save Details as Draft</button>
+            <button type="button" id="save-publish-btn" class="btn-primary" style="display:none;background:linear-gradient(135deg,#16a34a,#15803d);" onclick="saveDetailsAndPublish()">🚀 Save Details &amp; Publish</button>
           </div>
           <div id="draft-save-status" style="display:none;margin-top:8px;padding:8px 12px;border-radius:8px;font-size:.85rem;font-weight:600;"></div>
         </form>
