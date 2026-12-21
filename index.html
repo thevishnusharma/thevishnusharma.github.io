@@ -124,7 +124,7 @@
        wait nahi karta (already-loaded system font se turant dikhta
        hai, font/theme aane par seamlessly switch ho jaata hai). -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Cinzel:wght@700&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
   <!-- PERF FIX: yeh 3 CSS files sirf Admin/Owner-side panels
        (Creative Dashboard cards, Exam Manager, ID Card generator) ke
        liye hain — jo student ke normal login/test-taking screen par
@@ -1632,7 +1632,7 @@ B"></textarea>
                 <input type="checkbox" id="bulk-select-all" checked onchange="toggleAllBulkRows(this.checked)" /> Select all
               </label>
             </div>
-            <div style="max-height:420px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px;">
+            <div id="bulk-preview-box" class="bulk-preview-box">
               <table style="width:100%;border-collapse:collapse;font-size:.82rem;" id="bulk-preview-table">
                 <thead style="background:#f1f5f9;position:sticky;top:0;">
                   <tr>
