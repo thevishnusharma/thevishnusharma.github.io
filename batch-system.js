@@ -377,6 +377,7 @@
   function subjOf(b) { return Array.isArray(b.subjects) ? b.subjects : []; }
   function vBatches(m) {
     topBtn("+ Create Batch", function () { batchForm(null); });
+    topBtn("💳 Payments", function () { window.VSPay && window.VSPay.adminPanel(); });
     var q = (A.f.q || "").toLowerCase(), s = A.f.s || "all";
     var rows = A.batches.filter(function (b) { return (s === "all" || b.status === s) && (!q || (b.name + b.code).toLowerCase().indexOf(q) > -1); }).sort(function (a, b) { return ms(b.createdAt) - ms(a.createdAt); });
     m.innerHTML = '<div class="bm-tools"><input id="bm-q" placeholder="Batch khojein…" value="' + esc(A.f.q || "") + '"><select id="bm-s">' + [["all", "Sabhi"], ["active", "Active"], ["inactive", "Inactive"], ["upcoming", "Upcoming"], ["archived", "Archived"]].map(function (o) { return '<option value="' + o[0] + '"' + (s === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' +
@@ -396,10 +397,10 @@
       { k: "desc", l: "Description", t: "textarea" }, { k: "imgf", l: "Batch Image (optional)", t: "file", acc: "image/*" }, { k: "teachersTxt", l: "Teachers (naam, comma se alag)", p: "Vikash Sir, Pooja Ma'am" },
       { k: "sd", l: "Start Date", t: "date", r: 1 }, { k: "ed", l: "End Date", t: "date", r: 1 },
       { k: "type", l: "Batch Type", t: "select", o: [["live", "Live Batch"], ["recorded", "Recorded Batch"], ["hybrid", "Hybrid (Live + Recorded)"]] },
-      { k: "enrollment", l: "Student Enrollment", t: "select", o: [["request", "Students request bhej sakte hain (admin approve karega)"], ["closed", "Band — sirf admin enroll kare"]] }, { k: "limit", l: "Enrollment Limit (khaali = unlimited)", t: "number" }, { k: "status", l: "Status", t: "select", o: ["active", "inactive", "upcoming"] }
+      { k: "enrollment", l: "Student Enrollment", t: "select", o: [["request", "Students request bhej sakte hain (admin approve karega)"], ["closed", "Band — sirf admin enroll kare"]] }, { k: "limit", l: "Enrollment Limit (khaali = unlimited)", t: "number" }, { k: "fee", l: "Batch Fee ₹ (0 ya khaali = free)", t: "number" }, { k: "installments", l: "Kitni kist me (1 = ek baar me, max 12)", t: "number" }, { k: "kistDays", l: "Do kist ke beech kitne din (khaali = 30) — na bharne par batch lock", t: "number" }, { k: "status", l: "Status", t: "select", o: ["active", "inactive", "upcoming"] }
     ], v, function (o) {
       if (o.ed < o.sd) { toast("End Date, Start Date se pehle nahi ho sakti"); return false; }
-      var data = { name: o.name, code: o.code, classLabel: o.classLabel, subjects: o.subjectsTxt.split(",").map(function (x) { return x.trim(); }).filter(Boolean), desc: o.desc, teachers: o.teachersTxt.split(",").map(function (x) { return x.trim(); }).filter(Boolean), startDate: o.sd, endDate: o.ed, type: o.type, enrollment: o.enrollment || "request", fee: 0, limit: o.limit ? Math.max(1, +o.limit) : 0, status: o.status, published: o.status !== "inactive", instituteId: A.inst, updatedAt: FV().serverTimestamp() };
+      var data = { name: o.name, code: o.code, classLabel: o.classLabel, subjects: o.subjectsTxt.split(",").map(function (x) { return x.trim(); }).filter(Boolean), desc: o.desc, teachers: o.teachersTxt.split(",").map(function (x) { return x.trim(); }).filter(Boolean), startDate: o.sd, endDate: o.ed, type: o.type, enrollment: o.enrollment || "request", fee: Math.max(0, Math.round(+o.fee || 0)), installments: Math.max(1, Math.min(12, Math.round(+o.installments || 1))), kistDays: Math.max(1, Math.min(365, Math.round(+o.kistDays || 30))), limit: o.limit ? Math.max(1, +o.limit) : 0, status: o.status, published: o.status !== "inactive", instituteId: A.inst, updatedAt: FV().serverTimestamp() };
       var imgP = o.imgf ? shrink(o.imgf, 640, 90000).then(function (u) { data.image = u; }) : Promise.resolve();
       return imgP.then(function () {
       var p = b ? bref(A.inst, b.id).update(data) : bref(A.inst).add(Object.assign(data, { enrolledCount: 0, createdAt: FV().serverTimestamp(), createdBy: adminEmail() }));
@@ -835,9 +836,9 @@ function vTests(m) {
     if (h === "my") body = S.batches.length ? S.batches.map(function (b) { var l = liveOf(b), n = nextOf(b); return '<div class="bm-bcard" data-b="' + b.id + '">' + (b.image ? '<img class="bx-bimg" loading="lazy" decoding="async" src="' + esc(b.image) + '" alt="">' : "") + '<span class="bm-tag"' + (l ? ' style="background:#ef4444"' : "") + '>' + (l ? "Live Now" : { live: "Live Batch", recorded: "Recorded", hybrid: "Hybrid" }[b.type] || "Batch") + '</span><b>' + esc(b.name) + '</b><small>' + esc(subjOf(b).join(" • ")) + '</small><div class="bm-meta"><span> ' + (b.enrolledCount || 0) + (b.limit ? "/" + b.limit : "") + '</span><span>' + (n ? "⏰ " + fdate(n.scheduledAt) : "Koi upcoming class nahi") + '</span></div><div class="bm-xcard" data-xc="' + b.id + '"></div></div>'; }).join("") :
       '<div class="bm-empty">Abhi aap kisi batch me enrolled nahi hain.<br>"Available" tab se enroll request bhejein.</div>';
     else body = av.length ? av.map(function (b) {
-      var full = b.limit && (b.enrolledCount || 0) >= b.limit, act = !S.reqDone ? '<span class="bm-badge">⏳ Checking…</span>' : b.req === "pending" ? '<span class="bm-badge o">⏳ Request pending — admin approve karega</span>' : b.req === "rejected" ? '<span class="bm-badge r">Request reject hui — admin se baat karein</span>' : b.enrollment === "closed" ? '<span class="bm-badge">Enrollment band hai</span>' : full ? '<span class="bm-badge r">Batch full</span>' : '<button class="bm-btn sm" data-rq="' + b.id + '">' + "Enroll Request bhejein" + '</button>';
-      return '<div class="bm-bcard" style="cursor:default"><span class="bm-tag" style="background:#3d5a80">' + ({ live: "Live Batch", recorded: "Recorded", hybrid: "Hybrid" }[b.type] || "Batch") + '</span><b>' + esc(b.name) + '</b><small>' + esc(subjOf(b).join(" • ")) + '</small><div class="bm-meta"><span> ' + (b.enrolledCount || 0) + (b.limit ? "/" + b.limit : "") + '</span><span> ' + esc(b.startDate || "") + '</span><span>Free</span></div><div style="margin-top:10px">' + act + '</div></div>'; }).join("") : '<div class="bm-empty">Abhi koi naya batch available nahi hai.</div>';
-    o.innerHTML = '<div class="bm-sh"><b>Batch</b><button data-rf title="Refresh">🔄</button><button data-x>✕</button></div>' +
+      var full = b.limit && (b.enrolledCount || 0) >= b.limit, act = !S.reqDone ? '<span class="bm-badge">⏳ Checking…</span>' : b.req === "pending" ? '<span class="bm-badge o">⏳ Request pending — admin approve karega</span>' : b.req === "rejected" ? '<span class="bm-badge r">Request reject hui — admin se baat karein</span>' : b.enrollment === "closed" ? '<span class="bm-badge">Enrollment band hai</span>' : full ? '<span class="bm-badge r">Batch full</span>' : +b.fee > 0 ? '<button class="bm-btn sm" data-buy="' + b.id + '">₹' + (+b.fee) + (b.installments > 1 ? " (" + (+b.installments) + " kist)" : "") + ' — Khareedein</button>' : '<button class="bm-btn sm" data-rq="' + b.id + '">' + "Enroll Request bhejein" + '</button>';
+      return '<div class="bm-bcard" style="cursor:default"><span class="bm-tag" style="background:#3d5a80">' + ({ live: "Live Batch", recorded: "Recorded", hybrid: "Hybrid" }[b.type] || "Batch") + '</span><b>' + esc(b.name) + '</b><small>' + esc(subjOf(b).join(" • ")) + '</small><div class="bm-meta"><span> ' + (b.enrolledCount || 0) + (b.limit ? "/" + b.limit : "") + '</span><span> ' + esc(b.startDate || "") + '</span><span>' + (+b.fee > 0 ? '₹' + (+b.fee) : 'Free') + '</span></div><div style="margin-top:10px">' + act + '</div></div>'; }).join("") : '<div class="bm-empty">Abhi koi naya batch available nahi hai.</div>';
+    o.innerHTML = '<div class="bm-sh"><b>Batch</b><button data-fee title="Meri Fees" aria-label="Meri Fees">💳</button><button data-rf title="Refresh">🔄</button><button data-x>✕</button></div>' +
       (live.length ? '<div class="bm-next"><div> <b>Live Now:</b> ' + esc(live[0].title) + '</div><button data-j>Join Now</button></div>' : "") +
       '<div class="bm-tabs"><button data-h="my"' + (h === "my" ? ' class="on"' : "") + '>My Batches (' + S.batches.length + ')</button><button data-h="avail"' + (h === "avail" ? ' class="on"' : "") + '>Available (' + av.length + ')</button></div>' + body;
     o.querySelector("[data-x]").onclick = function () { closeStudent(); var hm = $('#sn-nav [data-k="home"]'); hm && hm.click(); };
@@ -845,6 +846,9 @@ function vTests(m) {
     o.querySelectorAll("[data-h]").forEach(function (t) { t.onclick = function () { S.h = t.dataset.h; sHome(); }; });
     o.querySelectorAll("[data-b]").forEach(function (c) { c.onclick = function () { S.tab = EXT.studentTabs.subjects ? "subjects" : "overview"; sBatch(c.dataset.b); }; });
     o.querySelectorAll("[data-rq]").forEach(function (c) { c.onclick = function () { c.disabled = true; reqEnroll(c.dataset.rq); }; });
+    o.querySelectorAll("[data-buy]").forEach(function (c) { c.onclick = function () { window.VSPay && window.VSPay.buyBatch(c.dataset.buy, c); }; });
+    h === "my" && window.VSPay && window.VSPay.markLocked(o);
+    var fe = o.querySelector("[data-fee]"); fe && (fe.onclick = function () { window.VSPay && window.VSPay.myFees(); });
     var j = o.querySelector("[data-j]"); j && (j.onclick = function () { sJoin(live[0]); });
     try { EXT.hooks.cards && EXT.hooks.cards(S.batches, o, ctx()); } catch (e) { console.warn("[batch cards hook]", e); }
   }
@@ -938,16 +942,6 @@ function vTests(m) {
   function check() {
     /* v429: desktop-view (980px) band — admin ab phone par bhi apni chaudai me fit hota hai (mobile-first). Purani chali hui meta wapas theek ki jaati hai. */
     if (on) { on = false; meta().setAttribute("content", ORIG || "width=device-width, initial-scale=1.0"); document.documentElement.classList.remove("bm-deskview"); }
-    return;
-    var open = !!document.getElementById("bm-admin");
-    if (open && !on && smallScreen()) {
-      on = true; var m = meta(); if (ORIG === null) ORIG = m.getAttribute("content") || "width=device-width, initial-scale=1.0";
-      m.setAttribute("content", "width=" + DESK_W + ",minimum-scale=0.1,maximum-scale=5,user-scalable=yes");
-      document.documentElement.classList.add("bm-deskview");
-    } else if (!open && on) {
-      on = false; meta().setAttribute("content", ORIG || "width=device-width, initial-scale=1.0");
-      document.documentElement.classList.remove("bm-deskview");
-    }
   }
   function start() { try { new MutationObserver(check).observe(document.body, { childList: true }); check(); } catch (e) {} }
   document.body ? start() : document.addEventListener("DOMContentLoaded", start);

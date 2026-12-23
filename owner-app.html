@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.google.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: blob: data:; frame-src 'self' https: blob: data:; worker-src 'self' blob: https://cdnjs.cloudflare.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.google.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://apis.google.com https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: blob: data:; frame-src 'self' https: blob: data:; worker-src 'self' blob: https://cdnjs.cloudflare.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="safe-html.js"></script>
 <script src="vs-skeleton.js?v=1"></script>
@@ -173,6 +173,7 @@
 <link rel="stylesheet" href="smooth-ui.css?v=1">
 <link rel="stylesheet" href="neumorphism.css?v=1">
 <link rel="stylesheet" href="aqua-theme.css?v=1">
+<link rel="stylesheet" href="no-select.css">
 </head>
 <body>
 <div class="oa-shell">
@@ -283,6 +284,9 @@
 <script src="app-config.js"></script>
 <script src="firebase-config.js"></script>
 <script src="owner-panel.js"></script>
+<script src="razorpay-pay.js"></script>
+<button type="button" id="vs-owner-pay" style="display:none;position:fixed;right:14px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:2147482000;border:0;border-radius:999px;padding:11px 16px;background:#2563eb;color:#fff;font-weight:700;box-shadow:0 6px 18px rgba(37,99,235,.4)" onclick="VSPay.ownerPanel()">💳 Razorpay</button>
+<script>setInterval(function(){try{var a=window.vishnuFirebase&&window.vishnuFirebase.auth,u=a&&a.currentUser;document.getElementById("vs-owner-pay").style.display=u&&u.email?"block":"none"}catch(e){}},1500);</script>
 <script src="owner-push.js"></script>
 <script src="owner-wizard.js"></script>
 <script src="owner-demo.js"></script>

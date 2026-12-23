@@ -5,7 +5,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
 
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://www.google.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: blob: data:; frame-src 'self' https: blob: data:; worker-src 'self' blob: https://cdnjs.cloudflare.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://www.google.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://apis.google.com https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: blob: data:; frame-src 'self' https: blob: data:; worker-src 'self' blob: https://cdnjs.cloudflare.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="safe-html.js"></script>
 <script src="vs-skeleton.js?v=1"></script>
@@ -40,7 +40,7 @@
        ══════════════════════════════════════════════════════════════ -->
   <script src="inline/index-inline-03.js"></script>
 
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#e4eeff" />
   <!-- PERF FIX: splash-screen.jpg hi is page ka LCP (Largest Contentful
        Paint) element hai, lekin <body> mein kaafi neeche (~165 lines)
@@ -163,6 +163,7 @@
   <link rel="stylesheet" href="push-menu.css?v=15">
   <link rel="stylesheet" href="vs-ui.css?v=4">
   <link rel="stylesheet" href="app-revamp.css?v=3">
+<link rel="stylesheet" href="no-select.css">
 </head>
 <body>
 
@@ -1476,7 +1477,7 @@
         <div class="card">
           <h3 class="section-title">📦 Bulk Question Upload</h3>
           <p class="muted-text">Paste many questions at once. Format:</p>
-          <div style="font-size:.78rem;color:#64748b;background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-family:monospace;white-space:pre-wrap;">1. भारत की राजधानी क्या है?
+          <div class="vs-selectable" style="font-size:.78rem;color:#64748b;background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-family:monospace;white-space:pre-wrap;">1. भारत की राजधानी क्या है?
 A) दिल्ली
 B) मुंबई
 C) पटना
@@ -2359,7 +2360,8 @@ B"></textarea>
 <script defer src="vs-files.js?v=1"></script>
 <script defer src="drive-upload.js?v=1"></script>
 <script defer src="lock-config.js?v=1"></script>
-<script defer src="app-lock.js?v=1"></script>
+<script defer src="razorpay-pay.js"></script>
+<script defer src="app-lock.js?v=2"></script>
 <script defer src="branding.js?v=3"></script>
 <script defer src="practice-multi.js?v=2"></script>
 <script defer src="my-mistakes.js?v=2"></script>

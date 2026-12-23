@@ -60,13 +60,13 @@
     if (old && shownFor === key) return;
     old && old.remove(); shownFor = key;
     var o = document.createElement("div"); o.id = "vs-lock-overlay";
-    o.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#0b0a1f;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif;";
+    o.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#0b0a1f;color:#fff;display:flex;align-items:safe center;justify-content:center;overflow:auto;padding:24px;text-align:center;font-family:system-ui,sans-serif;";
     var logo = b && b.logoDataUrl ? '<img src="' + esc(b.logoDataUrl) + '" style="width:84px;height:84px;object-fit:contain;border-radius:18px;background:#fff;padding:6px;margin-bottom:14px;">' : "";
     var nm = esc(b && b.name || "Institute");
     var title, msg, btns;
     if (kind === "expired") {
       title = nm + " plan has expired";
-      msg = "Is institute ka subscription expire ho gaya hai. Renew ke liye apne institute (owner) se sampark karein. Renew hote hi app apne aap khul jaayega.";
+      msg = "Is institute ka subscription expire ho gaya hai. Admin neeche se plan chunkar Razorpay se renew kar sakte hain. Payment hote hi app apne aap khul jaayega.";
       btns = '<button id="vs-lock-retry" style="margin-top:18px;padding:11px 22px;border:0;border-radius:10px;background:#243b5a;color:#fff;font-size:1rem;">🔄 Check again</button>';
     } else if (kind === "suspended") {
       title = nm + " app is currently unavailable";
@@ -79,6 +79,7 @@
     }
     o.innerHTML = '<div style="max-width:340px;">' + logo + '<h2 style="margin:0 0 10px;font-size:1.25rem;">' + title + '</h2><p style="margin:0;opacity:.8;line-height:1.5;font-size:.95rem;">' + msg + '</p>' + btns + "</div>";
     document.body.appendChild(o);
+    if (kind === "expired" && window.VSPay) { var pb = document.createElement("div"); o.firstChild.appendChild(pb); window.VSPay.renew(pb, extra, o); }
     var r = o.querySelector("#vs-lock-retry"); if (r) r.onclick = function () { r.textContent = "Checking…"; (window.VSBrand ? window.VSBrand.load(extra, true) : Promise.resolve()).then(function () { location.reload(); }, function () { location.reload(); }); };
     var l = o.querySelector("#vs-lock-logout"); if (l) l.onclick = function () {
       try { if (typeof logoutStudent === "function") logoutStudent(); } catch (e) {}
@@ -94,10 +95,11 @@
     if (!exp) { if (el) el.remove(); return; }
     var left = Math.ceil((exp - Date.now()) / 86400000);
     if (left > 7) { if (el) el.remove(); return; }
-    var txt = left > 0 ? "⚠️ Your plan " + left + " days — contact the owner to renew." :
-      "⚠️ Your plan has expired — " + Math.max(0, Math.ceil((exp + grace - Date.now()) / 86400000)) + " days left before the app is disabled. Please renew now.";
+    var txt = left > 0 ? "⚠️ Your plan " + left + " days — tap here to renew." :
+      "⚠️ Your plan has expired — " + Math.max(0, Math.ceil((exp + grace - Date.now()) / 86400000)) + " days left before the app is disabled. Tap here to renew.";
     if (!el) { el = document.createElement("div"); el.id = "vs-lock-banner"; el.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:2147482000;background:#b45309;color:#fff;text-align:center;padding:8px 12px;font:600 .82rem system-ui,sans-serif;"; document.body.appendChild(el); }
     el.textContent = txt;
+    el.onclick = function () { var id = sessId().admin; if (id && window.VSPay) window.VSPay.openRenew(id); };
   }
 
   /* ---------- main check ---------- */

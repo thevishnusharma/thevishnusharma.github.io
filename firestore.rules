@@ -377,8 +377,10 @@ service cloud.firestore {
     //       aur Firestore ki 10 document-access limit paar ho jaati thi (unenrolled student ka batch header deny ho raha tha).
     function isBatchMember(instituteId, batchId) {
       let m = sessMobile();
+      // v471: kist ki aakhri tareekh (lockAt) nikal gayi to batch LOCK. lockAt sirf Worker (payment) / admin likhta hai.
       return m != null &&
-        exists(/databases/$(database)/documents/institutes/$(instituteId)/batches/$(batchId)/members/$(m));
+        exists(/databases/$(database)/documents/institutes/$(instituteId)/batches/$(batchId)/members/$(m)) &&
+        get(/databases/$(database)/documents/institutes/$(instituteId)/batches/$(batchId)/members/$(m)).data.get('lockAt', timestamp.date(2999, 1, 1)) > request.time;
     }
     function isInstStudent(instituteId) {
       let m = sessMobile();

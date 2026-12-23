@@ -45,7 +45,7 @@ async function appCheckResult(request, env, pathname) {
   const mode = String(env.APPCHECK_MODE || 'off').toLowerCase();
   if (mode !== 'monitor' && mode !== 'enforce') return null;
   const m = request.method;
-  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || pathname === '/broadcast' || pathname === '/institute-meta' || pathname === '/csp-report' || pathname === '/drive/handoff') return null;   // /broadcast: GitHub Action, apna secret
+  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || pathname === '/broadcast' || pathname === '/institute-meta' || pathname === '/csp-report' || pathname === '/drive/handoff' || pathname === '/pay/webhook') return null;   // /broadcast: GitHub Action, apna secret
   let pid = env.PROJECT_ID;
   if (!pid && env.SERVICE_ACCOUNT_JSON) { try { pid = JSON.parse(env.SERVICE_ACCOUNT_JSON).project_id; } catch (e) {} }
   if (!pid) return 'no-project';
@@ -616,6 +616,7 @@ async function aiCallCheckAudience(env, student, call) {
   if (call.batchId) {
     const member = await fsGetFields(env, 'institutes/' + encodeURIComponent(call.instituteId) + '/batches/' + encodeURIComponent(call.batchId) + '/members/' + encodeURIComponent(student.mobile));
     if (!member) throw new HttpErr(403, 'Ye call aapke batch ke liye nahi hai');
+    if (member.lockAt && Date.parse(member.lockAt.timestampValue) <= Date.now()) throw new HttpErr(403, 'Kist baaki hai — batch lock hai');
   }
 }
 function aiCallTarget(body) {
@@ -3206,6 +3207,208 @@ async function retentionSweep(env, nowMs) {
   return { scanned: docs.length, deleted, rescued };
 }
 
+/* ================= v470: RAZORPAY ================= 
+   Secrets (Cloudflare): RZP_KEY_ID, RZP_KEY_SECRET, RZP_WEBHOOK_SECRET. Secret kabhi app me nahi jata.
+   Renewal -> Owner ka account. Batch fee -> Route transfer se institute admin ke Linked Account me.
+   Rakam hamesha yahin (server) tay hoti hai. Naye collections (payments, payConfig, payAccounts, feeLedger, paySubs) sirf Worker padhta/likhta hai. */
+const PAY_DEFAULT = { day: 49, month: 999, year: 9999, gw: 2, own: 1 };   // batch fee: gw% Razorpay ke liye + own% developer; baaki institute admin
+const PAY_NEVER = Date.UTC(2999, 0, 1);
+const PAY_GST = 0.18, PAY_ROUTE = 0.0025;   // Razorpay fee par 18% GST; Route transfer fee 0.25% (+GST)
+/* v472: admin ka hissa (paise) — Razorpay gateway fee + GST + Route fee kaatne ke BAAD developer ko poora own% bache */
+function payShare(amount, gw, own) { return Math.floor(amount * (1 - (Number(gw) / 100) * (1 + PAY_GST) - Number(own) / 100) / (1 + PAY_ROUTE * (1 + PAY_GST))); }
+const payEnc = (v) => v === null || v === undefined ? { nullValue: null } : v instanceof Date ? { timestampValue: v.toISOString() } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : Array.isArray(v) ? { arrayValue: { values: v.map(payEnc) } } : typeof v === 'object' ? { mapValue: { fields: payFields(v) } } : { stringValue: String(v) };
+const payFields = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, payEnc(v)]));
+const payDec = (v) => !v ? undefined : 'stringValue' in v ? v.stringValue : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue : 'booleanValue' in v ? v.booleanValue : 'arrayValue' in v ? (v.arrayValue.values || []).map(payDec) : 'mapValue' in v ? payObj(v.mapValue.fields) : 'timestampValue' in v ? v.timestampValue : null;
+const payObj = (f) => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, payDec(v)]));
+async function payDb(env) {
+  if (!env.SERVICE_ACCOUNT_JSON) throw new HttpErr(500, 'SERVICE_ACCOUNT_JSON secret set nahi hai');
+  const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), at = await googleAccessToken(sa), pid = env.PROJECT_ID || sa.project_id;
+  const root = 'projects/' + pid + '/databases/(default)/documents', base = 'https://firestore.googleapis.com/v1/' + root, H = { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' };
+  return {
+    name: (p) => root + '/' + p,
+    async get(p) { const r = await fetch(base + '/' + p, { headers: H }); if (r.status === 404) return null; if (!r.ok) throw new HttpErr(502, 'Firestore ' + r.status); const j = await r.json(); return { ...payObj(j.fields), _ut: j.updateTime }; },
+    async set(p, o) { const mask = Object.keys(o).map((k) => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&'); const r = await fetch(base + '/' + p + '?' + mask, { method: 'PATCH', headers: H, body: JSON.stringify({ fields: payFields(o) }) }); if (!r.ok) throw new HttpErr(502, 'Firestore write fail ' + r.status); },
+    async commit(writes) { const r = await fetch(base + ':commit', { method: 'POST', headers: H, body: JSON.stringify({ writes }) }); return r.ok ? 200 : r.status; },
+    async query(col, field, value, limit, order) {
+      const q = { from: [{ collectionId: col }], limit: limit || 100 };
+      if (field) q.where = { fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: payEnc(value) } }; else if (order) q.orderBy = [{ field: { fieldPath: order }, direction: 'DESCENDING' }];
+      const r = await fetch(base + ':runQuery', { method: 'POST', headers: H, body: JSON.stringify({ structuredQuery: q }) }); if (!r.ok) throw new HttpErr(502, 'Firestore query ' + r.status);
+      return (await r.json()).filter((x) => x.document).map((x) => ({ id: x.document.name.split('/').pop(), ...payObj(x.document.fields) }));
+    }
+  };
+}
+const payUpdate = (db, p, o, cond, transforms) => ({ update: { name: db.name(p), fields: payFields(o) }, updateMask: { fieldPaths: Object.keys(o) }, ...(cond ? { currentDocument: cond } : {}), ...(transforms ? { updateTransforms: transforms } : {}) });
+async function rzp(env, path, body) {
+  if (!env.RZP_KEY_ID || !env.RZP_KEY_SECRET) throw new HttpErr(503, 'Razorpay abhi setup nahi hua (Worker me RZP_KEY_ID / RZP_KEY_SECRET daalein)');
+  const r = await fetch('https://api.razorpay.com/v1/' + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Basic ' + btoa(env.RZP_KEY_ID + ':' + env.RZP_KEY_SECRET), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new HttpErr(502, 'Razorpay: ' + String((j.error && j.error.description) || r.status).slice(0, 160));
+  return j;
+}
+async function payHmac(secret, text) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+const paySame = (a, b) => { a = String(a || ''); b = String(b || ''); if (a.length !== b.length || !a) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+function payNextExpiry(current, plan, now) {
+  const d = new Date(Math.max(Number(current) || 0, now));
+  if (plan === 'day') return d.getTime() + 86400000;
+  const day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + (plan === 'year' ? 12 : 1));
+  d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+  return d.getTime();
+}
+function payKist(totalRupees, count, paidCount) {
+  const total = Math.round(totalRupees * 100), n = Math.max(1, Math.min(12, Math.trunc(count) || 1)), each = Math.floor(total / n);
+  return { total, count: n, amount: paidCount >= n ? 0 : paidCount === n - 1 ? total - each * (n - 1) : each };
+}
+const payBatchId = (x) => { const s = String(x || ''); if (!s || s.length > 120 || /[\/\s]/.test(s)) throw new HttpErr(400, 'Batch ID sahi nahi'); return s; };
+async function payPrices(db) { return { ...PAY_DEFAULT, ...((await db.get('payConfig/plans')) || {}) }; }
+
+/* Captured payment ko lagu karna. Idempotent: payments/{paymentId} "exists:false" shart ke saath ek hi commit me likha jata hai. */
+async function payApply(env, pay, n) {
+  const db = await payDb(env), pp = 'payments/' + pay.id;
+  for (let i = 0; i < 4; i++) {
+    if (await db.get(pp)) return { ok: true, already: true };
+    const now = Date.now(), rec = { at: now, amount: pay.amount / 100, type: n.type, instituteId: n.instituteId, orderId: pay.order_id || '', method: pay.method || '' };
+    const writes = [];
+    if (n.type === 'renew') {
+      const ip = 'institutes/' + n.instituteId, inst = await db.get(ip); if (!inst) throw new HttpErr(404, 'Institute nahi mila');
+      const exp = payNextExpiry(inst.planExpiresAt, n.plan, now);
+      writes.push(payUpdate(db, ip, { planExpiresAt: exp }, { updateTime: inst._ut }));
+      Object.assign(rec, { plan: n.plan, newExpiry: exp, instituteName: inst.name || '', subscriptionId: n.subscriptionId || '' });
+    } else if (n.type === 'batch') {
+      const bp = 'institutes/' + n.instituteId + '/batches/' + n.batchId, mp = bp + '/members/' + n.mobile, lp = 'feeLedger/' + n.instituteId + '_' + n.batchId + '_' + n.mobile;
+      const [member, led, stu] = [await db.get(mp), await db.get(lp), await db.get('students/' + n.mobile)];
+      const paidCount = (led && led.paidCount) || 0, startedAt = (led && led.startedAt) || now, gap = Math.max(1, Number(n.gap) || 30);
+      const lockAt = paidCount + 1 >= Number(n.count) ? PAY_NEVER : startedAt + (paidCount + 1) * gap * 86400000;   // agli kist ki aakhri tareekh
+      writes.push(payUpdate(db, lp, { instituteId: n.instituteId, batchId: n.batchId, mobile: n.mobile, batchName: n.batchName || '', total: Number(n.total), count: Number(n.count), paidCount: paidCount + 1, paid: ((led && led.paid) || 0) + pay.amount / 100, startedAt, gap, lockAt, at: now }, led ? { updateTime: led._ut } : { exists: false }));
+      if (!member) {
+        writes.push(payUpdate(db, mp, { mobile: n.mobile, name: (stu && stu.name) || '', instituteId: n.instituteId, enrolledAt: new Date(now), by: 'razorpay', lockAt: new Date(lockAt) }, { exists: false }));
+        if (stu) writes.push({ transform: { document: db.name('students/' + n.mobile), fieldTransforms: [{ fieldPath: 'batchIds', appendMissingElements: { values: [{ stringValue: n.batchId }] } }] } });
+        writes.push({ transform: { document: db.name(bp), fieldTransforms: [{ fieldPath: 'enrolledCount', increment: { integerValue: '1' } }] } });
+      } else writes.push(payUpdate(db, mp, { lockAt: new Date(lockAt) }, { exists: true }));
+      Object.assign(rec, { batchId: n.batchId, batchName: n.batchName || '', mobile: n.mobile, name: (stu && stu.name) || '', toAdmin: Number(n.share) / 100, kist: (paidCount + 1) + '/' + n.count });
+    } else return { ok: true, ignored: true };
+    writes.push(payUpdate(db, pp, rec, { exists: false }));
+    const st = await db.commit(writes);
+    if (st === 200) return { ok: true };
+    if (st !== 400 && st !== 409 && st !== 412) throw new HttpErr(502, 'Payment save fail ' + st);   // warna kisi aur ne beech me badla => dobara
+  }
+  throw new HttpErr(502, 'Payment save nahi hua, webhook dobara koshish karega');
+}
+async function paySettle(env, paymentId, subscriptionId) {
+  if (!/^pay_[A-Za-z0-9]+$/.test(paymentId)) throw new HttpErr(400, 'payment id galat');
+  const pay = await rzp(env, 'payments/' + paymentId);
+  if (pay.status !== 'captured') return { ok: true, pending: true };
+  let notes = null;
+  if (subscriptionId) { const sub = await rzp(env, 'subscriptions/' + encodeURIComponent(subscriptionId)); notes = sub.notes && { ...sub.notes, subscriptionId }; }
+  else if (pay.order_id) notes = (await rzp(env, 'orders/' + pay.order_id)).notes;
+  if (!notes || !notes.type) return { ok: true, ignored: true };
+  return payApply(env, pay, notes);
+}
+async function payWebhook(request, env) {
+  const raw = await request.text();
+  if (!env.RZP_WEBHOOK_SECRET || !paySame(await payHmac(env.RZP_WEBHOOK_SECRET, raw), request.headers.get('X-Razorpay-Signature'))) throw new HttpErr(401, 'Signature galat');
+  const ev = JSON.parse(raw), p = ev.payload && ev.payload.payment && ev.payload.payment.entity;
+  if (!p) return { ok: true };
+  if (ev.event === 'subscription.charged') return paySettle(env, p.id, ev.payload.subscription.entity.id);
+  if (ev.event === 'payment.captured') return paySettle(env, p.id);
+  return { ok: true };
+}
+async function handlePay(request, env, pathname) {
+  if (request.method !== 'POST') throw new HttpErr(405, 'POST chahiye');
+  if (pathname === '/pay/webhook') return payWebhook(request, env);
+  // har IP par seema: koi loop chala kar Razorpay/Firestore ka quota na khatm kare (ek coaching ke wifi par kai students ho sakte hain, isliye 200)
+  if (await cacheCount('payip/' + (request.headers.get('CF-Connecting-IP') || '') + '/' + Math.floor(Date.now() / 600000), 660) > 200) throw new HttpErr(429, 'Bahut zyada koshish, thodi der baad');
+  const body = await request.json().catch(() => ({})), db = await payDb(env);
+  if (pathname === '/pay/plans') { const c = await payPrices(db); return { ok: true, day: c.day, month: c.month, year: c.year }; }
+  if (pathname === '/pay/renew/order') {   // bina login: koi bhi institute ka renewal bhar sakta hai (paisa owner ko hi jata hai)
+    const ip = request.headers.get('CF-Connecting-IP') || '';
+    if (await cacheCount('payrl/' + ip + '/' + Math.floor(Date.now() / 600000), 660) > 20) throw new HttpErr(429, 'Bahut zyada koshish, thodi der baad');
+    const id = String(body.instituteId || ''), plan = String(body.plan || '');
+    if (!instIdOk(id) || !['day', 'month', 'year'].includes(plan)) throw new HttpErr(400, 'Galat request');
+    const inst = await db.get('institutes/' + id);
+    if (!inst) throw new HttpErr(404, 'Institute nahi mila');
+    if (!(inst.planExpiresAt > 0)) throw new HttpErr(400, 'Is institute par koi expiry nahi hai');
+    const price = Number((await payPrices(db))[plan]); if (!(price >= 1)) throw new HttpErr(400, 'Ye plan band hai');
+    const amount = Math.round(price * 100), notes = { type: 'renew', instituteId: id, plan };
+    if (body.auto && plan !== 'day') {
+      const period = plan === 'year' ? 'yearly' : 'monthly', pk = 'payConfig/rzpplan_' + period + '_' + amount;
+      let pl = await db.get(pk);
+      if (!pl) { const made = await rzp(env, 'plans', { period, interval: 1, item: { name: 'App plan (' + period + ')', amount, currency: 'INR' } }); pl = { planId: made.id }; await db.set(pk, pl); }
+      const sub = await rzp(env, 'subscriptions', { plan_id: pl.planId, total_count: plan === 'year' ? 10 : 120, quantity: 1, customer_notify: 1, notes });
+      return { ok: true, keyId: env.RZP_KEY_ID, subscriptionId: sub.id, amount, name: inst.name || '' };
+    }
+    const o = await rzp(env, 'orders', { amount, currency: 'INR', notes });
+    return { ok: true, keyId: env.RZP_KEY_ID, orderId: o.id, amount, name: inst.name || '' };
+  }
+  if (pathname === '/pay/verify') {
+    const pid = String(body.razorpay_payment_id || ''), oid = String(body.razorpay_order_id || ''), sid = String(body.razorpay_subscription_id || '');
+    const want = await payHmac(env.RZP_KEY_SECRET || '', sid ? pid + '|' + sid : oid + '|' + pid);
+    if (!paySame(want, body.razorpay_signature)) throw new HttpErr(400, 'Payment signature match nahi hua');
+    return paySettle(env, pid, sid);
+  }
+  if (pathname === '/pay/batch/order') {
+    const s = await aiCallStudent(request, env), batchId = payBatchId(body.batchId), base = 'institutes/' + s.instituteId + '/batches/' + batchId;
+    const b = await db.get(base); if (!b || b.published === false) throw new HttpErr(404, 'Batch nahi mila');
+    const member = await db.get(base + '/members/' + s.mobile), led = await db.get('feeLedger/' + s.instituteId + '_' + batchId + '_' + s.mobile);
+    if (member && !led) throw new HttpErr(400, 'Aap is batch me pehle se hain');
+    if (!member && (b.enrollment === 'closed' || (b.limit > 0 && (b.enrolledCount || 0) >= b.limit))) throw new HttpErr(400, 'Is batch me abhi admission band hai');
+    const total = led ? led.total : Number(b.fee) || 0, k = payKist(total, led ? led.count : b.installments, (led && led.paidCount) || 0);
+    if (!(k.amount >= 100)) throw new HttpErr(400, total > 0 ? 'Fees poori jama ho chuki hai' : 'Ye batch free hai');
+    const acc = await db.get('payAccounts/' + s.instituteId);
+    if (!acc || !acc.accountId) throw new HttpErr(400, 'Institute ka payment account abhi chalu nahi hai');
+    const c = await payPrices(db), share = payShare(k.amount, c.gw, c.own);
+    const gap = (led && led.gap) || Math.max(1, Math.min(365, Math.trunc(Number(b.kistDays)) || 30));
+    const notes = { type: 'batch', instituteId: s.instituteId, batchId, mobile: s.mobile, batchName: String(b.name || '').slice(0, 100), total, count: k.count, share, gap };
+    const o = await rzp(env, 'orders', { amount: k.amount, currency: 'INR', notes, transfers: [{ account: acc.accountId, amount: share, currency: 'INR', notes: { batch: batchId } }] });
+    return { ok: true, keyId: env.RZP_KEY_ID, orderId: o.id, amount: k.amount, name: b.name || '' };
+  }
+  if (pathname === '/pay/batch/mine') {
+    const s = await aiCallStudent(request, env), rows = await db.query('feeLedger', 'mobile', s.mobile, 50);
+    const mine = rows.filter((r) => r.instituteId === s.instituteId);
+    for (const r of mine) { const m = await db.get('institutes/' + s.instituteId + '/batches/' + r.batchId + '/members/' + s.mobile); r.lockAt = !m ? r.lockAt : m.lockAt ? Date.parse(m.lockAt) : PAY_NEVER; }   // lock ka sach member doc (rules bhi wahi padhte hain)
+    return { ok: true, fees: mine.map((r) => ({ batchId: r.batchId, batchName: r.batchName, total: r.total, paid: r.paid, paidCount: r.paidCount, count: r.count, next: payKist(r.total, r.count, r.paidCount).amount / 100, lockAt: r.lockAt || 0 })) };
+  }
+  if (pathname === '/pay/admin/summary' || pathname === '/pay/admin/cancel-auto') {
+    const a = await adminFromRequest(request, env); if (!a.instituteId) throw new HttpErr(403, 'Institute nahi mila');
+    if (pathname === '/pay/admin/cancel-auto') {
+      // is institute ki SAARI subscriptions band karo (do baar subscribe ho gaya ho to dono se paisa katta rehta)
+      const ids = [...new Set((await db.query('payments', 'instituteId', a.instituteId, 1000)).map((r) => r.subscriptionId).filter(Boolean))];
+      let done = 0, fail = '';
+      for (const id of ids) {
+        const sub = await rzp(env, 'subscriptions/' + encodeURIComponent(id));
+        if (['cancelled', 'completed', 'expired'].includes(sub.status)) continue;
+        try { await rzp(env, 'subscriptions/' + encodeURIComponent(id) + '/cancel', { cancel_at_cycle_end: 0 }); done++; } catch (e) { fail = e.message; }
+      }
+      if (fail) throw new HttpErr(502, 'Kuch auto-renew band nahi hue: ' + fail);
+      if (!done) throw new HttpErr(404, 'Koi chalu auto-renew nahi mila');
+      return { ok: true, cancelled: done };
+    }
+    const acc = await db.get('payAccounts/' + a.instituteId), inst = await db.get('institutes/' + a.instituteId);
+    const rows = (await db.query('payments', 'instituteId', a.instituteId, 1000)).sort((x, y) => y.at - x.at);
+    return { ok: true, active: !!(acc && acc.accountId), expiresAt: (inst && inst.planExpiresAt) || 0, earned: rows.filter((r) => r.type === 'batch').reduce((t, r) => t + (r.toAdmin || 0), 0), rows: rows.slice(0, 50) };
+  }
+  if (pathname.indexOf('/pay/owner/') === 0) {
+    await ownerOnly(request, env);
+    if (pathname === '/pay/owner/save-plans') {
+      const c = {}; for (const k of ['day', 'month', 'year', 'gw', 'own']) { const v = Number(body[k]); if (!(v >= 0 && v <= (k === 'gw' || k === 'own' ? 25 : 1000000))) throw new HttpErr(400, k + ' galat'); c[k] = v; }
+      await db.set('payConfig/plans', c); return { ok: true };
+    }
+    if (pathname === '/pay/owner/save-account') {
+      const id = String(body.instituteId || ''), accountId = String(body.accountId || '').trim();
+      if (!instIdOk(id) || (accountId && !/^acc_[A-Za-z0-9]{6,30}$/.test(accountId))) throw new HttpErr(400, 'Institute ID ya acc_ ID galat');
+      await db.set('payAccounts/' + id, { accountId }); return { ok: true };
+    }
+    if (pathname === '/pay/owner/summary') {
+      const insts = await db.query('institutes', null, null, 300), accs = {};
+      for (const a of await db.query('payAccounts', null, null, 300)) accs[a.id] = a;
+      return { ok: true, plans: await payPrices(db), institutes: insts.map((i) => ({ id: i.id, name: i.name || i.id, accountId: (accs[i.id] || {}).accountId || '' })), rows: await db.query('payments', null, null, 60, 'at') };
+    }
+  }
+  throw new HttpErr(404, 'Payment route nahi mila');
+}
+
 const worker = {
   retentionSweep,   // test ke liye
   async scheduled(event, env, ctx) {
@@ -3262,6 +3465,7 @@ const worker = {
       if (pathname === '/alerts' || pathname === '/alerts/clear') return json(await handleAlertsList(request, env, pathname));
       if (pathname === '/broadcast') return json(await handleBroadcast(request, env));
       if (pathname === '/institute-meta') return json(await handleInstituteMeta(request, env));
+      if (pathname.indexOf('/pay/') === 0) return json(await handlePay(request, env, pathname));   // v470 Razorpay
       if (pathname.indexOf('/owner/') === 0) return json(await handleOwner(request, env, pathname));
       if (pathname.indexOf('/attendance/') === 0) return await handleAttendance(request, env, pathname);
       if (pathname.indexOf('/ai-call/') === 0) return await handleAICalls(request, env, pathname);
