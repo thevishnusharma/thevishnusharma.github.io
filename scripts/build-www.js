@@ -9,8 +9,11 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 // v179: OWNER_APP=1 -> sirf Owner app ki files (owner-app.html -> index.html). Student/Admin ka code shamil nahi hota.
 if (process.env.OWNER_APP === '1') {
-  const need = ['owner-app.html', 'styles.css', 'neumorphism.css', 'smooth-ui.css', 'safe-html.js', 'perf-lite.js', 'firebase-config.js', 'app-config.js', 'owner-panel.js', 'owner-ui.js', 'owner-wizard.js', 'owner-demo.js', 'owner-push.js', 'owner-enquiries.js', 'owner-customers.js', 'owner-live.js', 'vs-skeleton.js', 'read-tracker.js', 'app-bridge.js', 'app-update.js',
+  const need = ['owner-app.html', 'styles.css', 'neumorphism.css', 'smooth-ui.css', 'safe-html.js', 'perf-lite.js', 'firebase-config.js', 'app-config.js', 'owner-panel.js', 'owner-ui.js', 'owner-wizard.js', 'owner-demo.js', 'owner-push.js', 'owner-enquiries.js', 'owner-customers.js', 'owner-live.js', 'vs-skeleton.js', 'read-tracker.js', 'app-bridge.js', 'app-update.js', 'version.json',
     'manifest-owner.webmanifest', 'icon-192-owner.png', 'icon-512-owner.png', 'icon-192-maskable-owner.png', 'icon-512-maskable-owner.png'];
+  // v480 ROOT FIX: owner-app.html jo bhi local js/css bulata hai wo APK me apne aap jayega (haath se list bhoolne par features APK me gayab ho jate the)
+  const html = fs.readFileSync(path.join(ROOT, 'owner-app.html'), 'utf8');
+  for (const m of html.matchAll(/(?:src|href)="(?!https?:|\/\/|#|data:|mailto:)([^"?#]+\.(?:js|css))[^"]*"/g)) { const f = m[1].replace(/^\.?\//, ''); if (!need.includes(f) && fs.existsSync(path.join(ROOT, f))) need.push(f); }
   for (const f of need) {
     // owner-live.js optional: repo me na ho to build na toote (sirf live-status wala extra feature band rahega)
     if (f === 'owner-live.js' && !fs.existsSync(path.join(ROOT, f))) { console.warn('WARNING: owner-live.js repo me nahi hai — skip kiya (upload karoge to agli build me judega)'); continue; }

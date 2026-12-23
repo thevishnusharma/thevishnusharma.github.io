@@ -10,7 +10,7 @@
 
   async function api(path, body, needLogin) {
     var h = { "Content-Type": "application/json" };
-    if (needLogin) { var a = auth(), u = a && a.currentUser; if (!u) throw new Error("Pehle login karein"); h.Authorization = "Bearer " + await u.getIdToken(); }
+    if (needLogin) { var a = path.indexOf("/pay/owner/") === 0 && typeof ownerGetAuth === "function" ? ownerGetAuth() : auth(), u = a && a.currentUser;   /* Owner Panel ka alag login session hai */ if (!u) throw new Error("Pehle login karein"); h.Authorization = "Bearer " + await u.getIdToken(); }
     var r = await fetch(W() + path, { method: "POST", headers: h, body: JSON.stringify(body || {}), cache: "no-store" });
     var j = await r.json().catch(function () { return {}; });
     if (!r.ok || j.ok === false) throw new Error(j.error || ("Server error " + r.status));

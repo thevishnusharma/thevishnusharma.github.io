@@ -217,6 +217,7 @@
         <button type="button" onclick="ownerExportCsv()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>CSV</button>
         <button type="button" onclick="ouiApkPick()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18"/></svg>APK</button>
         <button type="button" onclick="ouiNotifyPick()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Notify</button>
+        <button type="button" onclick="VSPay.ownerPanel()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Razorpay</button>
       </div>
       <div id="owner-dash-msg"></div>
       <div class="oa-card"><h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg> App Alerts <button type="button" onclick="ownerLoadAlerts()">Refresh</button></h3><div id="oa-alert-sum" class="oa-sum idle">Refresh dabakar alerts dekhein</div></div>
@@ -245,8 +246,11 @@
         <div class="oa-set-row"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Account<span id="oa-set-email"></span></div>
         <div class="oa-set-row"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><a href="#" onclick="ouiSecurity();return false" style="color:inherit;text-decoration:none">🔒 Security Center (Max Security)</a></div>
         <div class="oa-set-row"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><line x1="10.8" y1="12.2" x2="21" y2="2"/><line x1="17" y1="6" x2="20" y2="9"/></svg><a href="#" onclick="ownerForgotPassword();return false" style="color:inherit;text-decoration:none">Password reset email bhejein</a></div>
-        <div class="oa-set-row"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>App version<span>Owner App v182</span></div>
+        <div class="oa-set-row"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>App version<span id="oa-ver-mine">—</span></div>
+        <div class="oa-set-row"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><a href="#" onclick="VSPay.ownerPanel();return false" style="color:inherit;text-decoration:none">💳 Razorpay (daam, account, payments)</a></div>
       </div>
+      <div class="oa-card"><h3>🔄 App update</h3><div id="oa-ver-self" style="font-size:.82rem;line-height:1.7;color:#475569">GitHub ke latest version se milan karein.</div><button type="button" class="oa-pill" id="oa-ver-check" style="margin-top:8px;width:100%">Naya version check karein</button></div>
+      <div class="oa-card"><h3>🏫 Institutes ke version</h3><button type="button" class="oa-pill" id="oa-ver-load" style="width:100%">Kaunsa version chal raha hai dekhein</button><div id="oa-ver-inst" style="margin-top:6px"></div></div>
       <div style="margin:0 16px"><button type="button" class="oa-btn red" onclick="ownerLogout()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Logout</button></div>
     </section>
 
@@ -285,8 +289,6 @@
 <script src="firebase-config.js"></script>
 <script src="owner-panel.js"></script>
 <script src="razorpay-pay.js"></script>
-<button type="button" id="vs-owner-pay" style="display:none;position:fixed;right:14px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:2147482000;border:0;border-radius:999px;padding:11px 16px;background:#2563eb;color:#fff;font-weight:700;box-shadow:0 6px 18px rgba(37,99,235,.4)" onclick="VSPay.ownerPanel()">💳 Razorpay</button>
-<script>setInterval(function(){try{var a=window.vishnuFirebase&&window.vishnuFirebase.auth,u=a&&a.currentUser;document.getElementById("vs-owner-pay").style.display=u&&u.email?"block":"none"}catch(e){}},1500);</script>
 <script src="owner-push.js"></script>
 <script src="owner-wizard.js"></script>
 <script src="owner-demo.js"></script>
@@ -298,6 +300,7 @@
 <script src="owner-live.js"></script>
 <script src="owner-enquiries.js"></script>
 <script src="owner-customers.js"></script>
+<script src="owner-versions.js"></script>
 <script defer src="auto-update.js"></script>
 <script defer src="app-update.js"></script>
 
@@ -309,7 +312,7 @@
 
   // ── Install-to-home-screen banner (sirf tab mein khula ho, already
   //    installed/standalone na ho tab hi dikhta hai) ──────────────────
-  if (!isStandaloneMode()) {
+  if (!isStandaloneMode() && !window.Capacitor) {   // v480: Android app ke andar "install karein" banner nahi
     let deferredPrompt = null;
     const banner = document.getElementById('install-banner');
     const installBtn = document.getElementById('install-btn');

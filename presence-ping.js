@@ -41,9 +41,16 @@
     touch(w);
     try {
       var db = firebase.firestore(), data = { role: w.role, lastSeen: firebase.firestore.FieldValue.serverTimestamp() };
-      if (w.inst) data.instituteId = String(w.inst);
+      var inst = w.inst; if (!inst && w.role === "admin") try { inst = localStorage.getItem("vishnu_admin_institute_id"); } catch (e2) {}
+      if (inst) data.instituteId = String(inst);
       lastId = w.id;
-      db.collection("presence").doc(w.id).set(data).catch(function () {});
+      var ref = db.collection("presence").doc(w.id), build = parseInt((window.VS_CONFIG || {}).build, 10) || 0, full = {};
+      for (var k in data) full[k] = data[k];
+      if (build) {   // v480: owner ko dikhane ke liye kaunsa version chal raha hai aur is phone par kab aaya
+        var upAt = 0; try { var saved = String(localStorage.getItem("vs_build_since") || "").split(":"); if (+saved[0] === build) upAt = +saved[1]; else { upAt = Date.now(); localStorage.setItem("vs_build_since", build + ":" + upAt); } } catch (e3) {}
+        full.build = build; full.plat = window.Capacitor ? "apk" : "web"; if (upAt) full.upAt = upAt;
+      }
+      ref.set(full).catch(function () { return ref.set(data); }).catch(function () {});   // rules abhi purane hon to bina version ke
     } catch (e) {}
   }
   function start() {

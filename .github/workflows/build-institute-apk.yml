@@ -2,17 +2,27 @@
 # Worker (push-worker/worker.js) isse inputs bhejta hai: institute_id, app_name, live_mode.
 # run-name ka format (APK <institute_id> ...) badalna mat — Owner Panel isi se status dhundta hai.
 name: Build Institute APK
-run-name: APK ${{ inputs.institute_id }} ${{ inputs.app_name }}
+run-name: APK ${{ inputs.institute_id || inputs.institute }} ${{ inputs.app_name }}
 
 on:
   workflow_dispatch:
     inputs:
+      institute:
+        description: "Institute chunein (naam | ID) - naam aur ID dono apne aap lag jayenge"
+        required: false
+        default: "-- institute chunein --"
+        type: choice
+        options:
+          # INSTITUTES-START
+          - "-- institute chunein --"
+          # INSTITUTES-END
       institute_id:
-        description: "Institute ID (Owner Panel me dikhti hai)"
-        required: true
+        description: "Institute ID (sirf tab likhein jab naya institute upar list me na ho)"
+        required: false
+        default: ""
         type: string
       app_name:
-        description: "App ka naam (khaali = institute ka naam khud aayega)"
+        description: "Alag App naam chahiye to likhein (khaali = institute ka naam)"
         required: false
         default: ""
         type: string
@@ -36,7 +46,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: apk-${{ inputs.institute_id }}
+  group: apk-${{ inputs.institute_id || inputs.institute }}
   cancel-in-progress: false
 
 jobs:
@@ -44,13 +54,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      INSTITUTE_ID: ${{ inputs.institute_id }}
       INPUT_APP_NAME: ${{ inputs.app_name }}
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
       KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
+      - name: Institute tay karo (dropdown ya likhi hui ID)
+        env:
+          PICK: ${{ inputs.institute }}
+          TYPED: ${{ inputs.institute_id }}
+        run: |
+          ID="$TYPED"
+          if [ -z "$ID" ]; then case "$PICK" in *"| "*) ID="${PICK##*| }";; esac; fi
+          ID="$(printf '%s' "$ID" | tr -d '[:space:]')"
+          if ! printf '%s' "$ID" | grep -Eq '^[A-Za-z0-9_-]{1,100}$'; then echo "::error::Dropdown se institute chunein, ya institute ID likhein"; exit 1; fi
+          echo "INSTITUTE_ID=$ID" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -142,7 +162,7 @@ jobs:
         run: |
           TAG="inst-${{ steps.inst.outputs.slug }}-b${{ steps.ver.outputs.code }}"
           # Download page par institute ka asli logo dikhane ke liye: chhota PNG release notes me (data URL)
-          printf 'Institute: %s\n' "${{ inputs.institute_id }}" > release-notes.txt
+          printf 'Institute: %s\n' "$INSTITUTE_ID" > release-notes.txt
           node -e "
             const fs=require('fs');
             (async()=>{try{
@@ -203,7 +223,7 @@ jobs:
         env:
           SECRET: ${{ secrets.BROADCAST_SECRET }}
           URL: ${{ vars.PUSH_WORKER_URL || 'https://vishnupush.thevishnusharmaapp.workers.dev' }}
-          INST: ${{ inputs.institute_id }}
+          INST: ${{ env.INSTITUTE_ID }}
           APPNAME: ${{ steps.inst.outputs.app_name }}
         run: |
           if [ -z "$SECRET" ]; then echo "BROADCAST_SECRET nahi — push skip"; exit 0; fi

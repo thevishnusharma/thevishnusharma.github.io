@@ -45,7 +45,7 @@ async function appCheckResult(request, env, pathname) {
   const mode = String(env.APPCHECK_MODE || 'off').toLowerCase();
   if (mode !== 'monitor' && mode !== 'enforce') return null;
   const m = request.method;
-  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || pathname === '/broadcast' || pathname === '/institute-meta' || pathname === '/csp-report' || pathname === '/drive/handoff' || pathname === '/pay/webhook') return null;   // /broadcast: GitHub Action, apna secret
+  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS' || pathname === '/broadcast' || pathname === '/institute-meta' || pathname === '/institute-list' || pathname === '/csp-report' || pathname === '/drive/handoff' || pathname === '/pay/webhook') return null;   // /broadcast: GitHub Action, apna secret
   let pid = env.PROJECT_ID;
   if (!pid && env.SERVICE_ACCOUNT_JSON) { try { pid = JSON.parse(env.SERVICE_ACCOUNT_JSON).project_id; } catch (e) {} }
   if (!pid) return 'no-project';
@@ -1192,6 +1192,15 @@ async function instituteMeta(env, id) {
   if (!f) return null;
   return { name: fsStrV(f.name) || '', brandColor: fsStrV(f.brandColor) || '', logoDataUrl: fsStrV(f.logoDataUrl) || '', active: f.active && f.active.booleanValue === false ? false : true };
 }
+/* GitHub ke "Build Institute APK" dropdown ke liye registered institutes (sirf id, naam, active). BROADCAST_SECRET se protected. */
+async function handleInstituteList(request, env) {
+  if (request.method !== 'POST') throw new HttpErr(405, 'POST chahiye');
+  if (!env.BROADCAST_SECRET) throw new HttpErr(500, 'BROADCAST_SECRET set nahi hai');
+  let req; try { req = JSON.parse(await request.text()); } catch (e) { throw new HttpErr(400, 'Bad JSON'); }
+  if (!paySame(String(req.secret || ''), String(env.BROADCAST_SECRET))) throw new HttpErr(403, 'Secret galat hai');
+  const db = await payDb(env), rows = await db.query('institutes', null, null, 1000);
+  return { ok: true, institutes: rows.map((i) => ({ id: i.id, name: String(i.name || ''), active: i.active !== false })) };
+}
 async function handleInstituteMeta(request, env) {
   if (request.method !== 'POST') throw new HttpErr(405, 'POST chahiye');
   if (!env.BROADCAST_SECRET) throw new HttpErr(500, 'BROADCAST_SECRET set nahi hai');
@@ -1258,7 +1267,7 @@ async function handleOwner(request, env, pathname) {
     const h = ghHeaders(env);
     const rr = await fetch('https://api.github.com/repos/' + repo + '/actions/workflows/' + wf + '/runs?per_page=40', { headers: h });
     if (!rr.ok) throw new HttpErr(502, ghTokenMsg(rr.status) || ('GitHub runs padh nahi paaye (' + rr.status + ')'));
-    const runs = ((await rr.json()).workflow_runs || []).filter((x) => String(x.display_title || '').split(' ')[1] === id);
+    const runs = ((await rr.json()).workflow_runs || []).filter((x) => { const t = String(x.display_title || ''); return t.split(' ')[1] === id || (t + ' ').includes('| ' + id + ' '); });
     const run = runs[0] || null;
     const out = { ok: true, run: run ? { status: run.status, conclusion: run.conclusion, url: run.html_url, at: run.created_at } : null, apkUrl: '', version: '' };
     const rel = await fetch('https://api.github.com/repos/' + repo + '/releases?per_page=60', { headers: h });
@@ -3115,7 +3124,7 @@ async function handleExamSubmit(request, env) {
 //  2) Body cap: login/OTP/alert/owner/exam jaise JSON endpoints par bahut badi body ko turant 413 (Content-Length se; file/bank/ai-call par koi cap nahi, pehle jaisa).
 //  3) Security headers: nosniff, Referrer-Policy, aur login/owner/alert jaise paths par Cache-Control: no-store.
 const BODY_CAPS = [['/student/', 4 << 20], ['/admin/otp-', 1 << 20], ['/alerts', 256 << 10], ['/alert', 256 << 10], ['/broadcast', 64 << 10], ['/institute-meta', 4 << 10], ['/owner/', 2 << 20], ['/exam/', 4 << 20], ['/readlog', 1 << 20]];
-const NO_STORE_PATHS = ['/student/', '/admin/otp-', '/alert', '/broadcast', '/institute-meta', '/owner/', '/readlog', '/exam/submit'];
+const NO_STORE_PATHS = ['/student/', '/admin/otp-', '/alert', '/broadcast', '/institute-meta', '/institute-list', '/owner/', '/readlog', '/exam/submit'];
 function allowedOrigins(env) {
   // v425: ALLOWED_ORIGINS khali ho tab bhi '*' nahi: sirf apni website + app (AUTH_ORIGINS) + EXTRA_ORIGINS. Purana behaviour: ALLOWED_ORIGINS="*"
   const raw = String((env && env.ALLOWED_ORIGINS) || '').trim()
@@ -3465,6 +3474,7 @@ const worker = {
       if (pathname === '/alerts' || pathname === '/alerts/clear') return json(await handleAlertsList(request, env, pathname));
       if (pathname === '/broadcast') return json(await handleBroadcast(request, env));
       if (pathname === '/institute-meta') return json(await handleInstituteMeta(request, env));
+      if (pathname === '/institute-list') return json(await handleInstituteList(request, env));
       if (pathname.indexOf('/pay/') === 0) return json(await handlePay(request, env, pathname));   // v470 Razorpay
       if (pathname.indexOf('/owner/') === 0) return json(await handleOwner(request, env, pathname));
       if (pathname.indexOf('/attendance/') === 0) return await handleAttendance(request, env, pathname);

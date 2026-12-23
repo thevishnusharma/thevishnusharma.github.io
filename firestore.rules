@@ -1411,7 +1411,9 @@ service cloud.firestore {
       allow read: if isOwner();
       allow create, update: if isSignedIn() &&
         pid.matches('^[sa]_[A-Za-z0-9]{3,40}$') &&
-        request.resource.data.keys().hasOnly(['role', 'lastSeen', 'instituteId']) &&
+        request.resource.data.keys().hasOnly(['role', 'lastSeen', 'instituteId', 'build', 'plat', 'upAt']) &&
+        request.resource.data.get('build', 0) is int && request.resource.data.get('upAt', 0) is int &&
+        request.resource.data.get('plat', 'web') in ['apk', 'web'] &&
         request.resource.data.role in ['student', 'admin'] &&
         request.resource.data.lastSeen == request.time;
       allow delete: if isOwner();

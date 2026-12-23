@@ -1,0 +1,40 @@
+# "Build Institute APK" ke dropdown me registered institutes ki list taaza rakhta hai.
+name: Update Institute List
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_run:
+    workflows: ["Auto Extract Zip"]
+    types: [completed]
+permissions:
+  contents: write
+concurrency:
+  group: institute-list
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          token: ${{ secrets.WORKFLOW_PAT || github.token }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: List lao
+        env:
+          WORKER_SECRET: ${{ secrets.BROADCAST_SECRET }}
+          WORKER_URL: ${{ vars.PUSH_WORKER_URL || 'https://vishnupush.thevishnusharmaapp.workers.dev' }}
+        run: node scripts/update-institute-options.js
+      - name: Badlav ho to save karo
+        run: |
+          F=.github/workflows/build-institute-apk.yml
+          git diff --quiet -- "$F" && exit 0
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git commit -m "Institute list update" -- "$F"
+          git pull --rebase
+          git push
