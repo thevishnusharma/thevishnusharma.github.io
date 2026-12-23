@@ -78,6 +78,10 @@ const req = (body, headers = {}) => ({ method: 'POST', json: async () => body, t
   };
   const c = await P.handlePay(req({}), env, '/pay/admin/cancel-auto');
   assert.strictEqual(c.cancelled, 2); assert.strictEqual(cancelled.join(), 'sub_A,sub_B');
+  // galat secret => saaf Hindi hint, value leak nahi
+  ctx.fetch = async (u) => u.startsWith('https://api.razorpay.com') ? res(401, {}) : inner(u, {});
+  await assert.rejects(P.handlePay(req({ instituteId: 'i1', plan: 'day' }), { ...env, RZP_KEY_ID: 'rzp_test_abc', RZP_KEY_SECRET: 'w' }, '/pay/renew/order'), /webhook wala password/);
+  await assert.rejects(P.handlePay(req({ instituteId: 'i1', plan: 'day' }), { ...env, RZP_KEY_ID: 'rzp_test_abc', RZP_KEY_SECRET: 'zzzz9999' }, '/pay/renew/order'), (e) => /Test key se mel nahi/.test(e.message) && !e.message.includes('zzzz9999'));
   const rules = fs.readFileSync(path.join(__dirname, '..', '..', 'firestore.rules'), 'utf8');
   assert.ok(rules.includes("get('lockAt', timestamp.date(2999, 1, 1)) > request.time"));
   console.log('v470 razorpay checks passed.');

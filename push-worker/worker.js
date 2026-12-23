@@ -3249,10 +3249,21 @@ async function payDb(env) {
 const payUpdate = (db, p, o, cond, transforms) => ({ update: { name: db.name(p), fields: payFields(o) }, updateMask: { fieldPaths: Object.keys(o) }, ...(cond ? { currentDocument: cond } : {}), ...(transforms ? { updateTransforms: transforms } : {}) });
 async function rzp(env, path, body) {
   if (!env.RZP_KEY_ID || !env.RZP_KEY_SECRET) throw new HttpErr(503, 'Razorpay abhi setup nahi hua (Worker me RZP_KEY_ID / RZP_KEY_SECRET daalein)');
-  const r = await fetch('https://api.razorpay.com/v1/' + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Basic ' + btoa(env.RZP_KEY_ID + ':' + env.RZP_KEY_SECRET), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const id = String(env.RZP_KEY_ID).trim(), sec = String(env.RZP_KEY_SECRET).trim();   // paste me aayi space/naya-line hatao
+  const r = await fetch('https://api.razorpay.com/v1/' + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Basic ' + btoa(id + ':' + sec), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
+  if (r.status === 401) throw new HttpErr(502, payAuthHint(id, sec, env));
   if (!r.ok) throw new HttpErr(502, 'Razorpay: ' + String((j.error && j.error.description) || r.status).slice(0, 160));
   return j;
+}
+/* Authentication fail hone par seedha batao kya galat hai (secret ki value kabhi nahi dikhate) */
+function payAuthHint(id, sec, env) {
+  const hint = !/^rzp_(test|live)_[A-Za-z0-9]+$/.test(id) ? 'RZP_KEY_ID galat hai: ye rzp_test_ ya rzp_live_ se shuru honi chahiye'
+    : sec === String(env.RZP_WEBHOOK_SECRET || '').trim() ? 'RZP_KEY_SECRET me webhook wala password dala hai. Razorpay me "Generate secret" wali value dalein'
+    : /^rzp_/.test(sec) ? 'RZP_KEY_SECRET me Public key dali hai. "Generate secret" wali value dalein'
+    : /["'\s]/.test(sec) ? 'RZP_KEY_SECRET me space ya quote hai. Sirf secret paste karein'
+    : 'RZP_KEY_SECRET is ' + (id.startsWith('rzp_test_') ? 'Test' : 'Live') + ' key se mel nahi khata. Razorpay me usi mode me naya secret banakar dalein';
+  return 'Razorpay login fail. ' + hint + ', phir Worker me Deploy dabayein.';
 }
 async function payHmac(secret, text) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -3317,7 +3328,7 @@ async function paySettle(env, paymentId, subscriptionId) {
 }
 async function payWebhook(request, env) {
   const raw = await request.text();
-  if (!env.RZP_WEBHOOK_SECRET || !paySame(await payHmac(env.RZP_WEBHOOK_SECRET, raw), request.headers.get('X-Razorpay-Signature'))) throw new HttpErr(401, 'Signature galat');
+  if (!env.RZP_WEBHOOK_SECRET || !paySame(await payHmac(String(env.RZP_WEBHOOK_SECRET).trim(), raw), request.headers.get('X-Razorpay-Signature'))) throw new HttpErr(401, 'Signature galat');
   const ev = JSON.parse(raw), p = ev.payload && ev.payload.payment && ev.payload.payment.entity;
   if (!p) return { ok: true };
   if (ev.event === 'subscription.charged') return paySettle(env, p.id, ev.payload.subscription.entity.id);
@@ -3346,14 +3357,14 @@ async function handlePay(request, env, pathname) {
       let pl = await db.get(pk);
       if (!pl) { const made = await rzp(env, 'plans', { period, interval: 1, item: { name: 'App plan (' + period + ')', amount, currency: 'INR' } }); pl = { planId: made.id }; await db.set(pk, pl); }
       const sub = await rzp(env, 'subscriptions', { plan_id: pl.planId, total_count: plan === 'year' ? 10 : 120, quantity: 1, customer_notify: 1, notes });
-      return { ok: true, keyId: env.RZP_KEY_ID, subscriptionId: sub.id, amount, name: inst.name || '' };
+      return { ok: true, keyId: String(env.RZP_KEY_ID).trim(), subscriptionId: sub.id, amount, name: inst.name || '' };
     }
     const o = await rzp(env, 'orders', { amount, currency: 'INR', notes });
-    return { ok: true, keyId: env.RZP_KEY_ID, orderId: o.id, amount, name: inst.name || '' };
+    return { ok: true, keyId: String(env.RZP_KEY_ID).trim(), orderId: o.id, amount, name: inst.name || '' };
   }
   if (pathname === '/pay/verify') {
     const pid = String(body.razorpay_payment_id || ''), oid = String(body.razorpay_order_id || ''), sid = String(body.razorpay_subscription_id || '');
-    const want = await payHmac(env.RZP_KEY_SECRET || '', sid ? pid + '|' + sid : oid + '|' + pid);
+    const want = await payHmac(String(env.RZP_KEY_SECRET || '').trim(), sid ? pid + '|' + sid : oid + '|' + pid);
     if (!paySame(want, body.razorpay_signature)) throw new HttpErr(400, 'Payment signature match nahi hua');
     return paySettle(env, pid, sid);
   }
@@ -3371,7 +3382,7 @@ async function handlePay(request, env, pathname) {
     const gap = (led && led.gap) || Math.max(1, Math.min(365, Math.trunc(Number(b.kistDays)) || 30));
     const notes = { type: 'batch', instituteId: s.instituteId, batchId, mobile: s.mobile, batchName: String(b.name || '').slice(0, 100), total, count: k.count, share, gap };
     const o = await rzp(env, 'orders', { amount: k.amount, currency: 'INR', notes, transfers: [{ account: acc.accountId, amount: share, currency: 'INR', notes: { batch: batchId } }] });
-    return { ok: true, keyId: env.RZP_KEY_ID, orderId: o.id, amount: k.amount, name: b.name || '' };
+    return { ok: true, keyId: String(env.RZP_KEY_ID).trim(), orderId: o.id, amount: k.amount, name: b.name || '' };
   }
   if (pathname === '/pay/batch/mine') {
     const s = await aiCallStudent(request, env), rows = await db.query('feeLedger', 'mobile', s.mobile, 50);
