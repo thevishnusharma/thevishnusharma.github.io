@@ -15,6 +15,9 @@ on:
         options:
           # INSTITUTES-START
           - "-- institute chunein --"
+          - "A S STUDY POINT | VEglDi4ezHF83oESjO45"
+          - "SAVYASACHI COACHING | lFQliQvsI2nMaJe8aBBf"
+          - "THE VISHNU SHARMA | sZsj7RWsla6nhIhTvhDi"
           # INSTITUTES-END
       institute_id:
         description: "Institute ID (sirf tab likhein jab naya institute upar list me na ho)"
