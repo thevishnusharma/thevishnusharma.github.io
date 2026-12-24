@@ -16,14 +16,14 @@ const f=solve(found.map(x=>x[0]),found.map(x=>x[1]));
 const res=found.map(([m,c])=>{const e=f(m);return[m,c[0]-e[0],c[1]-e[1]]});
 const map=p=>{const near6=res.map(([m,dx,dy])=>[Math.hypot(m[0]-p[0],m[1]-p[1]),dx,dy]).sort((a,b)=>a[0]-b[0]).slice(0,6);let s=0,X=0,Y=0;for(const[d,dx,dy]of near6){const k=1/(d*d+100);s+=k;X+=k*dx;Y+=k*dy}const e=f(p);return[e[0]+X/s,e[1]+Y/s]};
 const score=p=>{const c=map(p),q=map([p[0]+11,p[1]]),r=Math.hypot(q[0]-c[0],q[1]-c[1]),all=[],inner=[];for(let y=Math.round(c[1]-2*r);y<=c[1]+2*r;y++)for(let x=Math.round(c[0]-2*r);x<=c[0]+2*r;x++){const v=g[y*w+x]??255,d=Math.hypot(x-c[0],y-c[1]);all.push(v);if(d<=r*.65)inner.push(v)}all.sort((a,b)=>a-b);const paper=all[all.length*.85|0];return inner.filter(v=>v<paper*.62).length/inner.length};
-const doubt={},map_={setBubbles:[],rollColumns:[],questionBubbles:{}};const pick=(opts,labels,key)=>{const sc=opts.map(score);let on=sc.map((s,i)=>s>.5?labels[i]:"").join("");const weak=sc.map((s,i)=>s>.28&&s<=.5?labels[i]:"").join("");if(weak){doubt[key]=1;if(!on&&weak.length===1)on=weak}return on.length===1?on:on?"*":"-"};const at=p=>{const c=map(p);return{x:c[0],y:c[1]}};
-const res_={roll:OMR_E.roll.map((c,i)=>pick(c,"0123456789","r"+i)).join(""),mobile:OMR_E.mob.map((c,i)=>pick(c,"0123456789","m"+i)).join(""),set:pick(OMR_E.set,"ABCDE","s"),answers:OMR_E.ans.map((q,i)=>pick(q,"ABCD",i+1)).join(""),marks:found.length,doubt};
+const filled={},doubt={},map_={setBubbles:[],rollColumns:[],questionBubbles:{}};const pick=(opts,labels,key)=>{const sc=opts.map(score);let on=sc.map((s,i)=>s>.5?labels[i]:"").join("");const weak=sc.map((s,i)=>s>.28&&s<=.5?labels[i]:"").join("");filled[key]=sc.map((v,i)=>v>.5?i:-1).filter(i=>i>=0);if(weak){doubt[key]=1;if(!on&&weak.length===1)on=weak}return on.length===1?on:on?"*":"-"};const at=p=>{const c=map(p);return{x:c[0],y:c[1]}};
+const res_={roll:OMR_E.roll.map((c,i)=>pick(c,"0123456789","r"+i)).join(""),mobile:OMR_E.mob.map((c,i)=>pick(c,"0123456789","m"+i)).join(""),set:pick(OMR_E.set,"ABCDE","s"),answers:OMR_E.ans.map((q,i)=>pick(q,"ABCD",i+1)).join(""),marks:found.length,doubt,filled};
 map_.setBubbles=OMR_E.set.map((p,i)=>({...at(p),opt:i,letter:"ABCDE"[i]}));map_.rollColumns=OMR_E.roll.map(c=>c.map((p,d)=>({...at(p),digit:d})));OMR_E.ans.forEach((q,n)=>map_.questionBubbles[n+1]=q.map((p,i)=>({...at(p),opt:i})));map_.squares=OMR_E.marks.map(at);map_.mobile=res_.mobile;res_.map=map_;return res_}
 
 function run(canvas,total){const W=canvas.width,H=canvas.height,d=canvas.getContext("2d").getImageData(0,0,W,H).data,k=Math.min(1,2000/Math.max(W,H)),P=40,w=Math.round(W*k)+2*P,h=Math.round(H*k)+2*P,g=new Uint8Array(w*h).fill(235);
 for(let y=P;y<h-P;y++)for(let x=P;x<w-P;x++){const i=(Math.min(H-1,(y-P)/k|0)*W+Math.min(W-1,(x-P)/k|0))*4;g[y*w+x]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8}
 const r=scanOmrE(g,w,h);if(r.error)return null;const back=b=>{b.x=(b.x-P)/k;b.y=(b.y-P)/k};r.map.setBubbles.forEach(back);r.map.squares.forEach(back);r.map.rollColumns.flat().forEach(back);Object.values(r.map.questionBubbles).flat().forEach(back);
-const n=Math.min(100,total||100),answers={},flags={},multi={},qb={};for(let q=1;q<=n;q++){const v=r.answers[q-1];qb[q]=r.map.questionBubbles[q];answers[q]=v==="-"||v==="*"?null:"ABCD".indexOf(v);flags[q]=v==="*"?"multi":r.doubt[q]?"faint":null;if(v==="*")multi[q]=qb[q]}
+const n=Math.min(100,total||100),answers={},flags={},multi={},qb={};for(let q=1;q<=n;q++){const v=r.answers[q-1];qb[q]=r.map.questionBubbles[q];answers[q]=v==="-"||v==="*"?null:"ABCD".indexOf(v);flags[q]=v==="*"?"multi":r.doubt[q]?"faint":null;if(v==="*")multi[q]=r.filled[q].map(i=>qb[q][i])}
 r.map.questionBubbles=qb;r.map.mobile=/^[6-9][0-9]{9}$/.test(r.mobile)?r.mobile:"";r.map.totalQuestions=n;const digits=[...r.roll].map(c=>c>="0"&&c<="9"?+c:null);
 return{mobile:/^[6-9][0-9]{9}$/.test(r.mobile)&&![...Array(10).keys()].some(i=>r.doubt["m"+i])?r.mobile:"",setLetter:"ABCDE".includes(r.set)?r.set:null,setFlag:r.set==="*"?"multi":null,setMultiOptions:null,roll:digits.map(x=>x===null?"?":x).join(""),rollDigitsDetected:digits,rollFlags:digits.map(x=>x===null?"blank":null),rollMultiOptions:[],answers,answerFlags:flags,answerMultiOptions:multi,totalQuestions:n,map:r.map,whiteMedian:235,noiseSigma:0}}
 return run})();
@@ -159,7 +159,21 @@ function _omrPanelPhoto(src,exam,rep){
     }catch(_e){res(src)}
   });
 }
-function _omrSidePanel(cv,exam,scan,gr){
+function _omrNicePanel(cv,scan,gr){
+const P=scan.map.squares,xs=P.map(p=>p.x),ys=P.map(p=>p.y),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys),
+x=Math.max(0,a-(b-a)*.06),y=Math.max(0,c-(d-c)*.05),w=Math.min(cv.width,b+(b-a)*.06)-x,h=Math.min(cv.height,d+(d-c)*.09)-y,
+t=document.createElement("canvas");t.width=w;t.height=h;t.getContext("2d").drawImage(cv,x,y,w,h,0,0,w,h);
+const u=w/1000,H=230*u,F=70*u;cv.width=Math.round(w);cv.height=Math.round(h+H+F);const g=cv.getContext("2d");
+const box=(X,Y,W,Hh,r,col)=>{g.fillStyle=col;g.beginPath();g.roundRect?g.roundRect(X,Y,W,Hh,r):g.rect(X,Y,W,Hh);g.fill()};
+const text=(s,X,Y,size,col,al)=>{g.fillStyle=col;g.font="700 "+size*u+"px system-ui,Arial,sans-serif";g.textAlign=al||"left";g.textBaseline="middle";g.fillText(s,X*u,Y*u)};
+box(0,0,cv.width,H,0,"#0f2a5c");g.drawImage(t,0,H);
+const max=gr.maxMarks||scan.totalQuestions,pct=max>0?Math.round(gr.marks/max*1000)/10:0;
+text("Roll "+(scan.roll||"-")+"   •   Set "+(scan.setLetter||"-")+(scan.map.mobile?"   •   "+scan.map.mobile:""),32,45,30,"#bfd3ff");
+text(gr.marks+" / "+max,32,130,82,"#ffffff");text(pct+"%",32,198,32,"#bfd3ff");
+[["Correct",gr.correct,"#16a34a"],["Wrong",gr.wrong,"#dc2626"],["Blank",gr.blank,"#64748b"]].forEach(([n,v,col],i)=>{const X=490+i*165;box(X*u,85*u,150*u,120*u,18*u,col);text(String(v),X+75,128,52,"#fff","center");text(n,X+75,180,26,"#fff","center")});
+box(0,h+H,cv.width,F,0,"#f1f5f9");const fy=(h+H)/u+35;
+[["#16a34a","Sahi"],["#dc2626","Galat"],["#eab308","Sahi jawab"],["#2563eb","Do ya zyada bhare"]].forEach(([col,n],i)=>{const X=40+[0,170,340,600][i];g.fillStyle=col;g.beginPath();g.arc(X*u,fy*u,13*u,0,7);g.fill();text(n,X+24,fy,28,"#0f172a")})}
+function _omrSidePanel(cv,exam,scan,gr){if(scan&&scan.map&&scan.map.squares){const M=scan.map.squares,c=cv.getContext("2d"),z=cv.width/70;c.strokeStyle="#2563eb";c.lineWidth=Math.max(2,cv.width/400);M.forEach(p=>c.strokeRect(p.x-z/2,p.y-z/2,z,z));return _omrNicePanel(cv,scan,gr)}
   try{
     if(!cv||!gr||!Array.isArray(gr.perQuestion))return;
     const ctx=cv.getContext("2d"),W=cv.width,H=cv.height,sx=W/1203,sy=H/1536;
