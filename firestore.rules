@@ -858,7 +858,7 @@ service cloud.firestore {
         get(/databases/$(database)/documents/config/privacy).data.get('profileLockdown', true) != false;
     }
     function canAccessStudentMobile(m) {
-      return !studentDataLockdown() || isOwner() || isAdmin() || (sessMobile() != null && sessMobile() == m);
+      return !studentDataLockdown() || isOwner() || isAdmin() || (sessMobile() != null && (sessMobile() == m || sessMobile().matches('.*__' + m)));
     }
     match /config/privacy {
       allow read: if isSignedIn();
