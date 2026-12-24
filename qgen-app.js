@@ -186,3 +186,52 @@ setTimeout(qgApplyAllowedClasses,500),setTimeout(qgApplyAllowedClasses,2500),set
 function __qv(){return window.QGSets?QGSets.flat():getAllQuestionsFlat()}
 function __qvp(){return window.QGSets?QGSets.flat():paperQuestions}
 function __qvs(i,l){return window.QGSets?QGSets.secList(i,l):l}
+
+/* ── Select All toggle + ticks har section me bane rahein ── */
+function _bankMatch(q,item,idx){return item[4]?q.firestoreId===item[4]:q.bankIdx===idx}
+function _paperAll(){return isSectionMode()?getAllQuestionsFlat():paperQuestions}
+function _removeBankItems(items){
+  const ids=new Set(items.map(c=>c[4]).filter(Boolean)),idxs=new Set(items.filter(c=>!c[4]).map(getBankIdx));
+  const keep=q=>!(q.firestoreId?ids.has(q.firestoreId):idxs.has(q.bankIdx));
+  if(isSectionMode()){sections.forEach(s=>s.questions=s.questions.filter(keep));paperQuestions=getActiveSectionObj()?.questions||[]}
+  else paperQuestions=paperQuestions.filter(keep);
+}
+function _pageItems(){const s=bankCurrentPage*BANK_PAGE_SIZE;return visibleBankItems.slice(s,s+BANK_PAGE_SIZE)}
+function syncBankTicks(){
+  const all=_paperAll(),act=isSectionMode()?getActiveSectionObj()?.questions||[]:paperQuestions,start=bankCurrentPage*BANK_PAGE_SIZE,page=_pageItems();
+  let done=0;
+  page.forEach((c,i)=>{
+    const n=start+i,box=document.getElementById("bc-"+n),row=document.getElementById("bi-"+n);
+    if(!box||!row)return;
+    const idx=getBankIdx(c),on=all.some(q=>_bankMatch(q,c,idx)),here=act.some(q=>_bankMatch(q,c,idx));
+    on&&done++;box.checked=on;row.classList.toggle("selected",on);row.classList.toggle("in-active-sec",isSectionMode()&&here);
+    const meta=row.querySelector(".bank-q-chapter");let tag=row.querySelector(".bank-other-sec");
+    if(on&&!here&&isSectionMode()){
+      if(!tag&&meta){tag=document.createElement("span");tag.className="bank-other-sec";tag.style.color="#f59e0b";tag.textContent=" · ⚠️ other section";meta.appendChild(tag)}
+    }else tag&&tag.remove();
+  });
+  const btn=document.getElementById("bankSelectAllBtn");
+  if(btn){const full=page.length>0&&done===page.length;btn.textContent=full?`☑️ Is page ke ${page.length} hatayein`:`⬜ Select All (${page.length})`;btn.disabled=!page.length}
+}
+function toggleSelectAll(){
+  const page=_pageItems();if(!page.length)return;
+  const all=_paperAll(),missing=page.filter(c=>{const i=getBankIdx(c);return!all.some(q=>_bankMatch(q,c,i))});
+  if(missing.length){
+    const list=isSectionMode()?getActiveSectionObj()?.questions:paperQuestions;if(!list)return;
+    missing.forEach(c=>list.push({id:qIdCounter++,firestoreId:c[4]||null,text:c[0],opts:c[1],ans:c[2],chapter:c[3],subject:c[5]||"General",qType:c[6]==="subjective"?"subjective":"mcq",marks:c[7]??null,modelAnswer:c[8]||"",bankIdx:getBankIdx(c)}));
+    paperQuestions=list;toast(`✅ ${missing.length} questions add ho gaye!`);
+  }else{_removeBankItems(page);toast(`☐ ${page.length} questions hata diye`)}
+  reRenderPaper();updateSelectedCount();
+}
+(function(){
+  const toggle=toggleBankCheck;
+  toggleBankCheck=function(n){
+    const c=visibleBankItems[n],i=getBankIdx(c);
+    if(_paperAll().some(q=>_bankMatch(q,c,i))){_removeBankItems([c]);reRenderPaper();updateSelectedCount();toast("❌ Question hata diya")}
+    else toggle(n);
+    syncBankTicks();
+  };
+  const page=renderBankPage;renderBankPage=function(){page.apply(this,arguments);document.querySelectorAll("#bankList .bank-q-chapter > span[style*='f59e0b']").forEach(e=>e.remove());syncBankTicks()};
+  const paper=reRenderPaper;reRenderPaper=function(){const r=paper.apply(this,arguments);syncBankTicks();return r};
+  const count=updateSelectedCount;updateSelectedCount=function(){count.apply(this,arguments);syncBankTicks()};
+})();
