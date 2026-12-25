@@ -162,6 +162,11 @@ global.fetch = async (url, init = {}) => {
     assert.notStrictEqual((await call('/student/login', { mobile: '9000000005', password: 'x' }, { origin: 'https://localhost' })).status, 403);
     const r = await call('/student/login', { mobile: '9000000005', password: 'x' }, { origin: 'http://localhost:5500' }); assert.strictEqual(r.headers.get('Access-Control-Allow-Origin'), 'http://localhost:5500');
   });
+  await t('v503: an old account (hash kept in students doc) cannot be taken over by registering again', async () => {
+    reset(); sdoc('students/9123456780', { name: 'Old', instituteId: 'inst_A', hash: sha('oldPass#1') });
+    const r = await call('/student/register', { mobile: '9123456780', password: 'Attack#123', pin: '1234' }); assert.strictEqual(r.status, 409);
+    assert.ok(!store.has('studentSecrets/9123456780'));
+  });
   await t('register rejects weak/short passwords and bad PIN', async () => {
     reset(); for (const pw of ['123456', 'abc', 'password', 'aaaaaaaa']) assert.strictEqual((await call('/student/register', { mobile: '9222222222', password: pw, pin: '1234' })).status, 400);
     assert.strictEqual((await call('/student/register', { mobile: '9222222222', password: 'Good#pass1', pin: '12' })).status, 400);

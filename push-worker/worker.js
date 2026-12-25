@@ -15,6 +15,12 @@ const b64u = (buf) => { let s = ''; for (const c of new Uint8Array(buf)) s += St
 const unb64u = (s) => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...CORS } });
 class HttpErr extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+/* v503: anjaan (crash wali) error ka andaruni message bahar na jaye — sirf log me. Humare apne HttpErr message jaise the waise. */
+function safeErr(e, where) {
+  if (e instanceof HttpErr) return e.message;
+  console.log('[error] ' + where + ' ' + String((e && e.stack) || e).slice(0, 600));
+  return 'Server me dikkat aayi. Thodi der baad dobara try karein.';
+}
 
 /* v239: Firebase App Check token verify (Admin SDK ki jagah seedha JWKS se — Workers me SDK nahi chalta).
    APPCHECK_MODE (Cloudflare Text var): off (default, pehle jaisa) | monitor (sirf log) | enforce (token nahi to 401).
@@ -198,7 +204,9 @@ async function handleBank(request, env, pathname) {
     const email = String(user.email || '').toLowerCase();
     if (!email) throw new HttpErr(403, 'Admin email login chahiye');
     const at = await googleAccessToken(sa);
-    if (!(await isAdminEmail(env, projectId, at, email))) throw new HttpErr(403, 'Aap admin nahi hain');
+    /* v503: ye bank SABHI institutes ke students ko milta hai, isliye publish sirf Owner. Purana behaviour: Worker var BANK_ADMIN_PUBLISH="1" */
+    const bankOwners = String(env.OWNER_EMAILS || 'thevishnusharmaapp@gmail.com').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+    if (bankOwners.indexOf(email) < 0 && !(String(env.BANK_ADMIN_PUBLISH || '') === '1' && await isAdminEmail(env, projectId, at, email))) throw new HttpErr(403, 'Shared question bank sirf Owner publish kar sakta hai.');
     const buf = await request.arrayBuffer();
     if (buf.byteLength < 2 || buf.byteLength > 24 * 1024 * 1024) throw new HttpErr(413, 'Bank size galat (max 24MB)');
     const u8 = new Uint8Array(buf); let end = u8.length - 1;
@@ -972,6 +980,14 @@ const fKeyOk = (k) => { const p = String(k || '').split('/'); return p.length ==
 const fNew = (seg, name) => seg + '/' + [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, '0')).join('') + '/' + fName(name);
 const fType = (t) => (/^[\w.+-]{1,60}\/[\w.+-]{1,80}$/.test(String(t || '')) ? String(t) : 'application/octet-stream');
 const FILE_RISKY = /^(text\/html|application\/xhtml|image\/svg|text\/javascript|application\/javascript|text\/xml|application\/xml)/i;
+/* v503: upload jaanch — chalne wali / web-page files (naam ya andar ke signature se) band */
+const FILE_BLOCK_EXT = /\.(exe|msi|bat|cmd|com|scr|ps1|vbs|sh|apk|jar|js|mjs|html?|xhtml|svg|php|dll)$/i;
+function fCheck(name, buf) {
+  if (FILE_BLOCK_EXT.test(String(name || '').trim().replace(/[. ]+$/, ''))) throw new HttpErr(415, 'Is type ki file upload nahi ho sakti');
+  if (!buf) return;
+  const h = new TextDecoder('latin1').decode(new Uint8Array(buf, 0, Math.min(64, buf.byteLength))), t = h.replace(/^(\xEF\xBB\xBF)?\s+/, '').replace(/^\xEF\xBB\xBF/, '').toLowerCase();
+  if (/^MZ[\x00-\xff]{0,2}\x00/.test(h) || h.startsWith('\x7fELF') || h.startsWith('#!') || /^<(!doctype html|html|script|svg)/.test(t)) throw new HttpErr(415, 'File ke andar program / web-page code hai — upload nahi ho sakti');
+}
 const fHeaders = (extra) => ({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin', 'X-Content-Type-Options': 'nosniff', ...extra });
 
 /* ---------- v171: KV backend — bina card ke (R2 ke liye card chahiye) ----------
@@ -1036,7 +1052,7 @@ async function handleFilesKV(request, env, pathname, kv, ctx) {
   if (request.method === 'PUT' && pathname === '/files/put') {
     const buf = await request.arrayBuffer();
     if (!buf.byteLength) throw new HttpErr(400, 'Khaali file'); if (buf.byteLength > FILE_PART + 1024) throw new HttpErr(413, 'Badi file tukdon me bhejein');
-    await room(buf.byteLength); const key = fNew(admin.seg, q('name'));
+    fCheck(q('name'), buf); await room(buf.byteLength); const key = fNew(admin.seg, q('name'));
     await kv.put('fp:' + key + ':1', buf);
     await kv.put('fm:' + key, JSON.stringify({ size: buf.byteLength, parts: 1, ps: FILE_PART, type: fType(q('type')), name: nameOf(q('name')), by: admin.email, at: Date.now() }));
     await kvAdd(kv, buf.byteLength); return json({ ok: true, key, size: buf.byteLength, used: await kvUsed(kv) });
@@ -1044,12 +1060,14 @@ async function handleFilesKV(request, env, pathname, kv, ctx) {
   if (request.method === 'POST' && pathname === '/files/start') {
     const b = await request.json().catch(() => ({})), size = Number(b.size) || 0;
     if (size > KV_MAX_FILE) throw new HttpErr(413, 'Free storage me ek file max 300 MB — isse badi video ke liye YouTube/Drive link use karein');
-    await room(size); return json({ ok: true, key: fNew(admin.seg, b.name), uploadId: 'kv', partSize: FILE_PART });
+    fCheck(b.name); await room(size); return json({ ok: true, key: fNew(admin.seg, b.name), uploadId: 'kv', partSize: FILE_PART });
   }
   if (request.method === 'PUT' && pathname === '/files/part') {
     const key = mine(q('key')), n = parseInt(q('n'), 10);
     if (!(n >= 1 && n <= Math.ceil(KV_MAX_FILE / FILE_PART))) throw new HttpErr(400, 'Bad part');
     const buf = await request.arrayBuffer(); if (!buf.byteLength || buf.byteLength > FILE_PART + 1024) throw new HttpErr(413, 'Part size galat');
+    if (n === 1) fCheck(key.split('/')[2], buf);
+    await room(buf.byteLength);   // v503: sirf /start par nahi, har tukde par bhi jagah ki jaanch
     await kv.put('fp:' + key + ':' + n, buf); return json({ ok: true, partNumber: n, etag: String(buf.byteLength) });
   }
   if (request.method === 'POST' && pathname === '/files/done') {
@@ -1099,14 +1117,14 @@ async function handleFiles(request, env, pathname, ctx) {
     const buf = await request.arrayBuffer();
     if (!buf.byteLength) throw new HttpErr(400, 'Khaali file');
     if (buf.byteLength > FILE_PART + 1024) throw new HttpErr(413, 'Badi file tukdon me bhejein');
-    const key = fNew(admin.seg, q('name'));
+    fCheck(q('name'), buf); const key = fNew(admin.seg, q('name'));
     await R.put('files/' + key, buf, { httpMetadata: { contentType: fType(q('type')) }, customMetadata: meta(q('name')) });
     return json({ ok: true, key, size: buf.byteLength });
   }
   if (request.method === 'POST' && pathname === '/files/start') {
     const b = await request.json().catch(() => ({}));
     if (Number(b.size) > FILE_MAX) throw new HttpErr(413, 'File bahut badi hai');
-    const key = fNew(admin.seg, b.name), mp = await R.createMultipartUpload('files/' + key, { httpMetadata: { contentType: fType(b.type) }, customMetadata: meta(b.name) });
+    fCheck(b.name); const key = fNew(admin.seg, b.name), mp = await R.createMultipartUpload('files/' + key, { httpMetadata: { contentType: fType(b.type) }, customMetadata: meta(b.name) });
     return json({ ok: true, key, uploadId: mp.uploadId, partSize: FILE_PART });
   }
   if (request.method === 'PUT' && pathname === '/files/part') {
@@ -1114,6 +1132,7 @@ async function handleFiles(request, env, pathname, ctx) {
     if (!(n >= 1 && n <= 10000) || !uid) throw new HttpErr(400, 'Bad part');
     const buf = await request.arrayBuffer();
     if (!buf.byteLength || buf.byteLength > FILE_PART + 1024) throw new HttpErr(413, 'Part size galat');
+    if (n === 1) fCheck(key.split('/')[2], buf);
     const part = await R.resumeMultipartUpload('files/' + key, uid).uploadPart(n, buf);
     return json({ ok: true, partNumber: part.partNumber, etag: part.etag });
   }
@@ -1655,6 +1674,10 @@ async function authRegister(request, env, body) {
   const sec = await fsGetFields(env, 'studentSecrets/' + mobile);
   if (sec && (sFld(sec, 'pw') || sFld(sec, 'hash')) && await fsGetFields(env, 'students/' + mobile)) { await rlFail(env, [[rr, 10, 3600]]); throw new HttpErr(409, 'Is mobile number par account pehle se bana hua hai. Login karein.'); }
   const regInst = instOf(body.instituteId);
+  if (KEY_RE.test(mobile) && regInst && !mobile.startsWith(regInst + '__')) throw new HttpErr(400, 'Account ID aur institute match nahi karte.');   // v503
+  /* v503: purana account (password students doc me, ya sirf PIN set) — uspar naya password/PIN likh kar account hathiyana band */
+  const old = await fsGetFields(env, 'students/' + mobile);
+  if (old && (sFld(old, 'hash') || sFld(old, 'pinHash') || (sec && (sFld(sec, 'pin') || sFld(sec, 'pinHash'))))) { await rlFail(env, [[rr, 10, 3600]]); throw new HttpErr(409, 'Is mobile number par account pehle se bana hua hai. Login karein ya apne institute se password reset karwayein.'); }
   if (KEY_RE.test(mobile) && regInst && mobile.startsWith(regInst + '__')) {     // naya composite: usi institute ki purani (mobile-key) registration bhi duplicate hai
     const legacy = await fsGetFields(env, 'students/' + mobile.slice(-10));
     if (legacy && sFld(legacy, 'instituteId') === regInst) { await rlFail(env, [[rr, 10, 3600]]); throw new HttpErr(409, 'Is institute me ye mobile number pehle se registered hai. Login karein.'); }
@@ -1705,12 +1728,12 @@ async function authResetWithPin(request, env, body) {
   pwPolicy(np);
   const ip = request.headers.get('CF-Connecting-IP') || '0';
   if (/^\d{10}$/.test(mobile) && instOf(body.instituteId)) mobile = await studentKeyFor(env, instOf(body.instituteId), mobile);
-  const rp = 'rl:p:' + mobile, ri = 'rl:ip:' + ip;
-  await rlCheck(env, [[rp, 5], [ri, 20]]);
+  const rp = 'rl:p:' + mobile, ri = 'rl:ip:' + ip, rd = 'rl:pd:' + mobile;   // v503: 4-digit PIN par din bhar ki seema bhi
+  await rlCheck(env, [[rp, 5], [ri, 20], [rd, 15]]);
   const sec = await fsGetFields(env, 'studentSecrets/' + mobile), st = await fsGetFields(env, 'students/' + mobile);
   let ok = false;
   if (sec && st) { if (sFld(sec, 'pin')) ok = await pwCheck(sFld(sec, 'pin'), pin, env); else if (legacyOn(env) && sFld(sec, 'pinHash')) ok = ctEq(await sha256hex(pin), sFld(sec, 'pinHash')); }
-  if (!ok) { await rlFail(env, [[rp, 5, 900], [ri, 20, 3600]]); throw new HttpErr(401, 'Mobile number ya Security PIN galat hai (ya PIN set nahi hai).'); }
+  if (!ok) { await rlFail(env, [[rp, 5, 900], [ri, 20, 3600], [rd, 15, 86400]]); throw new HttpErr(401, 'Mobile number ya Security PIN galat hai (ya PIN set nahi hai).'); }
   const cfgR = await otpSettings(env), remail = sFld(sec, 'email');          // v330: email jura ho to password reset par bhi OTP
   if (cfgR.student && remail) {
     let pr = null; if (body.proof) { try { pr = await readBlob(env, body.proof, ['rp']); } catch (e) { pr = null; } }
@@ -1719,8 +1742,11 @@ async function authResetWithPin(request, env, body) {
   await fsSetFields(env, 'studentSecrets/' + mobile, { pw: await pwMake(env, np), pin: await pwMake(env, pin), updatedAt: new Date() }, LEGACY_SECRET_FIELDS);
   await revokeTrusted(env, mobile);
   await fsSetFields(env, 'students/' + mobile, { hasPin: true }, ['hash', 'pinHash']);
-  await rlClear(env, [rp, 'rl:m:' + mobile]);
+  await rlClear(env, [rp, rd, 'rl:m:' + mobile]);
   return { ok: true };
+}
+function adminOtpGate(a, user) {   // v503: OTP-zaroori admin bina OTP ke password reset / delete na kar sake
+  if (a && a.otpRequired && a.otpRequired.booleanValue === true && !otpVerifiedToken(user)) throw new HttpErr(403, 'Email OTP verify karein (dobara login karke code daalein).');
 }
 async function authAdminReset(request, env, body) {
   const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), u = await verifyIdToken(body.idToken, env.PROJECT_ID || sa.project_id), email = String(u.email || '').toLowerCase(), mobile = mobileOf(body.mobile);
@@ -1735,6 +1761,8 @@ async function authAdminReset(request, env, body) {
     const a = await adminFields(env, email);
     if (!a || !(a.active && a.active.booleanValue === true)) throw new HttpErr(403, 'Aap admin nahi hain ya account band hai.');
     ai = sFld(a, 'instituteId') || '';
+    if (!ai) throw new HttpErr(403, 'Aapke admin account se koi institute juda nahi hai.');   // v503
+    adminOtpGate(a, u);
   } else ai = instOf(body.instituteId);
   /* v466 ROOT FIX: student ki doc ki key kai tarah ki ho sakti hai — sirf "<mobile>" ya institute-wali "<institute>__<mobile>". Pehle yahan sirf students/<mobile> dekha jaata tha,
      isliye composite-key wale students ka reset "registered nahi" bol deta tha. Ab login/reset jaisi hi key-resolution (+ mobile field se backup search), aur hamesha admin ke institute tak seemit. */
@@ -1761,7 +1789,7 @@ async function authAdminReset(request, env, body) {
   if (doPin) await fsSetFields(env, 'studentSecrets/' + k, { updatedAt: new Date() }, ['pin', 'pinHash', 'pinProof']);
   if (doPw) await revokeTrusted(env, k);
   if (hit.st) await fsSetFields(env, 'students/' + k, doPin ? { hasPin: false } : {}, doPin ? ['hash', 'pinHash'] : ['hash']).catch(() => {});
-  await rlClear(env, ['rl:m:' + k, 'rl:p:' + k]);
+  await rlClear(env, ['rl:m:' + k, 'rl:p:' + k, 'rl:pd:' + k]);
   return { ok: true, passwordReset: doPw, pinReset: doPin };
 }
 function fsDocumentUrl(pid, path) { return fsUrl(pid) + path.split('/').map(encodeURIComponent).join('/'); }
@@ -1891,7 +1919,7 @@ async function authDeleteAccount(request, env, body) {
     if (!adminEmail) throw new HttpErr(403, 'Admin email login chahiye.');
     const owners = String(env.OWNER_EMAILS || 'thevishnusharmaapp@gmail.com,thevishnusharmaapp@gmail.com').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
     isOwner = owners.indexOf(adminEmail) >= 0;
-    if (!isOwner) { admin = await fsGetFields(env, 'admins/' + encodeURIComponent(adminEmail)); if (!admin || !(admin.active && admin.active.booleanValue === true)) throw new HttpErr(403, 'Aap admin nahi hain ya account band hai.'); }
+    if (!isOwner) { admin = await fsGetFields(env, 'admins/' + encodeURIComponent(adminEmail)); if (!admin || !(admin.active && admin.active.booleanValue === true)) throw new HttpErr(403, 'Aap admin nahi hain ya account band hai.'); adminOtpGate(admin, u); }
   } else {
     const password = typeof body.password === 'string' ? body.password : '', ip = request.headers.get('CF-Connecting-IP') || '0';
     if (!password || password.length > 200) throw new HttpErr(400, 'Password likhein.');
@@ -2053,8 +2081,9 @@ async function handleDriveHandoff(request, env) {
     throw new HttpErr(405, 'GET/POST chahiye');
   } catch (e) { const st = e instanceof HttpErr ? e.status : 500; return out({ ok: false, error: e instanceof HttpErr ? e.message : 'Server error' }, st); }
 }
+const guessing = new Map();
 async function handleStudentAuth(request, env, pathname) {
-  let origin = '';
+  let origin = '', held = '';
   const out = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': origin || 'null', 'Vary': 'Origin', 'Cache-Control': 'no-store', ...(o && o.retryAfter ? { 'Retry-After': String(o.retryAfter) } : {}) } });
   try {
     origin = authOrigin(request, env);
@@ -2062,6 +2091,13 @@ async function handleStudentAuth(request, env, pathname) {
     if (!env.SERVICE_ACCOUNT_JSON) throw new HttpErr(500, 'SERVICE_ACCOUNT_JSON secret set nahi hai');
     let body; try { body = JSON.parse(await request.text()); } catch (e) { throw new HttpErr(400, 'Bad JSON'); }
     if (!body || typeof body !== 'object') throw new HttpErr(400, 'Bad JSON');
+    /* v503: ek hi account par ek saath bahut saari password/PIN koshish (KV counter se aage nikalne ka tareeka) band */
+    const guessKey = (pathname === '/student/login' || pathname === '/student/reset-with-pin' || (pathname === '/student/delete-account' && !body.idToken)) && mobileOf(body.mobile)
+      ? mobileOf(body.mobile).slice(-10) + '|' + instOf(body.instituteId) : '';
+    if (guessKey) {
+      if ((guessing.get(guessKey) || 0) >= 2) throw new HttpErr(429, 'Ek saath bahut koshish. Kuch second baad try karein.');
+      guessing.set(guessKey, (guessing.get(guessKey) || 0) + 1); held = guessKey;
+    }
     const r = pathname === '/student/login' ? await authLogin(request, env, body)
       : pathname === '/student/register' ? await authRegister(request, env, body)
       : pathname === '/student/set-pin' ? await authSetPin(request, env, body)
@@ -2078,7 +2114,8 @@ async function handleStudentAuth(request, env, pathname) {
       : pathname === '/admin/otp-verify' ? await handleAdminOtp(request, env, body, 'verify')
       : (() => { throw new HttpErr(404, 'Unknown student endpoint'); })();
     return out(r);
-  } catch (e) { return out({ ok: false, error: e.message || String(e), ...(e.retryAfter ? { retryAfter: e.retryAfter } : {}) }, e.status || 500); }
+  } catch (e) { return out({ ok: false, error: safeErr(e, pathname), ...(e.retryAfter ? { retryAfter: e.retryAfter } : {}) }, e.status || 500); }
+  finally { if (held) { const n = (guessing.get(held) || 1) - 1; if (n > 0) guessing.set(held, n); else guessing.delete(held); } }
 }
 
 /* ================= v236 READS MONITOR =================
@@ -2124,10 +2161,21 @@ function rdCountFetch(u, init, res, text, label) {
   if (segs.length % 2 === 0) { if (res.ok || res.status === 404) rdAdd('worker', t.inst, t.coll, 'doc', label, 'w', 1, 1); }
   else { let n = 1; try { n = Math.max(1, (JSON.parse(text).documents || []).length); } catch (e) {} rdAdd('worker', t.inst, t.coll, 'get', label, 'w', n, 1); }
 }
+function extTimeoutMs(url) {
+  if (/^https:\/\/generativelanguage\.googleapis\.com\//.test(url)) return 60000;
+  if (/^https:\/\/((firestore|fcm|identitytoolkit|oauth2|monitoring|texttospeech|firebaseappcheck|www)\.googleapis\.com|api\.razorpay\.com|api\.brevo\.com|api\.telegram\.org|script\.google\.com)\//.test(url)) return 25000;
+  return 0;
+}
 try {
   const nativeFetch = globalThis.fetch.bind(globalThis);
   globalThis.fetch = function (input, init) {
-    const p = nativeFetch(input, init);
+    /* v503: bahari API ke liye timeout — ek atki hui service poori request ko latkaye na rakhe */
+    let opts = init;
+    try {
+      const url = typeof input === 'string' ? input : (input && input.url) || '', ms = extTimeoutMs(url);
+      if (ms && !(init && init.signal) && typeof AbortSignal !== 'undefined' && AbortSignal.timeout) opts = Object.assign({}, init, { signal: AbortSignal.timeout(ms) });
+    } catch (e) {}
+    const p = nativeFetch(input, opts);
     try {
       const u = typeof input === 'string' ? input : (input && input.url) || '';
       if (u.indexOf('firestore.googleapis.com') >= 0 && u.indexOf('/documents') >= 0) {
@@ -3114,7 +3162,8 @@ async function handleExamSubmit(request, env) {
   });
   if (g.attemptLimit) rec.attemptLimit = g.attemptLimit;
   // v498: ek attempt = ek hi result (retry/queue se dobara aaye to duplicate na bane)
-  const attempt = /^[\w.-]{1,40}$/.test(String(b.attemptId || '')) ? String(b.attemptId) : '';
+  // v503: attemptId na aaye to bhi wahi request dobara bhejne (replay) par duplicate result na bane
+  const attempt = /^[\w.-]{1,40}$/.test(String(b.attemptId || '')) ? String(b.attemptId) : 'h' + await sha(JSON.stringify([b.answers, dur, Math.floor(now.getTime() / 600000)]));
   const docId = attempt ? ('g_' + st.mobile + '_' + testId + '_' + attempt).replace(/[^\w.-]/g, '_') : '';
   const r = await aiCallRest(env, 'studentRecords' + (docId ? '?documentId=' + encodeURIComponent(docId) : ''), { method: 'POST', body: JSON.stringify({ fields: aiCallFields(rec) }) });
   const already = !!docId && r.status === 409;
@@ -3127,7 +3176,34 @@ async function handleExamSubmit(request, env) {
 //  1) CORS allowlist: Worker env `ALLOWED_ORIGINS` (comma list, jaise "https://thevishnusharma.github.io,https://localhost,capacitor://localhost"). Set NAHI to purana behavior ("*") — kuch nahi badalta.
 //  2) Body cap: login/OTP/alert/owner/exam jaise JSON endpoints par bahut badi body ko turant 413 (Content-Length se; file/bank/ai-call par koi cap nahi, pehle jaisa).
 //  3) Security headers: nosniff, Referrer-Policy, aur login/owner/alert jaise paths par Cache-Control: no-store.
-const BODY_CAPS = [['/student/', 4 << 20], ['/admin/otp-', 1 << 20], ['/alerts', 256 << 10], ['/alert', 256 << 10], ['/broadcast', 64 << 10], ['/institute-meta', 4 << 10], ['/owner/', 2 << 20], ['/exam/', 4 << 20], ['/readlog', 1 << 20]];
+const BODY_CAPS = [['/student/', 4 << 20], ['/admin/otp-', 1 << 20], ['/alerts', 256 << 10], ['/alert', 256 << 10], ['/broadcast', 64 << 10], ['/institute-meta', 4 << 10], ['/owner/', 2 << 20], ['/exam/', 4 << 20], ['/readlog', 1 << 20],
+  ['/pay/', 256 << 10], ['/csp-report', 16 << 10], ['/drive/handoff', 16 << 10], ['/attendance/', 2 << 20], ['/files/', (8 << 20) + (64 << 10)]];   // v503
+const bodyCap = (pathname) => { if (pathname === '/') return 64 << 10; for (const c of BODY_CAPS) if (pathname === c[0] || pathname.indexOf(c[0]) === 0) return c[1]; return 0; };
+/* v503: Content-Length na ho (chunked body) to bhi cap lage — padhte-padhte gino. null = had paar. */
+async function capBody(request, pathname) {
+  const m = request.method, cap = bodyCap(pathname);
+  if (!cap || (m !== 'POST' && m !== 'PUT') || request.headers.get('Content-Length') !== null || !request.body) return request;
+  const reader = request.body.getReader(), parts = []; let n = 0;
+  for (;;) { const x = await reader.read(); if (x.done) break; n += x.value.byteLength; if (n > cap) { try { await reader.cancel(); } catch (e) {} return null; } parts.push(x.value); }
+  const buf = new Uint8Array(n); let o = 0; for (const p of parts) { buf.set(p, o); o += p.byteLength; }
+  return new Request(request.url, { method: m, headers: request.headers, body: buf });
+}
+/* v503: har IP par per-minute seema (memory me, isolate-wise — KV/D1 ka koi kharch nahi). Coaching ke ek hi Wi-Fi par bahut students hote hain,
+   isliye aam seema badi hai; bina-login wale likhne ke raaste par sakht. Pakki seema ke liye Cloudflare WAF rate-limit rule bhi lagayein. */
+const IP_RULES = [['/csp-report', 30], ['/broadcast', 10], ['/institute-meta', 30], ['/institute-list', 30], ['/readlog', 300]];
+const ipHits = new Map();
+function ipLimited(request, pathname) {
+  const ip = request.headers.get('CF-Connecting-IP'), m = request.method;
+  if (!ip || m === 'OPTIONS' || pathname.indexOf('/files/f/') === 0 || pathname.indexOf('/apk/') === 0) return false;
+  let tag = '*', limit = 1500;
+  for (const r of IP_RULES) if (pathname === r[0]) { tag = r[0]; limit = r[1]; }
+  if (pathname === '/drive/handoff' && m === 'POST') { tag = 'dh'; limit = 10; }
+  const min = Math.floor(Date.now() / 60000), k = ip + '|' + tag;
+  if (ipHits.size > 5000) ipHits.clear();
+  const v = ipHits.get(k);
+  if (!v || v.min !== min) { ipHits.set(k, { min, n: 1 }); return false; }
+  return ++v.n > limit;
+}
 const NO_STORE_PATHS = ['/student/', '/admin/otp-', '/alert', '/broadcast', '/institute-meta', '/institute-list', '/owner/', '/readlog', '/exam/submit'];
 function allowedOrigins(env) {
   // v425: ALLOWED_ORIGINS khali ho tab bhi '*' nahi: sirf apni website + app (AUTH_ORIGINS) + EXTRA_ORIGINS. Purana behaviour: ALLOWED_ORIGINS="*"
@@ -3139,8 +3215,8 @@ function allowedOrigins(env) {
 function bodyTooBig(request, pathname) {
   const m = request.method; if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') return false;
   const len = Number(request.headers.get('Content-Length')); if (!(len > 0)) return false;
-  for (const c of BODY_CAPS) if (pathname === c[0] || pathname.indexOf(c[0]) === 0) return len > c[1];
-  return false;
+  const cap = bodyCap(pathname);
+  return cap > 0 && len > cap;
 }
 function hardenResponse(request, env, res, pathname) {
   try {
@@ -3449,7 +3525,11 @@ const worker = {
   // (upar wali line ke saath hi chalta hai)
   async fetch(request, env, ctx) {   // v411: bahari suraksha parat (upar ke comment dekhein); asli kaam fetchCore me
     const pn = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
-    if (bodyTooBig(request, pn)) return hardenResponse(request, env, new Response(JSON.stringify({ ok: false, error: 'Request bahut badi hai' }), { status: 413, headers: { 'Content-Type': 'application/json', ...CORS } }), pn);
+    const tooBig = () => hardenResponse(request, env, json({ ok: false, error: 'Request bahut badi hai' }, 413), pn);
+    if (ipLimited(request, pn)) { const r = json({ ok: false, error: 'Bahut zyada requests. 1 minute baad try karein.' }, 429); r.headers.set('Retry-After', '60'); return hardenResponse(request, env, r, pn); }
+    if (bodyTooBig(request, pn)) return tooBig();
+    request = await capBody(request, pn);
+    if (!request) return hardenResponse(new Request('https://x.invalid/'), env, json({ ok: false, error: 'Request bahut badi hai' }, 413), pn);
     return hardenResponse(request, env, await worker.fetchCore(request, env, ctx), pn);
   },
   async fetchCore(request, env, ctx) {
@@ -3500,7 +3580,7 @@ const worker = {
       if (request.method !== 'POST') return json({ ok: true, service: 'thevishnusharma-push' });
       return json(await handle(request, env));
     }
-    catch (e) { return json({ ok: false, error: e.message || String(e) }, e.status || 500); }
+    catch (e) { return json({ ok: false, error: safeErr(e, pathname) }, e.status || 500); }
   }
 };
 export default worker;

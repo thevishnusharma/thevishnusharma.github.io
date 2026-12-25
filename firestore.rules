@@ -429,8 +429,11 @@ service cloud.firestore {
       );
       allow update: if isAdmin() && (
         !('createdBy' in resource.data) ||
-        request.resource.data.createdBy == resource.data.createdBy ||
-        isOwner()
+        isOwner() ||
+        // v503: doosre ka question tabhi badle jab wahi institute ho (pehle koi bhi admin badal sakta tha)
+        (request.resource.data.createdBy == resource.data.createdBy &&
+          (resource.data.createdBy == request.auth.token.email ||
+           resource.data.get('instituteId', '') == adminInstituteId()))
       );
       allow delete: if isOwner() || (isAdmin() && (
         !('createdBy' in resource.data) ||
@@ -468,7 +471,15 @@ service cloud.firestore {
       // instituteId-less docs par abhi bhi access hai — taaki koi turant
       // lock-out na ho jaaye, migration hote hi ye apne aap tight ho
       // jaata hai.
-      allow update, delete: if isAdmin() && (
+      // v503: update me instituteId badal kar test doosre institute me daalna band
+      allow update: if isAdmin() && (
+        !('instituteId' in resource.data) ||
+        resource.data.instituteId == adminInstituteId()
+      ) && (
+        !('instituteId' in request.resource.data) ||
+        request.resource.data.instituteId == adminInstituteId()
+      );
+      allow delete: if isAdmin() && (
         !('instituteId' in resource.data) ||
         resource.data.instituteId == adminInstituteId()
       );
@@ -655,13 +666,13 @@ service cloud.firestore {
     // app_settings holds sensitive things like the Groq AI API key —
     // admin-only, full stop.
     match /app_settings/{docId} {
-      allow read, write: if isAdmin();
+      allow read, write: if isOwner();   // v503: isme platform ki API key ho sakti hai — har institute admin ko nahi
     }
 
     // Legacy admin-credentials doc (old hash-based system). Kept locked
     // to admin only; safe to ignore/delete once migration is complete.
     match /appSettings/{docId} {
-      allow read, write: if isAdmin();
+      allow read, write: if isOwner();
     }
 
     // ── Student accounts & records ────────────────────────────────
@@ -1487,7 +1498,15 @@ service cloud.firestore {
         && request.resource.data.mobile.matches('^[6-9][0-9]{9}$')
         && request.resource.data.institute is string
         && request.resource.data.institute.size() > 1
-        && request.resource.data.institute.size() <= 600;
+        && request.resource.data.institute.size() <= 600
+        // v503: baaki text fields bhi seemit (bada data bhar kar quota khatam karna band)
+        && request.resource.data.get('ownerName', '').size() <= 600
+        && request.resource.data.get('name', '').size() <= 600
+        && request.resource.data.get('city', '').size() <= 600
+        && request.resource.data.get('state', '').size() <= 600
+        && request.resource.data.get('email', '').size() <= 600
+        && request.resource.data.get('message', '').size() <= 2000
+        && request.resource.data.get('link', '').size() <= 600;
       allow read, update, delete: if isOwner();
     }
 
