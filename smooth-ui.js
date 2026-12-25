@@ -167,3 +167,18 @@
     if (localStorage.getItem("vs_perf") === "1") { var s = document.createElement("script"); s.src = "perf-hud.js?v=1"; document.head.appendChild(s); }
   } catch (e) {}
 })();
+
+/* Paper Generator load hote hi loader hatao (8s ke baad har haal mein) */
+;(function(){
+  var f=document.getElementById("qgen-iframe"),b=document.getElementById("generator-box");
+  if(!f||!b)return;
+  function done(){b.classList.add("qg-ready")}
+  f.addEventListener("load",done);
+  try{var d=f.contentDocument;if(d&&d.readyState==="complete"&&d.URL.indexOf("question-generator")>-1)done()}catch(e){}
+  new MutationObserver(function(_,o){if(!b.classList.contains("hidden")){o.disconnect();setTimeout(done,8000)}}).observe(b,{attributes:true,attributeFilter:["class"]});
+})();
+
+/* Admin ke liye Paper Generator background me pehle se load */
+window.addEventListener("load",function(){setTimeout(function(){
+  try{var f=document.getElementById("qgen-iframe");if(f&&localStorage.getItem("vishnu_admin_logged_in"))f.loading="eager"}catch(e){}
+},3000)});

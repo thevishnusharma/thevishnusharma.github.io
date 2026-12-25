@@ -123,7 +123,7 @@
        hai — ab yeh bhi non-blocking hain, first paint fonts/theme ka
        wait nahi karta (already-loaded system font se turant dikhta
        hai, font/theme aane par seamlessly switch ho jaata hai). -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Cinzel:wght@700&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Cinzel:wght@700&display=optional" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="styles.css?v=13">
   <!-- PERF FIX: yeh 3 CSS files sirf Admin/Owner-side panels
        (Creative Dashboard cards, Exam Manager, ID Card generator) ke
@@ -158,7 +158,7 @@
        zero asar. -->
   <!-- KaTeX CSS: print-media trick se non-render-blocking bana diya. -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="smooth-ui.css?v=6">
+  <link rel="stylesheet" href="smooth-ui.css?v=8">
   <link rel="stylesheet" href="neumorphism.css?v=1">
   <link rel="stylesheet" href="push-menu.css?v=15">
   <link rel="stylesheet" href="vs-ui.css?v=4">
@@ -1869,7 +1869,7 @@ B"></textarea>
 
       <!-- Generator Box -->
       <div id="generator-box" class="hidden">
-        <iframe id="qgen-iframe" title="Question paper generator" loading="lazy" src="question-generator.html?v=20261102" style="width: 100%; height: calc(100vh - 90px); min-height: 600px; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 10px;"></iframe>
+        <iframe id="qgen-iframe" title="Question paper generator" loading="lazy" src="question-generator.html?v=20261225" style="width: 100%; height: calc(100vh - 90px); min-height: 600px; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 10px;"></iframe>
       </div>
 
       <!-- TOP PERFORMERS / LEADERBOARD -->
@@ -2409,7 +2409,7 @@ B"></textarea>
 <script src="app-ui.js" defer></script>
 <script src="vs-ui.js?v=4" defer></script>
 <script src="student-settings-pro.js?v=5" defer></script>
-<script src="smooth-ui.js?v=5" defer></script>
+<script src="smooth-ui.js?v=7" defer></script>
 <script src="app-revamp.js?v=1" defer></script>
 </body>
 </html>

@@ -240,3 +240,12 @@ function toggleSelectAll(){
   const paper=reRenderPaper;reRenderPaper=function(){const r=paper.apply(this,arguments);syncBankTicks();return r};
   const count=updateSelectedCount;updateSelectedCount=function(){count.apply(this,arguments);syncBankTicks()};
 })();
+
+;/* Paper Generator iframe me hai: save hote hi main app ki test list turant update karo */
+window.vsTestSaved=function(id,data){
+  try{
+    var p=window.parent; if(p===window||!p.vsTestSaved)return;
+    p.vsTestSaved(id,p.JSON.parse(JSON.stringify(data)));
+    ["renderDrafts","updateTestsHubCount"].forEach(function(n){try{p[n]&&p[n]()}catch(e){}});
+  }catch(e){console.warn("instant list update failed",e)}
+};

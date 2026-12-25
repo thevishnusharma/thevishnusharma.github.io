@@ -9,3 +9,6 @@
 @keyframes spReveal{from{clip-path:inset(0 100% 0 0);opacity:.2}to{clip-path:inset(0 0 0 0);opacity:1}}
 @keyframes spFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#app-splash-screen .sp-logo,#app-splash-screen .sp-name,#app-splash-screen .sp-tag{animation:none}}
+
+/* Smooth fix: splash ka naam/logo seedha poora dikhe (typing/reveal atak kar kat jata tha) */
+#app-splash-screen .sp-logo,#app-splash-screen .sp-name,#app-splash-screen .sp-tag{animation:none!important;clip-path:none}

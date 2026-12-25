@@ -22,7 +22,7 @@
 /* Splash: pehle 1.2s ka zabardasti wait + dark screen tha. Ab CSS render-blocking hai (unstyled flash nahi), isliye splash tab hatta hai
    jab page parse ho gaya ho (login screen) ya logged-in user ka dashboard ready ho — max 1.8s (tab skeleton/shimmer sambhal leta hai). */
 (function () {
-  var t0 = Date.now(), MAX = 1800, gone = false;
+  var t0 = Date.now(), MAX = 5000, gone = false;
   function hide() {
     if (gone) return; gone = true;
     var el = document.getElementById("app-splash-screen"); if (!el) return;
@@ -33,10 +33,15 @@
   function ready() {
     var sess = false;
     try { sess = !!(localStorage.getItem("vishnu_student_session") || localStorage.getItem("vishnu_admin_logged_in")); } catch (e) {}
-    if (!sess) return document.readyState !== "loading";
-    return vis("student-dashboard-home") || vis("admin-dashboard-home");
+    if (document.readyState !== "complete") return false;
+    if (!sess) return true;
+    return (vis("student-dashboard-home") || vis("admin-dashboard-home")) && !!document.getElementById("vs-fab");
   }
-  function tick() { if (Date.now() - t0 >= MAX || ready()) hide(); else setTimeout(tick, 40); }
+  var since = 0;
+  function tick() {
+    var now = Date.now(); since = ready() ? (since || now) : 0;
+    if (now - t0 >= MAX || (since && now - since >= 350)) hide(); else setTimeout(tick, 40);
+  }
   setTimeout(tick, 0);
-  window.addEventListener("pageshow", hide);
+  window.addEventListener("pageshow", function (e) { if (e.persisted) hide(); });
 })();

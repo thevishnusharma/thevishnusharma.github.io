@@ -191,3 +191,15 @@ html.lg-lite #test-cards-list>*,html.lg-lite #students-directory-list>*,html.lg-
 .vs-skel{background:linear-gradient(90deg,#e4e8f2 25%,#f3f6fb 50%,#e4e8f2 75%);background-size:200% 100%;animation:vsSk 1.1s linear infinite;border-radius:14px;min-height:16px}
 @keyframes vsSk{to{background-position:-200% 0}}
 html.lg-lite .cd-card:active,html.lg-lite .sn-tile:active,html.lg-lite .btn-primary:active{transform:none!important}
+
+/* ===== Smooth fix: khulte waqt koi cheez khisake ya "fit" na ho ===== */
+/* + button ki jagah pehle se reserve, taaki neeche ki bar baad mein sikude nahi */
+html #an-nav,html #sn-nav{right:calc(14px + var(--vs-fab,58px) + 10px)!important}
+/* main screens par slide nahi */
+#student-auth-screen,#admin-login-form,#home-screen,#exam-screen,#result-screen,#solution-screen,#practice-result-screen{animation:none!important}
+/* lists ek-ek karke load hoti na lagen */
+#test-cards-list>*,#students-directory-list>*,#bank-list>*,.bm-item{animation:none!important}
+/* Paper Generator: safed screen ki jagah loader */
+#generator-box:not(.qg-ready){position:relative}
+html.gen-open #generator-box:not(.qg-ready){position:fixed}
+#generator-box:not(.qg-ready)::after{content:"";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#e4eeff;color:#1b3a7a;font:700 .95rem system-ui,sans-serif;pointer-events:none;z-index:5}
