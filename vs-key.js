@@ -16,8 +16,10 @@
   function validInst(i) { return typeof i === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(i); }
   function remember(i) { try { if (validInst(i)) localStorage.setItem(LAST, i); } catch (e) {} }
   /* institute ka apna link/app: ?inst=<id> (ya ?institute=<id>) ya app-config.js me instituteId. Wahi "auto" mode hai. */
+  function lock() { try { return (window.VSLock && window.VSLock.id()) || window.VS_LOCK_INSTITUTE || ""; } catch (e) { return ""; } }
   function preset() {
     try {
+      if (validInst(lock())) return lock();
       var q = new URLSearchParams(window.location.search), v = q.get("inst") || q.get("institute") || cfg().instituteId || "";
       if (validInst(v)) { try { sessionStorage.setItem("vs_preset_inst", v); } catch (e) {} return v; }
       var s = ""; try { s = sessionStorage.getItem("vs_preset_inst") || ""; } catch (e) {}
@@ -68,6 +70,14 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   async function mountPickers() {
     try {
+      /* institute app: sirf apna institute, pehle se bhara hua */
+      var L = lock();
+      if (validInst(L)) {
+        var fill = function (name) { ["login", "forgot"].forEach(function (s) { var sel = document.getElementById(s + "-institute"), row = document.getElementById(s + "-institute-row"); if (!sel || !row) return; sel.innerHTML = '<option value="' + esc(L) + '">' + esc(name) + "</option>"; sel.disabled = true; row.classList.toggle("hidden", !name); }); };
+        var B = window.VSBrand, c = B && B.cached && B.cached(L); fill((c && c.name) || "");
+        if (B && B.load) B.load(L).then(function (b) { if (b && b.name) fill(b.name); }, function () {});
+        return;
+      }
       if (!on()) return;
       var db = typeof window.getDB === "function" ? window.getDB() : (window.vishnuFirebase && window.vishnuFirebase.db);
       ["login", "forgot"].forEach(function (s) { var row = document.getElementById(s + "-institute-row"); if (row) row.classList.add("hidden"); });

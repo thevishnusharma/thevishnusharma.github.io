@@ -110,7 +110,11 @@
     var s = sessId(), id = lock || s.admin || s.student; if (!id) { clearOverlay(); return; }
     /* login kisi doosre institute ka hai -> lock wali app me nahi chalega */
     var other = (s.admin && s.admin !== id) || (s.student && s.student !== id);
-    if (lock && other) { var bb = window.VSBrand && window.VSBrand.cached ? window.VSBrand.cached(lock) : null; overlay("mismatch", bb || {}, lock); return; }
+    if (lock && other) {
+      try { if (s.student && s.student !== lock && typeof logoutStudent === "function") logoutStudent(); } catch (e) {}
+      if (s.admin && s.admin !== lock) { try { (typeof _adminAuth === "function" ? _adminAuth() : firebase.auth()).signOut(); } catch (e) {} try { if (typeof clearAdminLoggedIn === "function") { clearAdminLoggedIn(); location.reload(); } } catch (e) {} }
+      return;
+    }
     if (!window.VSBrand) return;
     var first = !forced; forced = true;
     window.VSBrand.load(id, first).then(function (b) {
