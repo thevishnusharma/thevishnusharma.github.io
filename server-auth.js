@@ -7,10 +7,11 @@
   /* Test ke liye sirf apne phone par: app URL ke end me ?serverauth=1 lagayein (band karne ke liye ?serverauth=0). */
   function enabled() { var on = cfg().serverAuth === true; try { on = on || localStorage.getItem("vs_server_auth") === "1"; } catch (e) {} return on && !!cfg().workerUrl; }
   async function post(path, body) {
-    var r;
-    try { r = await fetch(String(cfg().workerUrl).replace(/\/+$/, "") + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+    var r, c = typeof AbortController !== "undefined" ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, 30000);
+    try { r = await fetch(String(cfg().workerUrl).replace(/\/+$/, "") + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: c ? c.signal : undefined }); }
     catch (e) { throw new Error("Internet/connection check karein."); }
     var j = {}; try { j = await r.json(); } catch (e) {}
+    if (t) clearTimeout(t);
     if (!r.ok || !j.ok) { var er = new Error(j.error || ("Request fail (" + r.status + ")")); er.status = r.status; er.retryAfter = j.retryAfter; throw er; }
     return j;
   }

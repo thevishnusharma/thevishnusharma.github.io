@@ -32,34 +32,47 @@
       try { typeof renderRecords === "function" && renderRecords(); typeof renderStudentResultPicker === "function" && renderStudentResultPicker(); } catch (e) {}
     } catch (e) {}
   }
+  /* v498: slow/atke network par request hamesha ke liye na latke */
+  function tfetch(url, opt, ms) {
+    if (typeof AbortController === "undefined") return fetch(url, opt);
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms);
+    opt.signal = c.signal;
+    return fetch(url, opt).then(function (res) {
+      return res.text().then(function (s) { clearTimeout(t); return { ok: res.ok, status: res.status, json: async function () { return JSON.parse(s); } }; });
+    }).catch(function (e) { clearTimeout(t); throw e; });
+  }
+  function uid() { var a = auth(), u = a && a.currentUser; return (u && u.uid) || ""; }
   async function sendOne(item) {
     var h = { Authorization: "Bearer " + await token(), "Content-Type": "application/json" }, ac = await appCheck();
     if (ac) h["X-Firebase-AppCheck"] = ac;
-    var res = await fetch(worker() + "/exam/submit", { method: "POST", headers: h, body: JSON.stringify(item.body), cache: "no-store" });
+    var res = await tfetch(worker() + "/exam/submit", { method: "POST", headers: h, body: JSON.stringify(item.body), cache: "no-store" }, 20000);
     var data = {}; try { data = await res.json(); } catch (e) {}
     if (res.ok && data.ok) { applyResult(item, data); return "done"; }
     if (res.status === 400 || res.status === 404 || res.status === 405) return "drop";
     return "retry";
   }
+  function keyOf(x) { return (x.at || 0) + "|" + JSON.stringify(x.body); }
   async function flush() {
     if (busy || navigator.onLine === false) return;
     busy = true;
     try {
-      var q = load(), keep = [];
+      var q = load(), sent = {};
       for (var i = 0; i < q.length; i++) {
         var it = q[i];
-        if (Date.now() - (it.at || 0) > MAX_AGE) continue;
+        if (Date.now() - (it.at || 0) > MAX_AGE) { sent[keyOf(it)] = 1; continue; }
         var st = "retry";
+        if (it.uid && it.uid !== uid()) continue;   /* v500: doosre student ke ruke jawab uske login par hi jayein */
         try { st = await sendOne(it); } catch (e) { st = "retry"; }
-        if (st === "retry") keep.push(it);
+        if (st !== "retry") sent[keyOf(it)] = 1;
       }
-      save(keep);
+      /* v498: bhejne ke dauran queue me jude naye jawab na mitein */
+      save(load().filter(function (x) { return !sent[keyOf(x)]; }));
     } finally { busy = false; }
   }
   function submit(p) {
     if (done && done.testId === p.testId && Date.now() - done.at < 180000) { var d = done; done = null; applyResult({ body: { testId: p.testId }, iso: p.submittedIso }, d.r); return Promise.resolve(); }
     var q = load();
-    q.push({ at: Date.now(), iso: p.submittedIso, body: { testId: p.testId, answers: p.details.map(function (d) { return d.studentAnswer == null ? null : d.studentAnswer; }), durationSeconds: p.durationSeconds || 0 } });
+    q.push({ at: Date.now(), uid: uid(), iso: p.submittedIso, body: { testId: p.testId, answers: p.details.map(function (d) { return d.studentAnswer == null ? null : d.studentAnswer; }), durationSeconds: p.durationSeconds || 0, attemptId: String(Date.parse(p.submittedIso) || Date.now()) } });
     save(q);
     return flush();
   }
@@ -86,7 +99,7 @@
     for (var attempt = 0; attempt < 3; attempt++) {
       var h = { Authorization: "Bearer " + await token(force), "Content-Type": "application/json" }, ac = await appCheck();
       if (ac) h["X-Firebase-AppCheck"] = ac;
-      try { res = await fetch(worker() + path, { method: "POST", headers: h, body: JSON.stringify(body || {}), cache: "no-store" }); }
+      try { res = await tfetch(worker() + path, { method: "POST", headers: h, body: JSON.stringify(body || {}), cache: "no-store" }, path === "/exam/submit" ? 15000 : 30000); }
       catch (e) { if (attempt === 2) throw e; await new Promise(function (r) { setTimeout(r, 600 * (attempt + 1) + Math.random() * 400); }); continue; }
       data = {}; try { data = await res.json(); } catch (e) {}
       if ((res.status === 401 || res.status === 403) && !force) { force = true; continue; }
@@ -96,7 +109,7 @@
     return { ok: res.ok && data.ok !== false, status: res.status, data: data };
   }
   function warm() { if (hideKeys()) { post("/exam/warm").catch(function () {}); } }
-  function busy(on) {
+  function overlay(on) {
     var el = document.getElementById("vs-grade-busy");
     if (!on) { if (el) el.remove(); return; }
     if (el) return;
@@ -110,17 +123,18 @@
     if (!cur || !cur.test || !cur.testId || cur.test.isPractice || cur.test.custom || String(cur.testId).indexOf("reattempt-") === 0 || !hideKeys()) return "ok";
     var body = { testId: cur.testId, stamp: stampOf(cur.test.updatedAt, cur.test.chunkCount), answers: (cur.answers || []).map(function (a) { return a == null ? null : a; }),
       durationSeconds: cur.startedAt ? Math.max(0, Math.round((Date.now() - new Date(cur.startedAt).getTime()) / 1000)) : 0 };
-    busy(true);
+    if (cur.startedAt) body.attemptId = String(new Date(cur.startedAt).getTime());
+    overlay(true);
     var r = null;
     try { r = await post("/exam/submit", body); } catch (e) { r = null; }
-    busy(false);
+    overlay(false);
     if (r && r.ok && r.data.details) {
       cur.test = Object.assign({}, cur.test, { questions: (cur.test.questions || []).map(function (q, i) { var d = r.data.details[i] || {}; return Object.assign({}, q, { answer: d.correctAnswer, explanationEN: d.explanationEN, explanationHI: d.explanationHI, explanation: d.explanationEN || d.explanationHI || "" }); }) });
       done = { testId: cur.testId, at: Date.now(), r: r.data };
       return "ok";
     }
     if (r && r.status >= 400 && r.status < 500 && r.status !== 401 && r.status !== 403 && r.status !== 429) { alert((r.data && r.data.error) || "Result nahi ban paya. Dobara submit karein."); return "stay"; }
-    var q = load(); q.push({ at: Date.now(), iso: new Date().toISOString(), body: body }); save(q);
+    var q = load(); q.push({ at: Date.now(), uid: uid(), iso: new Date().toISOString(), body: body }); save(q);
     toast("Internet nahi / server busy: aapke jawab phone me save hain. Net aate hi result apne aap ban jayega.");
     return "queued";
   }

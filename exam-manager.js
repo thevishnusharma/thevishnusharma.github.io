@@ -199,7 +199,7 @@ function _omrSidePanel(cv,exam,scan,gr){if(scan&&scan.map&&scan.map.squares){con
     if(!cv||!gr||!Array.isArray(gr.perQuestion))return;
     const ctx=cv.getContext("2d"),W=cv.width,H=cv.height,sx=W/1203,sy=H/1536;
     const total=gr.perQuestion.length||0,col4=Math.max(0,total-93);
-    const M_=scan&&scan.map&&scan.map.squares;if(M_){ctx.strokeStyle="#2563eb";ctx.lineWidth=Math.max(3,W/300);const z=W/55;M_.forEach(p=>ctx.strokeRect(p.x-z/2,p.y-z/2,z,z));const t=document.createElement("canvas");t.width=W;t.height=H;t.getContext("2d").drawImage(cv,0,0);cv.width=Math.round(W*1.27);ctx.fillStyle="#f1f5f9";ctx.fillRect(0,0,cv.width,H);ctx.drawImage(t,0,0)}const px=M_?W+14*sx:px0,pw=M_?W*.27-28*sx:200*sx,py=(col4?235+(col4-1)*30+60:215)*sy,ph=(1385-(col4?235+(col4-1)*30+60:215))*sy;
+    const t=document.createElement("canvas");t.width=W;t.height=H;t.getContext("2d").drawImage(cv,0,0);cv.width=Math.round(W*1.27);ctx.fillStyle="#f1f5f9";ctx.fillRect(0,0,cv.width,H);ctx.drawImage(t,0,0);const px=W+14*sx,pw=W*.27-28*sx,py=(col4?235+(col4-1)*30+60:215)*sy,ph=(1385-(col4?235+(col4-1)*30+60:215))*sy;
     const f=n=>Math.max(9,Math.round(n*sx));
     const pad=12*sx,innerW=pw-pad*2;
     const maxM=gr.maxMarks||total,pct=maxM>0?Math.round(gr.marks/maxM*1000)/10:0;
@@ -245,7 +245,7 @@ function _omrSidePanel(cv,exam,scan,gr){if(scan&&scan.map&&scan.map.squares){con
     ctx.fill();ctx.stroke();
     ctx.textBaseline="top";ctx.textAlign="left";
     ctx.fillStyle="#475569";ctx.font="700 "+f(15)+"px Arial,sans-serif";
-    ctx.fillText("RESULT",x0,y);y+=f(26);if(M_&&scan.map.mobile){ctx.fillText("Mob: "+scan.map.mobile,x0,y);y+=f(26)}
+    ctx.fillText("RESULT",x0,y);y+=f(26);if(scan&&scan.map&&scan.map.mobile){ctx.fillText("Mob: "+scan.map.mobile,x0,y);y+=f(26)}
     ctx.fillStyle="#111827";ctx.font="800 "+f(44)+"px Arial,sans-serif";
     const mTxt=String(gr.marks);ctx.fillText(mTxt,x0,y);
     const mw=ctx.measureText(mTxt).width;

@@ -3113,9 +3113,13 @@ async function handleExamSubmit(request, env) {
     submittedAt: now.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), submittedIso: now.toISOString(), savedAt: now
   });
   if (g.attemptLimit) rec.attemptLimit = g.attemptLimit;
-  const r = await aiCallRest(env, 'studentRecords', { method: 'POST', body: JSON.stringify({ fields: aiCallFields(rec) }) });
-  if (!r.ok) throw new HttpErr(502, 'Result save nahi hua (' + r.status + ')');
-  const doc = await r.json();
+  // v498: ek attempt = ek hi result (retry/queue se dobara aaye to duplicate na bane)
+  const attempt = /^[\w.-]{1,40}$/.test(String(b.attemptId || '')) ? String(b.attemptId) : '';
+  const docId = attempt ? ('g_' + st.mobile + '_' + testId + '_' + attempt).replace(/[^\w.-]/g, '_') : '';
+  const r = await aiCallRest(env, 'studentRecords' + (docId ? '?documentId=' + encodeURIComponent(docId) : ''), { method: 'POST', body: JSON.stringify({ fields: aiCallFields(rec) }) });
+  const already = !!docId && r.status === 409;
+  if (!r.ok && !already) throw new HttpErr(502, 'Result save nahi hua (' + r.status + ')');
+  const doc = already ? { name: docId } : await r.json();
   return { ok: true, id: String(doc.name || '').split('/').pop(), score: g.score, maxScore: g.maxScore, percentage: g.percentage, correct: g.correct, wrong: g.wrong, unattempted: g.unattempted, attempted: g.attempted, extraNotCounted: g.extraNotCounted, pendingSubjective: g.pendingSubjective, details: g.details };
 }
 
