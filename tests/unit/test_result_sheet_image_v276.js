@@ -104,7 +104,7 @@ T('rsWrap wraps on word boundaries and never loses words', () => {
 });
 T('wiring: both buttons exist in index.html and are bound in exam-manager.js', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  ['examgr-rs-img-btn', 'examgr-rs-share-btn'].forEach(id => { assert.ok(html.includes('id="' + id + '"'), id + ' missing in index.html'); assert.ok(src.includes('c("' + id + '")'), id + ' not bound'); });
+  ['examgr-omr-pdf-btn', 'examgr-rs-share-btn'].forEach(id => { assert.ok(html.includes('id="' + id + '"'), id + ' missing in index.html'); assert.ok(src.includes('c("' + id + '")'), id + ' not bound'); });
   assert.ok(src.includes('window.examgrResultSheetImage'));
   assert.ok(html.includes('id="examgr-rd-card-btn"') && src.includes('c("examgr-rd-card-btn")') && src.includes('window.examgrReportCardImage'), 'report card button not wired');
 });
