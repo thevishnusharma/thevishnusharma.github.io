@@ -267,7 +267,7 @@
     finally { btn.disabled = false; btn.textContent = old; }
   }
   function addButtons() {
-    if (el("vsx-btns")) return true; var anchor = el("examgr-rs-img-btn"); if (!anchor || !anchor.parentNode) return false;
+    if (el("vsx-btns")) return true; var anchor = el("examgr-omr-pdf-btn"); if (!anchor || !anchor.parentNode) return false;
     var w = D.createElement("div"); w.id = "vsx-btns"; w.style.cssText = "display:flex;gap:8px;margin-bottom:12px;";
     w.innerHTML = '<button type="button" class="btn-primary" id="vsx-pdf-btn" style="flex:1;">📄 Class Result PDF</button><button type="button" class="btn-secondary" id="vsx-diff-btn" style="flex:1;">📉 Question Difficulty</button>';
     anchor.parentNode.parentNode.insertBefore(w, anchor.parentNode.nextSibling);
