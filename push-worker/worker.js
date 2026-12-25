@@ -14,7 +14,19 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods
 const b64u = (buf) => { let s = ''; for (const c of new Uint8Array(buf)) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = (s) => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...CORS } });
-class HttpErr extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+class HttpErr extends Error {
+  constructor(status, msg) {
+    super(msg); this.status = status;
+    // error ke saath jaane wali extra jaankari (pehle se yahan likhi, taaki editor type error na de)
+    /** @type {any} */ this.code = undefined;
+    /** @type {any} */ this.retry = undefined;
+    /** @type {any} */ this.retryAfter = undefined;
+    /** @type {any} */ this.distanceM = undefined;
+    /** @type {any} */ this.pending = undefined;
+    /** @type {any} */ this.next = undefined;
+    /** @type {any} */ this.fs = undefined;
+  }
+}
 /* v503: anjaan (crash wali) error ka andaruni message bahar na jaye — sirf log me. Humare apne HttpErr message jaise the waise. */
 function safeErr(e, where) {
   if (e instanceof HttpErr) return e.message;
@@ -190,7 +202,7 @@ async function handleBank(request, env, pathname) {
     // ETag = publish time: browser 304 se bank dobara download nahi karta; 1 ghanta fresh + 7 din stale-while-revalidate
     let etag = '';
     try { const m = JSON.parse((await env.BANK_KV.get('bank_meta')) || '{}'); if (m.updatedAt) etag = '"b' + m.updatedAt + '"'; } catch (e) {}
-    const H = { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600, stale-while-revalidate=604800', ...CORS, 'Access-Control-Expose-Headers': 'ETag' };
+    const H = /** @type {Record<string, string>} */ ({ 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600, stale-while-revalidate=604800', ...CORS, 'Access-Control-Expose-Headers': 'ETag' });
     if (etag) { H.ETag = etag; if (request.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers: H }); }
     const body = await env.BANK_KV.get('bank', { type: 'stream' });
     if (!body) return json({ ok: false, error: 'bank abhi publish nahi hua' }, 404);
@@ -2172,12 +2184,12 @@ try {
     /* v503: bahari API ke liye timeout — ek atki hui service poori request ko latkaye na rakhe */
     let opts = init;
     try {
-      const url = typeof input === 'string' ? input : (input && input.url) || '', ms = extTimeoutMs(url);
+      const url = typeof input === 'string' ? input : (input && /** @type {any} */ (input).url) || '', ms = extTimeoutMs(url);
       if (ms && !(init && init.signal) && typeof AbortSignal !== 'undefined' && AbortSignal.timeout) opts = Object.assign({}, init, { signal: AbortSignal.timeout(ms) });
     } catch (e) {}
     const p = nativeFetch(input, opts);
     try {
-      const u = typeof input === 'string' ? input : (input && input.url) || '';
+      const u = typeof input === 'string' ? input : (input && /** @type {any} */ (input).url) || '';
       if (u.indexOf('firestore.googleapis.com') >= 0 && u.indexOf('/documents') >= 0) {
         const label = RD.label;
         RD.pending.push(p.then((r) => r.clone().text().then((t) => rdCountFetch(u, init, r, t, label))).catch(() => {}));
@@ -3176,6 +3188,7 @@ async function handleExamSubmit(request, env) {
 //  1) CORS allowlist: Worker env `ALLOWED_ORIGINS` (comma list, jaise "https://thevishnusharma.github.io,https://localhost,capacitor://localhost"). Set NAHI to purana behavior ("*") — kuch nahi badalta.
 //  2) Body cap: login/OTP/alert/owner/exam jaise JSON endpoints par bahut badi body ko turant 413 (Content-Length se; file/bank/ai-call par koi cap nahi, pehle jaisa).
 //  3) Security headers: nosniff, Referrer-Policy, aur login/owner/alert jaise paths par Cache-Control: no-store.
+/** @type {Array<[string, number]>} */
 const BODY_CAPS = [['/student/', 4 << 20], ['/admin/otp-', 1 << 20], ['/alerts', 256 << 10], ['/alert', 256 << 10], ['/broadcast', 64 << 10], ['/institute-meta', 4 << 10], ['/owner/', 2 << 20], ['/exam/', 4 << 20], ['/readlog', 1 << 20],
   ['/pay/', 256 << 10], ['/csp-report', 16 << 10], ['/drive/handoff', 16 << 10], ['/attendance/', 2 << 20], ['/files/', (8 << 20) + (64 << 10)]];   // v503
 const bodyCap = (pathname) => { if (pathname === '/') return 64 << 10; for (const c of BODY_CAPS) if (pathname === c[0] || pathname.indexOf(c[0]) === 0) return c[1]; return 0; };
@@ -3190,6 +3203,7 @@ async function capBody(request, pathname) {
 }
 /* v503: har IP par per-minute seema (memory me, isolate-wise — KV/D1 ka koi kharch nahi). Coaching ke ek hi Wi-Fi par bahut students hote hain,
    isliye aam seema badi hai; bina-login wale likhne ke raaste par sakht. Pakki seema ke liye Cloudflare WAF rate-limit rule bhi lagayein. */
+/** @type {Array<[string, number]>} */
 const IP_RULES = [['/csp-report', 30], ['/broadcast', 10], ['/institute-meta', 30], ['/institute-list', 30], ['/readlog', 300]];
 const ipHits = new Map();
 function ipLimited(request, pathname) {
@@ -3411,6 +3425,8 @@ async function payWebhook(request, env) {
   if (!env.RZP_WEBHOOK_SECRET || !paySame(await payHmac(String(env.RZP_WEBHOOK_SECRET).trim(), raw), request.headers.get('X-Razorpay-Signature'))) throw new HttpErr(401, 'Signature galat');
   const ev = JSON.parse(raw), p = ev.payload && ev.payload.payment && ev.payload.payment.entity;
   if (!p) return { ok: true };
+  // v503: refund par access apne aap band nahi karte — Owner ko turant khabar, faisla Owner ka
+  if (ev.event === 'refund.processed') { await secAlert(env, 'Razorpay refund hua — student/institute ka access jaanchein', 'payment ' + String(p.id || '').slice(0, 40)); return { ok: true }; }
   if (ev.event === 'subscription.charged') return paySettle(env, p.id, ev.payload.subscription.entity.id);
   if (ev.event === 'payment.captured') return paySettle(env, p.id);
   return { ok: true };
@@ -3467,7 +3483,7 @@ async function handlePay(request, env, pathname) {
   if (pathname === '/pay/batch/mine') {
     const s = await aiCallStudent(request, env), rows = await db.query('feeLedger', 'mobile', s.mobile, 50);
     const mine = rows.filter((r) => r.instituteId === s.instituteId);
-    for (const r of mine) { const m = await db.get('institutes/' + s.instituteId + '/batches/' + r.batchId + '/members/' + s.mobile); r.lockAt = !m ? r.lockAt : m.lockAt ? Date.parse(m.lockAt) : PAY_NEVER; }   // lock ka sach member doc (rules bhi wahi padhte hain)
+    await Promise.all(mine.map(async (r) => { const m = await db.get('institutes/' + s.instituteId + '/batches/' + r.batchId + '/members/' + s.mobile); r.lockAt = !m ? r.lockAt : m.lockAt ? Date.parse(m.lockAt) : PAY_NEVER; }));   // lock ka sach member doc (rules bhi wahi padhte hain)
     return { ok: true, fees: mine.map((r) => ({ batchId: r.batchId, batchName: r.batchName, total: r.total, paid: r.paid, paidCount: r.paidCount, count: r.count, next: payKist(r.total, r.count, r.paidCount).amount / 100, lockAt: r.lockAt || 0 })) };
   }
   if (pathname === '/pay/admin/summary' || pathname === '/pay/admin/cancel-auto') {

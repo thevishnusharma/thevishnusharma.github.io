@@ -1,6 +1,6 @@
 {
   "name": "thevishnusharma-app",
-  "version": "1.4.264",
+  "version": "1.4.265",
   "private": true,
   "description": "The Vishnu Sharma - web (Firebase Hosting) + Android app (Capacitor, built on GitHub Actions)",
   "scripts": {
@@ -12,7 +12,8 @@
     "android:sync": "node scripts/build-www.js && npx cap sync android && node scripts/android-prepare.js",
     "test": "node scripts/run-unit-tests.js",
     "test:unit": "node scripts/run-unit-tests.js",
-    "test:rules": "firebase emulators:exec --only firestore,storage --project demo-thevishnusharma \"node tests/security-rules.test.js\""
+    "test:rules": "firebase emulators:exec --only firestore,storage --project demo-thevishnusharma \"node tests/security-rules.test.js\"",
+    "postinstall": "node scripts/patch-capacitor-tar.js"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",
@@ -27,11 +28,19 @@
     "firebase": "^10.14.0"
   },
   "devDependencies": {
-    "sharp": "^0.33.5",
+    "sharp": "^0.35.6",
     "@firebase/rules-unit-testing": "^3.0.4",
     "firebase-tools": "13.29.1",
     "eslint": "^8.57.0",
-    "jsdom": "^24.0.0",
+    "jsdom": "^29.1.1",
     "acorn": "^8.11.0"
+  },
+  "overrides": {
+    "tar": "8.1.7",
+    "@grpc/grpc-js": "1.14.7",
+    "undici@^6": "6.29.2",
+    "ws@^7": "7.5.15",
+    "ws@^8": "8.23.2",
+    "basic-ftp": "6.2.6"
   }
 }

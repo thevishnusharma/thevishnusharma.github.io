@@ -433,7 +433,11 @@ service cloud.firestore {
         // v503: doosre ka question tabhi badle jab wahi institute ho (pehle koi bhi admin badal sakta tha)
         (request.resource.data.createdBy == resource.data.createdBy &&
           (resource.data.createdBy == request.auth.token.email ||
-           resource.data.get('instituteId', '') == adminInstituteId()))
+           resource.data.createdBy == '' || resource.data.createdBy == null ||
+           resource.data.get('instituteId', '') == adminInstituteId() ||
+           // question par instituteId na ho to uploader ka institute admins doc se dekho
+           (exists(/databases/$(database)/documents/admins/$(resource.data.createdBy)) &&
+            get(/databases/$(database)/documents/admins/$(resource.data.createdBy)).data.get('instituteId', '') == adminInstituteId())))
       );
       allow delete: if isOwner() || (isAdmin() && (
         !('createdBy' in resource.data) ||

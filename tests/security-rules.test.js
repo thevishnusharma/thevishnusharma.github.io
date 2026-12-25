@@ -133,6 +133,11 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   await t("v404: Admin B, Institute A ke teachers NAHI padh sakta", () => assertFails(col(adminB, `${PA}/teachers`).get()));
   await t("v404: Student teachers list NAHI padh sakta", () => assertFails(col(stuA, `${PA}/teachers`).get()));
 
+  /* v503: questionBank edit sirf usi institute ke admin */
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("questionBank/q503").set({ createdBy: "adminA@x.com", chapter: "c" }); await fsOf(c).doc("admins/claims-admin@x.com").set({ active: true, instituteId: A }); });
+  await t("v503: same institute ka doosra admin question edit kar sakta hai (question par instituteId nahi)", () => assertSucceeds(d(claimAdmin, "questionBank/q503").update({ chapter: "d" })));
+  await t("v503: doosre institute ka admin question edit NAHI kar sakta", () => assertFails(d(adminB, "questionBank/q503").update({ chapter: "hack" })));
+
   console.log("\nStudent identity (session) binding");
   await t("Sahi proof se session ban jata hai", () => assertSucceeds(env.authenticatedContext("newdev").firestore().doc("studentSessions/newdev").set({ mobile: "9999", proof: "h9999", at: require("firebase/firestore").serverTimestamp() })));
   await t("Galat proof se session REJECT", () => assertFails(env.authenticatedContext("dev2").firestore().doc("studentSessions/dev2").set({ mobile: "9999", proof: "WRONG", at: require("firebase/firestore").serverTimestamp() })));

@@ -24,11 +24,16 @@
 - ✅ Google, Razorpay, email, Telegram calls पर timeout।
 
 ## Firestore rules
-- ✅ दूसरे institute के admin का question बदलना बंद।
+- ✅ दूसरे institute के admin का question बदलना बंद; अपने institute के admins पहले की तरह edit कर सकते हैं।
 - ✅ Test का instituteId बदलकर दूसरे institute में डालना बंद।
 - ✅ app_settings / appSettings अब सिर्फ़ Owner।
 - ✅ Website enquiry के text fields पर size सीमा।
 - ⚠️ जिन पुराने questions में createdBy नहीं है, उन्हें कोई भी admin अब भी बदल सकता है।
+
+## और बदलाव
+- ✅ question-generator का "Save to Bank" अब fail होने पर "Saved" नहीं दिखाता (login वाले रास्ते से लिखता है)।
+- ✅ Packages: tar, grpc, undici, ws, basic-ftp, sharp, jsdom। Capacitor और Firebase के major version वही हैं।
+- `scripts/patch-capacitor-tar.js` npm ci के बाद अपने आप चलता है; इसे और package.json, package-lock.json को साथ upload करें।
 
 ## वीडियो और PDF की पूरी सूची
 | चीज़ | स्थिति |
@@ -39,7 +44,7 @@
 | Secrets | ☑️ secret scan पास; git history zip में नहीं थी, जाँच नहीं हुई |
 | File upload | ✅ |
 | Error / data leakage | ✅ error; ⚠️ /bank बिना login जवाब सहित खुला है |
-| XSS | ☑️ safe-html.js + tests; ⚠️ CSP सिर्फ़ Report-Only |
+| XSS | ☑️ safe-html.js + tests; CSP meta tag पहले से लागू (inline script की छूट के साथ) |
 | Duplicate / replay, race | ✅ test submit; ☑️ payment apply; ⚠️ batch की seat सीमा एक साथ payment में पार हो सकती है |
 | Long password | ☑️ लंबाई सीमा, PBKDF2 |
 | DoS | ✅ ऊपर |
@@ -52,18 +57,22 @@
 | SQL / NoSQL injection | ☑️ D1 में bind (जो हिस्सा देखा), ids पर regex |
 | CSRF | लागू नहीं (cookie नहीं, Bearer token) |
 | SSRF | ☑️ देखे गए code में user का URL fetch नहीं होता |
-| Payment manipulation, webhook | ☑️ रकम server तय करता है, signature जाँच; ⚠️ refund संभालना नहीं है |
+| Payment manipulation, webhook | ☑️ रकम server तय करता है, signature जाँच; ✅ refund पर Owner को alert (Razorpay में refund.processed event चालू करें); access अपने आप बंद नहीं होता |
 | CORS | ☑️ allowlist |
-| Security headers | ⚠️ firebase.json / _headers में हैं, पर GitHub Pages इन्हें नहीं भेजता |
+| Security headers | ☑️ CSP meta tag से लागू; ⚠️ बाकी headers GitHub Pages नहीं भेजता |
 | AI / prompt injection | ☑️ AI prompts में निर्देश; पूरी गारंटी संभव नहीं |
-| CI/CD | ☑️ inputs env से, मुख्य actions pinned; codeql.yml में version tags |
-| Dependency vulnerabilities | ⚠️ lockfile के safe update किए; 18 बाकी (1 critical: tar, build tool), बड़ा upgrade चाहिए |
-| N+1, indexes, p95 latency | ⚠️ नापा नहीं; /pay/batch/mine में loop के अंदर read है |
+| CI/CD | ✅ codeql.yml के actions commit पर pinned (यह फ़ाइल हाथ से बदलें) |
+| Dependency vulnerabilities | ✅ critical/high शून्य। बाकी moderate: app के 4 (build tool में), dev के साथ कुल 19 |
+| N+1, indexes, p95 latency | ✅ /pay/batch/mine के reads अब एक साथ; बाकी नापा नहीं |
 | Logging / alerts | ☑️ error-reporter + owner alerts |
 | Backup restore test, billing alerts | 👤 |
 
 ## जाँच कितनी हुई
-- Unit tests 87/87 पास। Secret scan, version sync, precache पास।
+- Unit tests Node 22 पर 88/88 पास; CI का unit job वाले commands पूरे पास।
+- Node 20 पर npm ci, build-www, cap add, android-prepare, cap sync पास। नया android project पुराने से सिर्फ़ icon PNG में अलग (अधिकतम रंग फ़र्क 2/255)।
+- Gradle APK compile यहाँ नहीं हो सकता (Android SDK download बंद)।
+- Node 20 पर test_worker_reads_v236 पहले से fail है (node:sqlite), CI unit tests Node 22 पर चलते हैं।
+- build-www की "SW registration block not found" चेतावनी पहले से है, बदली नहीं गई।
 - Firestore rules emulator पर नहीं चले (यहाँ emulator download नहीं हो सकता)। GitHub CI चलाएगा, नतीजा देखें।
 - Live site/Worker पर कुछ नहीं चलाया।
 - onrender.com वाले backend का code zip में नहीं था, उसकी जाँच नहीं हुई।
