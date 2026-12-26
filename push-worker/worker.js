@@ -2004,6 +2004,7 @@ function pubInstPick(id, d, withLogo, keep) {
   const o = { id };
   (keep || PUB_INST_FIELDS).forEach((k) => { if (d[k] !== undefined && d[k] !== null) o[k] = d[k]; });
   if (withLogo && typeof d.logoDataUrl === 'string' && d.logoDataUrl.length < 200000 && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(d.logoDataUrl)) o.logoDataUrl = d.logoDataUrl;
+  if (withLogo && typeof d.welcomeVoice === 'string' && d.welcomeVoice.length < 210000 && /^data:audio\/mpeg;base64,[A-Za-z0-9+\/=]+$/.test(d.welcomeVoice)) o.welcomeVoice = d.welcomeVoice;
   if (o.name === undefined) o.name = id;
   return o;
 }

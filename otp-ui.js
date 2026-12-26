@@ -27,6 +27,7 @@
         '<div class="so-row"><button class="so-s" id="so-c2" type="button">Cancel</button><button class="so-s" id="so-re" type="button" disabled>Dobara bhejein</button><button class="so-p" id="so-ok" type="button">Verify</button></div></div>' +
         '<div class="so-err" id="so-err" aria-live="polite"></div></div>';
       document.body.appendChild(w);
+      if (opts.voice && window.VSVoice) $(w, ".so-info").style.display = "none";
       $(w, "h3").textContent = opts.title || "Email verification";
       var info = $(w, ".so-info"), err = $(w, "#so-err"), s1 = $(w, "#so-s1"), s2 = $(w, "#so-s2"), email = $(w, "#so-email"), code = $(w, "#so-code"),
         sendB = $(w, "#so-send"), okB = $(w, "#so-ok"), reB = $(w, "#so-re"), otpId = "", timer = 0, busy = false;
@@ -39,7 +40,7 @@
         try {
           var r = await opts.send(opts.needEmail ? email.value.trim().toLowerCase() : "");
           otpId = r.otpId; s1.style.display = "none"; s2.style.display = ""; info.textContent = "Code " + (r.sentTo || "aapke email") + " par bheja gaya hai (10 minute tak chalega).";
-          code.value = ""; code.focus(); cool(60);
+          code.value = ""; code.focus(); cool(60); if (opts.voice && window.VSVoice) VSVoice.say(5, 6);
         } catch (e) { err.textContent = msg(e); sendB.disabled = false; reB.disabled = false; }
         busy = false;
       }
@@ -47,7 +48,7 @@
         if (busy) return; var c = code.value.replace(/\D/g, ""); if (c.length !== 6) { err.textContent = "6 ank ka code likhein."; return; }
         busy = true; err.textContent = ""; okB.disabled = true;
         try { var res = await opts.verify(c, otpId, $(w, "#so-rem").checked); close(); resolve(res); return; }
-        catch (e) { err.textContent = msg(e); okB.disabled = false; code.select(); }
+        catch (e) { if (opts.voice && window.VSVoice) VSVoice.say(9); else err.textContent = msg(e); okB.disabled = false; code.select(); }
         busy = false;
       }
       $(w, "#so-c1").onclick = cancel; $(w, "#so-c2").onclick = cancel; sendB.onclick = doSend; reB.onclick = doSend; okB.onclick = doVerify;
@@ -78,7 +79,7 @@
     if (!c || !c.required || c.verified) return true;
     try {
       await ui({
-        title: "Admin email verification", needEmail: false, masked: "aapke login email", remember: false,
+        title: "Admin email verification", voice: true, needEmail: false, masked: "aapke login email", remember: false,
         send: async function () { return A.post("/admin/otp-send", { idToken: await u.getIdToken() }); },
         verify: async function (code, otpId) { return A.post("/admin/otp-verify", { idToken: await u.getIdToken(), otpId: otpId, code: code }); }
       });
