@@ -126,10 +126,12 @@
     }
     ["playing", "pause", "ended"].forEach(function (n) { p.addEventListener(n, paint); });
     document.body.appendChild(btn);
-    function place() { btn.hidden = !current() || loggedIn(); paint(); }
+    function place() { var h = !current() || loggedIn(); if (btn.hidden !== h) btn.hidden = h; paint(); }
+    /* Sirf login forms aur unke parents dekhein; button ko na dekhein (warna loop banta hai) */
+    var po = new MutationObserver(place);
+    watched.forEach(function (e) { po.observe(e, { attributes: true, attributeFilter: ["class", "style", "hidden"] }); });
     place(); paint();
-    new MutationObserver(place).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["class", "style", "hidden"] });
-    if (loggedIn()) finish();
+        if (loggedIn()) finish();
     else if (!get(DONE)) { var n = (+get(OPENS) || 0) + 1; set(OPENS, n); if (n > 3) finish(); }
     if (!loggedIn() && on()) nameClip().then(function (n) { if (!loggedIn()) say.apply(null, n ? [n, 1] : [1]); });
   }
