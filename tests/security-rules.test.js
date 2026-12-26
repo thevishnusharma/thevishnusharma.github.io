@@ -134,8 +134,10 @@ async function t(name, fn) { try { await fn(); passed++; console.log("  ✅", na
   await t("v404: Student teachers list NAHI padh sakta", () => assertFails(col(stuA, `${PA}/teachers`).get()));
 
   /* v503: questionBank edit sirf usi institute ke admin */
-  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("questionBank/q503").set({ createdBy: "adminA@x.com", chapter: "c" }); await fsOf(c).doc("admins/claims-admin@x.com").set({ active: true, instituteId: A }); });
-  await t("v503: same institute ka doosra admin question edit kar sakta hai (question par instituteId nahi)", () => assertSucceeds(d(claimAdmin, "questionBank/q503").update({ chapter: "d" })));
+  /* alag co-admin: claims-admin ko disabled hi rehna chahiye (neeche Storage test usi par tika hai) */
+  const coAdmin503 = env.authenticatedContext("u503", { email: "coadmin503@x.com" }).firestore();
+  await env.withSecurityRulesDisabled(async (c) => { await fsOf(c).doc("questionBank/q503").set({ createdBy: "adminA@x.com", chapter: "c" }); await fsOf(c).doc("admins/coadmin503@x.com").set({ active: true, instituteId: A }); });
+  await t("v503: same institute ka doosra admin question edit kar sakta hai (question par instituteId nahi)", () => assertSucceeds(d(coAdmin503, "questionBank/q503").update({ chapter: "d" })));
   await t("v503: doosre institute ka admin question edit NAHI kar sakta", () => assertFails(d(adminB, "questionBank/q503").update({ chapter: "hack" })));
 
   console.log("\nStudent identity (session) binding");
