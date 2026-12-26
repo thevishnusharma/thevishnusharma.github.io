@@ -96,14 +96,16 @@
       var b = e.target.closest && e.target.closest("#student-login-mode-btn");
       if (b && shown === "student-login-form" && !loggedIn()) say("s13");
     });
-    Object.keys(FORMS).forEach(function (i) {
-      var f = $(i); if (!f) return;
-      var b = document.createElement("button");
-      b.type = "button"; b.textContent = "🔊"; b.setAttribute("aria-label", "आवाज़ दोबारा सुनें");
-      b.style.cssText = "background:none;border:0;font-size:1.8rem;cursor:pointer;display:block;margin:8px auto";
-      b.onclick = function () { if (last.length) say.apply(null, last); else say(FORMS[i]); };
-      f.appendChild(b);
-    });
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.id = "vs-voice-btn"; btn.textContent = "🔊"; btn.setAttribute("aria-label", "आवाज़ दोबारा सुनें");
+    var css = document.createElement("style");
+    css.textContent = "#vs-voice-btn{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 14px)!important;right:12px!important;z-index:99999!important;width:36px!important;height:36px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:#fff!important;box-shadow:0 2px 8px rgba(0,40,120,.28)!important;font-size:18px!important;line-height:36px!important;text-align:center!important;cursor:pointer}#vs-voice-btn[hidden]{display:none!important}";
+    document.head.appendChild(css);
+    btn.onclick = function () { var c = current(); if (last.length) say.apply(null, last); else if (c) say(FORMS[c]); };
+    document.body.appendChild(btn);
+    function place() { btn.hidden = !current() || loggedIn(); }
+    place();
+    new MutationObserver(place).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["class", "style", "hidden"] });
     if (!loggedIn()) nameClip().then(function (n) { if (!loggedIn()) say.apply(null, n ? [n, 1] : [1]); });
   }
   function resetDone() { hold = Date.now() + 2000; say("s25"); }
