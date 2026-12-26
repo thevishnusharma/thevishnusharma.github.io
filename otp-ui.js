@@ -27,7 +27,6 @@
         '<div class="so-row"><button class="so-s" id="so-c2" type="button">Cancel</button><button class="so-s" id="so-re" type="button" disabled>Dobara bhejein</button><button class="so-p" id="so-ok" type="button">Verify</button></div></div>' +
         '<div class="so-err" id="so-err" aria-live="polite"></div></div>';
       document.body.appendChild(w);
-      if (opts.voice && window.VSVoice) $(w, ".so-info").style.display = "none";
       $(w, "h3").textContent = opts.title || "Email verification";
       var info = $(w, ".so-info"), err = $(w, "#so-err"), s1 = $(w, "#so-s1"), s2 = $(w, "#so-s2"), email = $(w, "#so-email"), code = $(w, "#so-code"),
         sendB = $(w, "#so-send"), okB = $(w, "#so-ok"), reB = $(w, "#so-re"), otpId = "", timer = 0, busy = false;
@@ -48,7 +47,7 @@
         if (busy) return; var c = code.value.replace(/\D/g, ""); if (c.length !== 6) { err.textContent = "6 ank ka code likhein."; return; }
         busy = true; err.textContent = ""; okB.disabled = true;
         try { var res = await opts.verify(c, otpId, $(w, "#so-rem").checked); close(); resolve(res); return; }
-        catch (e) { if (opts.voice && window.VSVoice) VSVoice.say(9); else err.textContent = msg(e); okB.disabled = false; code.select(); }
+        catch (e) { if (!(opts.voice && window.VSVoice && VSVoice.say(9))) err.textContent = msg(e); okB.disabled = false; code.select(); }
         busy = false;
       }
       $(w, "#so-c1").onclick = cancel; $(w, "#so-c2").onclick = cancel; sendB.onclick = doSend; reB.onclick = doSend; okB.onclick = doVerify;
