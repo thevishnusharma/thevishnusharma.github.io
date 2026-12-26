@@ -6,7 +6,7 @@
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function next() {
     var s = q.shift(); if (!s) return;
-    p.src = typeof s === "number" ? "voice/" + s + ".mp3" : s;
+    p.src = /^(data|blob):/.test(s) ? s : "voice/" + s + ".mp3";
     var r = p.play();
     if (r) r.catch(function (e) {
       if (e && e.name === "NotAllowedError") { q.unshift(s); waiting = true; } else if (!e || e.name !== "AbortError") next();
@@ -38,27 +38,75 @@
     try { if (getStudentSession()) return true; } catch (e) {}
     return false;
   }
-  function init() {
-    var form = document.getElementById("admin-login-form"), id = document.getElementById("admin-id"), pw = document.getElementById("admin-password");
-    if (!form || !id || !pw) return;
-    var shown = !form.classList.contains("hidden"), askedPw = "", t;
-    new MutationObserver(function () {
-      var now = !form.classList.contains("hidden");
-      if (now === shown) return;
-      shown = now;
-      if (loggedIn()) return;
-      if (now) say(2); else stop();
-    }).observe(form, { attributes: true, attributeFilter: ["class"] });
-    id.addEventListener("change", function () { if (id.value.trim() && !pw.value && askedPw !== id.value) { askedPw = id.value; say(3); } });
-    pw.addEventListener("input", function () { clearTimeout(t); t = setTimeout(function () { if (pw.value.length >= 6) say(4); }, 1200); });
-    form.addEventListener("submit", function () { clearTimeout(t); stop(); });
-    var b = document.createElement("button");
-    b.type = "button"; b.textContent = "🔊"; b.setAttribute("aria-label", "आवाज़ दोबारा सुनें");
-    b.style.cssText = "background:none;border:0;font-size:1.8rem;cursor:pointer;display:block;margin:8px auto";
-    b.onclick = function () { if (last.length) say.apply(null, last); else say(2); };
-    form.appendChild(b);
-    if (!loggedIn()) nameClip().then(function (n) { if (form.classList.contains("hidden") && !loggedIn()) say.apply(null, n ? [n, 1] : [1]); });
+  function $(i) { return document.getElementById(i); }
+  function val(i) { return (($(i) || {}).value || "").trim(); }
+  function seen(e) { return !!(e && e.offsetParent !== null); }
+  var FORMS = { "admin-login-form": 2, "student-login-form": "s13", "student-register-form": "s1", "student-forgot-form": "s19" };
+  var hold = 0, asked = {}, timer;
+  function current() { return Object.keys(FORMS).filter(function (i) { return seen($(i)); })[0] || ""; }
+  function once(key, clip) { if (asked[key]) return; asked[key] = 1; say(clip); }
+  function later(fn) { clearTimeout(timer); timer = setTimeout(fn, 1200); }
+  function inst(i) { return seen($(i)) && !val(i); }
+  function step(id, typing) {
+    var v = val(id), ten = /^\d{10}$/.test(v.replace(/\D/g, "").slice(-10));
+    if (id === "admin-id") { if (!typing && v) once(id, 3); }
+    else if (id === "admin-password") { if (typing && v.length >= 6) later(function () { say(4); }); }
+    else if (id === "login-mobile") { if (ten) once(id, inst("login-institute") ? "s14" : "s15"); }
+    else if (id === "login-institute") { if (!typing && v) say("s15"); }
+    else if (id === "login-password") { if (typing && v.length >= 4) later(function () { once(id, "s16"); }); }
+    else if (id === "register-name") { if (!typing && v.length >= 2) once(id, "s2"); }
+    else if (id === "register-mobile") { if (ten) once(id, "s3"); }
+    else if (id === "register-password") { if (typing && v.length >= 4) later(function () { once(id, "s4"); }); }
+    else if (id === "register-password-confirm") { if (v && v === val("register-password")) once(id, "s5"); }
+    else if (id === "register-pin") { if (v.length === 4) once(id, inst("register-institute") ? "s14" : seen($("register-institute-code")) ? "s6" : "s7"); }
+    else if (id === "register-institute") { if (!typing && v) setTimeout(function () { say(seen($("register-institute-code")) ? "s6" : "s7"); }, 100); }
+    else if (id === "register-institute-code") { if (!typing && v) say("s7"); }
+    else if (id === "register-class") { if (!typing && v) say("s8"); }
+    else if (id === "register-age-group") { if (!typing && v === "adult") say("s9"); }
+    else if (id === "register-guardian-mobile") { if (ten) once(id, "s9"); }
+    else if (id === "register-legal-consent" || id === "register-guardian-consent") { if (!typing && $("register-legal-consent").checked && $("register-guardian-consent").checked) say("s10"); }
+    else if (id === "forgot-mobile") { if (ten) once(id, inst("forgot-institute") ? "s14" : "s20"); }
+    else if (id === "forgot-institute") { if (!typing && v) say("s20"); }
+    else if (id === "forgot-pin") { if (v.length === 4) once(id, "s21"); }
+    else if (id === "forgot-new-password") { if (typing && v.length >= 4) later(function () { once(id, "s22"); }); }
+    else if (id === "forgot-new-password-confirm") { if (v && v === val("forgot-new-password")) once(id, "s23"); }
   }
-  window.VSVoice = { say: say, stop: stop, remember: function (id) { if (id) { set(KEY, id); nameClip(); } } };
+  function init() {
+    var shown = current(), submitted = false;
+    var obs = new MutationObserver(function () {
+      var now = current();
+      if (now === shown) return;
+      shown = now; asked = {}; clearTimeout(timer);
+      if (loggedIn()) { if (submitted) say("s18"); submitted = false; return; }
+      if (Date.now() < hold) return;
+      if (now) say(FORMS[now]); else stop();
+    });
+    var watched = [];
+    Object.keys(FORMS).forEach(function (i) {
+      for (var e = $(i); e && e !== document.documentElement; e = e.parentElement)
+        if (watched.indexOf(e) < 0) { watched.push(e); obs.observe(e, { attributes: true, attributeFilter: ["class", "style", "hidden"] }); }
+    });
+    document.addEventListener("input", function (e) { step(e.target.id, true); });
+    document.addEventListener("change", function (e) { step(e.target.id, false); });
+    document.addEventListener("submit", function (e) {
+      if (!FORMS[e.target.id]) return;
+      clearTimeout(timer); stop(); submitted = /^student-(login|register)/.test(e.target.id);
+    }, true);
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("#student-login-mode-btn");
+      if (b && shown === "student-login-form" && !loggedIn()) say("s13");
+    });
+    Object.keys(FORMS).forEach(function (i) {
+      var f = $(i); if (!f) return;
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = "🔊"; b.setAttribute("aria-label", "आवाज़ दोबारा सुनें");
+      b.style.cssText = "background:none;border:0;font-size:1.8rem;cursor:pointer;display:block;margin:8px auto";
+      b.onclick = function () { if (last.length) say.apply(null, last); else say(FORMS[i]); };
+      f.appendChild(b);
+    });
+    if (!loggedIn()) nameClip().then(function (n) { if (!loggedIn()) say.apply(null, n ? [n, 1] : [1]); });
+  }
+  function resetDone() { hold = Date.now() + 2000; say("s25"); }
+  window.VSVoice = { resetDone: resetDone, say: say, stop: stop, remember: function (id) { if (id) { set(KEY, id); nameClip(); } } };
   if (document.readyState === "complete") init(); else window.addEventListener("load", init);
 })();

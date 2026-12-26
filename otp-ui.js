@@ -40,7 +40,7 @@
         try {
           var r = await opts.send(opts.needEmail ? email.value.trim().toLowerCase() : "");
           otpId = r.otpId; s1.style.display = "none"; s2.style.display = ""; info.textContent = "Code " + (r.sentTo || "aapke email") + " par bheja gaya hai (10 minute tak chalega).";
-          code.value = ""; code.focus(); cool(60); if (opts.voice && window.VSVoice) VSVoice.say(5, 6);
+          code.value = ""; code.focus(); cool(60); if (opts.voice && window.VSVoice) VSVoice.say.apply(null, opts.clips || [5, 6]);
         } catch (e) { err.textContent = msg(e); sendB.disabled = false; reB.disabled = false; }
         busy = false;
       }
@@ -53,6 +53,7 @@
       }
       $(w, "#so-c1").onclick = cancel; $(w, "#so-c2").onclick = cancel; sendB.onclick = doSend; reB.onclick = doSend; okB.onclick = doVerify;
       code.addEventListener("keydown", function (e) { if (e.key === "Enter") doVerify(); }); email.addEventListener("keydown", function (e) { if (e.key === "Enter") doSend(); });
+      if (opts.needEmail && opts.voice && window.VSVoice) VSVoice.say("s11");
       if (opts.needEmail) { info.textContent = "Surakshit login ke liye apna email jodein. Us par ek 6 ank ka code aayega (ek hi baar)."; email.focus(); }
       else { info.textContent = "Surakshit login: aapke email (" + (opts.masked || "") + ") par code bheja ja raha hai…"; s1.style.display = "none"; doSend(); }
     });
@@ -62,7 +63,7 @@
   function student(initial, ctx) {
     return ui({
       title: ctx.purpose === "reset" ? "Password reset — email verification" : "Email verification",
-      needEmail: !!initial.needEmail, masked: initial.maskedEmail || "", remember: ctx.purpose !== "reset",
+      needEmail: !!initial.needEmail, masked: initial.maskedEmail || "", remember: ctx.purpose !== "reset", voice: true, clips: [ctx.purpose === "reset" ? "s24" : "s12"],
       send: function (email) { return ctx.post("/student/otp-send", { challenge: initial.challenge, email: email || undefined }); },
       verify: function (code, otpId, remember) { return ctx.post("/student/otp-verify", { challenge: initial.challenge, otpId: otpId, code: code, remember: !!remember }); }
     });
