@@ -11,16 +11,27 @@ import { getLegacyAuth, getLegacyStudentSession, setLegacyQuestionBank } from '.
     var s = getLegacyStudentSession(); return String(s && s.classId || "");
   }
   /* v422: har fetch par timeout + retry (pehle koi timeout nahi tha: slow/choked net par "Loading question bank..." hamesha ke liye atka rehta tha) */
-  function readJsonOnce(url, ms) {
+  /* v503: sirf apne Worker ko login token bhejo; 3 second me na mile to bina token aage badho */
+  function authHeaders(url) {
+    var base = workerUrl(), a = getLegacyAuth(), u = a && a.currentUser;
+    if (!base || url.indexOf(base + "/bank/") !== 0 || !u || u.isAnonymous || typeof u.getIdToken !== "function") return Promise.resolve(null);
+    var timer;
+    var late = new Promise(function (res) { timer = setTimeout(function () { res(null); }, 3000); });
+    return Promise.race([u.getIdToken().then(function (t) { return t ? { Authorization: "Bearer " + t } : null; }, function () { return null; }), late])
+      .then(function (h) { clearTimeout(timer); return h; });
+  }
+  function readJsonOnce(url, ms, headers) {
     var ctl = typeof AbortController === "function" ? new AbortController() : null, timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, ms) : 0;
-    return fetch(url, ctl ? { cache: "no-cache", signal: ctl.signal } : { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    var init = { cache: "no-cache" }; if (ctl) init.signal = ctl.signal; if (headers) init.headers = headers;
+    return fetch(url, init).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (v) { clearTimeout(timer); return v; }, function (e) { clearTimeout(timer); throw e; });
   }
   function readJson(url, opt) {
     opt = opt || {}; var tries = opt.tries || 3, ms = opt.ms || 15000, n = 0;
     return new Promise(function (res, rej) {
       (function go() {
-        readJsonOnce(url, ms).then(res, function (e) {
+        var base = workerUrl();
+        (base && url.indexOf(base + "/bank/") === 0 ? authHeaders(url).then(function (h) { return readJsonOnce(url, ms, h); }) : readJsonOnce(url, ms)).then(res, function (e) {
           if (++n >= tries || /HTTP 4(0[0-9]|1[0-9]|2[0-8])/.test(String(e && e.message))) return rej(e);   // 4xx (429 chhodkar) par retry bekaar
           setTimeout(go, 500 * n * n + Math.random() * 300);
         });

@@ -14,6 +14,11 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods
 const b64u = (buf) => { let s = ''; for (const c of new Uint8Array(buf)) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = (s) => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...CORS } });
+/* v503: bahari service ka andaruni jawab sirf log me; user ko sirf status */
+async function upstreamErr(label, r) {
+  try { console.log('[upstream] ' + label + ' ' + r.status + ' ' + (await r.text()).slice(0, 300)); } catch (e) {}
+  return new HttpErr(502, label + ' ' + r.status);
+}
 class HttpErr extends Error {
   constructor(status, msg) {
     super(msg); this.status = status;
@@ -162,7 +167,7 @@ async function handle(request, env) {
       android: { priority: 'HIGH', ttl: '86400s', notification: { sound: 'default', channel_id: 'vs_updates' } }
     } })
   });
-  if (!fr.ok) throw new HttpErr(502, 'FCM fail ' + fr.status + ' ' + (await fr.text()).slice(0, 200));
+  if (!fr.ok) throw await upstreamErr('FCM fail', fr);
   return { ok: true };
 }
 
@@ -184,6 +189,14 @@ async function isAdminEmail(env, projectId, at, email) {
 
 async function handleBank(request, env, pathname) {
   if (!env.BANK_KV) throw new HttpErr(500, 'BANK_KV binding set nahi hai');
+  /* v503: Worker var BANK_REQUIRE_LOGIN="1" ho to online bank sirf login wale user ko (default band — pehle naya app sab tak pahunchne dein).
+     Purane app ko 401 mile to wo apne aap static bank par chala jata hai. */
+  if (request.method === 'GET' && String(env.BANK_REQUIRE_LOGIN || '') === '1') {
+    const projectId = env.PROJECT_ID || JSON.parse(env.SERVICE_ACCOUNT_JSON || '{}').project_id;
+    const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+    let user = null; try { user = token ? await verifyIdToken(token, projectId) : null; } catch (e) {}
+    if (!user || (user.firebase && user.firebase.sign_in_provider === 'anonymous')) throw new HttpErr(401, 'Login zaroori hai');
+  }
   if (request.method === 'GET' && pathname === '/bank/chunk') {
     const params = new URL(request.url).searchParams, classId = String(params.get('classId') || ''), subject = String(params.get('subject') || '');
     if (!/^[A-Za-z0-9_-]{1,80}$/.test(classId) || !subject || subject.length > 120) throw new HttpErr(400, 'classId aur subject chahiye');
@@ -293,7 +306,7 @@ async function broadcastCore(env, req) {
       body: JSON.stringify({ message: { topic, notification: { title, body }, data: { type: 'app_update', kind, audience: aud, force },
         android: { priority: 'HIGH', ttl: '86400s', notification: { sound: 'default', channel_id: 'vs_updates' } } } })
     });
-    if (!fr.ok) throw new HttpErr(502, 'FCM fail ' + fr.status + ' ' + (await fr.text()).slice(0, 200));
+    if (!fr.ok) throw await upstreamErr('FCM fail', fr);
   }
   return { ok: true, sent: topics };
 }
@@ -442,7 +455,7 @@ async function pushDirect(env, sa, projectId, email, instituteId, notifId, req) 
     body: JSON.stringify({ message: { topic, notification: { title: String(req.title).slice(0, 100) || 'The Vishnu Sharma', body: String(req.body || '').slice(0, 300) },
       data: { instituteId, notifId, type, ...(batchId ? { batchId } : {}) }, android: { priority: 'HIGH', ttl: '86400s', notification: { sound: 'default', channel_id: 'vs_updates' } } } })
   });
-  if (!fr.ok) { pushSeen.delete(dk); throw new HttpErr(502, 'FCM fail ' + fr.status + ' ' + (await fr.text()).slice(0, 200)); }
+  if (!fr.ok) { pushSeen.delete(dk); throw await upstreamErr('FCM fail', fr); }
   return { ok: true, direct: true };
 }
 async function adminFromRequest(request, env) {
@@ -684,7 +697,7 @@ async function aiCallNotify(env, call) {
       android: { priority: 'HIGH', ttl: '86400s', collapse_key: call.callId, notification: { sound: 'default', channel_id: 'vs_ai_calls', visibility: 'PUBLIC' } }
     } })
   });
-  if (!r.ok) throw new HttpErr(502, 'FCM AI Call fail ' + r.status + ' ' + (await r.text()).slice(0, 160));
+  if (!r.ok) throw await upstreamErr('FCM AI Call fail', r);
   await aiCallPatch(env, instPath + '/notifications/' + encodeURIComponent(notifId), { pushedAt: new Date() });
   return true;
 }
@@ -3381,6 +3394,7 @@ async function payPrices(db) { return { ...PAY_DEFAULT, ...((await db.get('payCo
 /* Captured payment ko lagu karna. Idempotent: payments/{paymentId} "exists:false" shart ke saath ek hi commit me likha jata hai. */
 async function payApply(env, pay, n) {
   const db = await payDb(env), pp = 'payments/' + pay.id;
+  let seatOver = '';
   for (let i = 0; i < 4; i++) {
     if (await db.get(pp)) return { ok: true, already: true };
     const now = Date.now(), rec = { at: now, amount: pay.amount / 100, type: n.type, instituteId: n.instituteId, orderId: pay.order_id || '', method: pay.method || '' };
@@ -3397,6 +3411,9 @@ async function payApply(env, pay, n) {
       const lockAt = paidCount + 1 >= Number(n.count) ? PAY_NEVER : startedAt + (paidCount + 1) * gap * 86400000;   // agli kist ki aakhri tareekh
       writes.push(payUpdate(db, lp, { instituteId: n.instituteId, batchId: n.batchId, mobile: n.mobile, batchName: n.batchName || '', total: Number(n.total), count: Number(n.count), paidCount: paidCount + 1, paid: ((led && led.paid) || 0) + pay.amount / 100, startedAt, gap, lockAt, at: now }, led ? { updateTime: led._ut } : { exists: false }));
       if (!member) {
+        // v503: do payment ek saath aayein to seat seema paar ho sakti hai — paisa aa chuka hai, isliye enroll karo aur Owner ko batao
+        const bd = await db.get(bp);
+        seatOver = bd && bd.limit > 0 && (bd.enrolledCount || 0) >= bd.limit ? n.batchId : '';
         writes.push(payUpdate(db, mp, { mobile: n.mobile, name: (stu && stu.name) || '', instituteId: n.instituteId, enrolledAt: new Date(now), by: 'razorpay', lockAt: new Date(lockAt) }, { exists: false }));
         if (stu) writes.push({ transform: { document: db.name('students/' + n.mobile), fieldTransforms: [{ fieldPath: 'batchIds', appendMissingElements: { values: [{ stringValue: n.batchId }] } }] } });
         writes.push({ transform: { document: db.name(bp), fieldTransforms: [{ fieldPath: 'enrolledCount', increment: { integerValue: '1' } }] } });
@@ -3405,7 +3422,7 @@ async function payApply(env, pay, n) {
     } else return { ok: true, ignored: true };
     writes.push(payUpdate(db, pp, rec, { exists: false }));
     const st = await db.commit(writes);
-    if (st === 200) return { ok: true };
+    if (st === 200) { if (seatOver) await secAlert(env, 'Batch ki seat seema paar ho gayi (payment ke baad)', 'batch ' + String(seatOver).slice(0, 40)); return { ok: true }; }
     if (st !== 400 && st !== 409 && st !== 412) throw new HttpErr(502, 'Payment save fail ' + st);   // warna kisi aur ne beech me badla => dobara
   }
   throw new HttpErr(502, 'Payment save nahi hua, webhook dobara koshish karega');
@@ -3544,9 +3561,9 @@ const worker = {
     const tooBig = () => hardenResponse(request, env, json({ ok: false, error: 'Request bahut badi hai' }, 413), pn);
     if (ipLimited(request, pn)) { const r = json({ ok: false, error: 'Bahut zyada requests. 1 minute baad try karein.' }, 429); r.headers.set('Retry-After', '60'); return hardenResponse(request, env, r, pn); }
     if (bodyTooBig(request, pn)) return tooBig();
-    request = await capBody(request, pn);
-    if (!request) return hardenResponse(new Request('https://x.invalid/'), env, json({ ok: false, error: 'Request bahut badi hai' }, 413), pn);
-    return hardenResponse(request, env, await worker.fetchCore(request, env, ctx), pn);
+    const capped = await capBody(request, pn);
+    if (!capped) return tooBig();
+    return hardenResponse(capped, env, await worker.fetchCore(capped, env, ctx), pn);
   },
   async fetchCore(request, env, ctx) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });

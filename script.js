@@ -699,7 +699,7 @@ function _bankCheapLoad(){
     if(fresh&&questionBank&&questionBank.length){_bankAfterCheapLoad();return true}
     if(fresh&&window.__bankIdb&&!window.__bankIdbTried){window.__bankIdbTried=!0;window.__bankIdb.get().then(arr=>{if(Array.isArray(arr)&&arr.length){questionBank=arr;window.questionBank=arr;_bankAfterCheapLoad()}else{try{localStorage.removeItem("vs_bank_sync_ts")}catch(_e){}window.__bankIdbTried=!1;_bankCheapLoad()}});return true}
     const load=(url,o)=>fetch(url,o).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()});
-    let src=load(_bankWorkerUrl()+"/bank");
+    let src=window._bankAuth().then(o=>load(_bankWorkerUrl()+"/bank",o));
 
     src.then(arr=>{
       if(!Array.isArray(arr)||!arr.length)throw new Error("empty");
@@ -711,6 +711,8 @@ function _bankCheapLoad(){
   }catch(_e){}
   return false;
 }
+/* v503: bank padhte waqt login token bhejo (Worker me BANK_REQUIRE_LOGIN=1 ho tab zaroori) */
+window._bankAuth=function(){try{const a=typeof getAuth=="function"?getAuth():null,u=a&&a.currentUser;if(!u||u.isAnonymous)return Promise.resolve({});return Promise.race([u.getIdToken().then(t=>({headers:{Authorization:"Bearer "+t}})),new Promise(r=>setTimeout(()=>r({}),3e3))]).catch(()=>({}))}catch(_e){return Promise.resolve({})}};
 /* Admin ka bank badle to Cloudflare Worker par apne aap publish (students ko Firestore nahi padhna padta) */
 window.publishBankNow=async function(){
   const info=(ok,msg)=>{try{localStorage.setItem("vs_bank_pub_info",JSON.stringify({ts:Date.now(),ok,msg}))}catch(_e){}};
@@ -722,12 +724,12 @@ window.publishBankNow=async function(){
     const r=await fetch(_bankWorkerUrl()+"/bank",{method:"PUT",headers:{"Content-Type":"text/plain","Authorization":"Bearer "+t,"X-Bank-Count":String(arr.length)},body:JSON.stringify(arr)});
     const j=await r.json().catch(()=>({}));
     if(r.ok&&j.ok){info(!0,arr.length+" questions published");try{localStorage.setItem("vs_bank_sync_ts",String(Date.now()))}catch(_e){}}
-    else{info(!1,j.error||("HTTP "+r.status));window.__bankDirty=!0}
+    else{info(!1,j.error||("HTTP "+r.status));window.__bankDirty=r.status!==403}
   }catch(e){info(!1,String(e&&e.message||e));window.__bankDirty=!0}
 };
 window._bankCheckPublished=function(){
   if(window.__bankPubChecked)return;window.__bankPubChecked=!0;
-  fetch(_bankWorkerUrl()+"/bank/meta").then(r=>r.json()).then(j=>{
+  window._bankAuth().then(o=>fetch(_bankWorkerUrl()+"/bank/meta",o)).then(r=>r.json()).then(j=>{
     if(j&&j.exists===!1){
       if(window.questionBank&&window.questionBank.length)window.publishBankNow();
       else{window.__bankShowReload&&window.__bankShowReload()}

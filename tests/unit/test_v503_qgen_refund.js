@@ -21,6 +21,10 @@ const ROOT = path.join(__dirname, '../..');
   const log = console.log; console.log = () => {};
   assert.strictEqual((await hit('bad')).status, 401);
   assert.strictEqual((await hit(crypto.createHmac('sha256', 'k').update(body).digest('hex'))).status, 200);
+  // bank login switch: band ho to pehle jaisa, chalu ho to bina token 401
+  const kv = { get: async () => null }, get = (env) => w.fetch(new Request('https://w.test/bank/meta'), env, { waitUntil() {} });
+  assert.strictEqual((await get({ BANK_KV: kv })).status, 200);
+  assert.strictEqual((await get({ BANK_KV: kv, BANK_REQUIRE_LOGIN: '1', PROJECT_ID: 'p' })).status, 401);
   console.log = log; fs.unlinkSync(tmp);
   console.log('  PASS v503 save-to-bank result, refund webhook');
 })().catch((e) => { process.stderr.write(String(e.stack || e)); process.exit(1); });

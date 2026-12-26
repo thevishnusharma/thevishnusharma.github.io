@@ -81,7 +81,7 @@ $('scan').onclick=async function(){
   this.disabled=true; groups={};
   try{
     log('Backend ki list le raha hu…'); await loadBackendIds(); log('Backend me abhi: '+backendIds.size+' question');
-    try{var w=await fetch(WORKER+'/bank').then(function(r){return r.json()}); if(Array.isArray(w)){log('Worker copy: '+w.length);w.forEach(function(q){add('worker',q.id,q)})}}catch(e){log('Worker copy nahi mili: '+e.message)}
+    try{var u=window.firebase&&firebase.auth&&firebase.auth().currentUser,o=u&&!u.isAnonymous?{headers:{Authorization:'Bearer '+await u.getIdToken()}}:{}; var w=await fetch(WORKER+'/bank',o).then(function(r){return r.json()}); if(Array.isArray(w)){log('Worker copy: '+w.length);w.forEach(function(q){add('worker',q.id,q)})}}catch(e){log('Worker copy nahi mili: '+e.message)}
     try{var a=window.__bankIdb&&await window.__bankIdb.get(); if(a&&a.length){log('Is browser ki saved copy (IndexedDB): '+a.length);a.forEach(function(q){add('idb',q.id,q)})}}catch(e){}
     try{var l=JSON.parse(localStorage.getItem('vishnu_bank_cache')||'null'); var la=Array.isArray(l)?l:(l&&l.arr||l&&l.data); if(Array.isArray(la)&&la.length){log('Browser localStorage copy: '+la.length);la.forEach(function(q){add('local',q.id,q)})}}catch(e){}
     render(); log('Scan poora. Upar dekho kaun-sa group backend me nahi hai.');

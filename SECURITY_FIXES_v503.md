@@ -35,6 +35,18 @@
 - ✅ Packages: tar, grpc, undici, ws, basic-ftp, sharp, jsdom। Capacitor और Firebase के major version वही हैं।
 - `scripts/patch-capacitor-tar.js` npm ci के बाद अपने आप चलता है; इसे और package.json, package-lock.json को साथ upload करें।
 
+## बाद में जोड़ा
+- Question bank पर login: नया app login token भेजता है। कुछ दिन बाद Cloudflare में variable `BANK_REQUIRE_LOGIN` = `1` लगाएँ। पुराने app static bank पर चलेंगे।
+  repo की `question-bank/` फ़ाइलें फिर भी सबके लिए खुली रहेंगी।
+- Batch की seat सीमा payment से पार हो तो Owner को alert।
+
+## 5 बार की जाँच में मिली और ठीक की गई कमियाँ
+- script.js और recover-bank.html bank पढ़ते समय login token नहीं भेजते थे।
+- गैर-Owner admin का publish 403 के बाद बार-बार कोशिश करता।
+- FCM errors में Google का अंदरूनी जवाब बाहर जाता था।
+- 413 जवाब में गलत request object इस्तेमाल होता था।
+ध्यान दें: admin अब .html, .js, .svg, .apk, .exe, .sh जैसी फ़ाइलें upload नहीं कर पाएंगे (PDF, photo, video, Office, zip चलेंगी)।
+
 ## वीडियो और PDF की पूरी सूची
 | चीज़ | स्थिति |
 |---|---|
@@ -68,7 +80,7 @@
 | Backup restore test, billing alerts | 👤 |
 
 ## जाँच कितनी हुई
-- Unit tests Node 22 पर 88/88 पास; CI का unit job वाले commands पूरे पास।
+- Unit tests Node 22 पर 90/90 पास; CI का unit job वाले commands पूरे पास।
 - Node 20 पर npm ci, build-www, cap add, android-prepare, cap sync पास। नया android project पुराने से सिर्फ़ icon PNG में अलग (अधिकतम रंग फ़र्क 2/255)।
 - Gradle APK compile यहाँ नहीं हो सकता (Android SDK download बंद)।
 - Node 20 पर test_worker_reads_v236 पहले से fail है (node:sqlite), CI unit tests Node 22 पर चलते हैं।
