@@ -1,0 +1,17 @@
+/* The Vishnu Sharma Question Generator — Neumorphism (light, orange accent) */
+:root{--bg:#e4eeff;--card:#e4eeff;--card2:#e4eeff;--border:transparent;--border2:transparent;
+  --acc:#1253bc;--acc2:#0f4db2;--acc-glow:rgba(21,97,218,.3);--txt:#0a2a80;--txt2:#4568c4;--txt3:#3a4466;--shadow:7px 7px 15px #9db8ee,-7px -7px 15px #fff}
+html{background:#e4eeff}
+body{background:#e4eeff!important;color:var(--txt);font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Noto Sans Devanagari",sans-serif}
+.sidebar,.side-panel,.topbar,.modal,.modal-box,.panel,.card,.q-card,.draft-card{background:#e4eeff!important;-webkit-backdrop-filter:none;backdrop-filter:none;border:0!important;box-shadow:7px 7px 15px #9db8ee,-7px -7px 15px #fff}
+.sidebar{border-radius:0 26px 26px 0}
+.sidebar-logo,.paper-header,.paper-section-header,.toast{background:linear-gradient(145deg,#206ae2,#1253bc)!important;color:#fff}
+.btn-primary,.btn-success,.btn-info,.btn-warning,.btn-danger,.btn-sec-toggle{background:linear-gradient(145deg,#135ed7,#0f4db2)!important;color:#fff!important;border:0!important;border-radius:16px!important;box-shadow:5px 5px 12px rgba(15,77,178,.35),-4px -4px 10px #fff!important}
+.btn-danger{background:linear-gradient(145deg,#e64a3e,#c22a20)!important}
+.btn-success{background:linear-gradient(145deg,#2ab56a,#1a8a4b)!important}
+.side-tab,.main-tab,.sec-tab,.menu-btn{background:#e4eeff!important;color:var(--txt)!important;border:0!important;border-radius:16px!important;box-shadow:4px 4px 9px #9db8ee,-4px -4px 9px #fff}
+.main-tab.active,.sec-tab.active,.side-tab.active{color:#0f4db2!important;font-weight:800;box-shadow:inset 3px 3px 6px #9db8ee,inset -3px -3px 6px #fff!important}
+.section-tabs-wrap{background:#e4eeff!important}
+input,select,textarea{background-color:#e4eeff!important;color:var(--txt)!important;border:0!important;border-radius:14px!important;box-shadow:inset 3px 3px 6px #9db8ee,inset -3px -3px 6px #fff}
+input:focus,select:focus,textarea:focus{outline:none;box-shadow:inset 3px 3px 6px #9db8ee,inset -3px -3px 6px #fff,0 0 0 2px #1561da!important}
+/* the question paper itself stays white for printing */

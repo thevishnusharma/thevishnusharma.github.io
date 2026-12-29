@@ -1,0 +1,1 @@
+!function(){try{var t=navigator.userAgent||"",a=window.Capacitor;window.__IS_APP=!!(a&&"function"==typeof a.isNativePlatform&&a.isNativePlatform()||/VishnuSharmaApp/.test(t)||/; wv\)/.test(t)),window.__IS_APP&&document.documentElement.classList.add("is-app")}catch(t){}}();
