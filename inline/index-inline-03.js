@@ -1,0 +1,1 @@
+!function(){try{var t="sa_hard_refreshed_v1";if(sessionStorage.getItem(t))return;sessionStorage.setItem(t,"1");try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations&&navigator.serviceWorker.getRegistrations().then((function(t){t.forEach((function(t){t.update().catch((function(){}))}))})).catch((function(){}))}catch(t){}}catch(t){}}();
