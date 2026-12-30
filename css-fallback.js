@@ -1,0 +1,1 @@
+!function(){function f(){for(var e=document.querySelectorAll("link[rel=stylesheet][media=print]"),t=0;t<e.length;t++)e[t].media="all";window.__stylesReady=1}window.addEventListener("load",f),setTimeout(f,4e3)}();
