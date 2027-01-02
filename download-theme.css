@@ -1,0 +1,15 @@
+/* download.html ka naya look: dusk sky + violet + orange */
+html:root{--bg:#1c1148;--ink:#fff;--mut:#cfc6ee;--gold:#ff9a3d;--gold2:#ffb066;--red:#ff9a3d;--line:#48358a;--card:#2e1c66;--hi:#3b2880;--sd:#0e0828;color-scheme:dark}
+html,body{background:linear-gradient(180deg,#2d3f7c 0,#1c1148 900px) #1c1148!important}
+nav{background:#21144f!important}
+a[href$=".apk"],a[href="#download"],.btn:first-of-type,button[type=submit]{background:#ff8a1f!important;color:#221044!important;box-shadow:0 8px 24px #ff8a1f45!important;text-shadow:none!important}
+h1 em,h1 i,h1 span,h1 b{color:#ff9a3d!important;text-shadow:none!important;-webkit-text-fill-color:#ff9a3d!important}
+a,button{transition:transform .15s,filter .15s}
+a:active,button:active{transform:scale(.96)}
+p.lead{color:#e3dcff!important}
+.phone{--bg:#e4e8f2;--ink:#1e2147;--mut:#6b7194;--gold:#155ed3;--gold2:#1362e1;--red:#155ed3;--line:#d3d8e8;--card:#e9ecf6;--hi:#fff;--sd:#c3c9de;color:#1e2147}
+.orb{background:radial-gradient(circle,#ff8a1f38,transparent 68%)!important;box-shadow:none!important}
+form,form.card,#reviews .card,#register .card{background:#2e1c66!important;color:#fff!important}
+body .card,body .bt,body .wi,body .rcard,body .steps li,body details,body .fm,body .owner,body .rempty{background:#2e1c66!important;color:#fff!important}
+body .card p,body .bt p,body .wi p,body .steps li p,body details p,body section li{color:#d9d0f7!important}
+body .steps li,body .steps li *:not(b):not(strong){color:#e3dcff!important;opacity:1!important}

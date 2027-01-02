@@ -1,0 +1,8 @@
+/* v474: poori app me text select / long-press menu band. Sirf wahan chalu jahan likhna ya copy karna hota hai.
+   Kisi aur jagah copy karwana ho to us element par class="vs-selectable" laga dein. */
+html { -webkit-touch-callout: none; }
+body, body * { -webkit-user-select: none !important; user-select: none !important; }
+input, textarea, pre, code,
+[contenteditable]:not([contenteditable="false"]), [contenteditable]:not([contenteditable="false"]) *,
+.vs-selectable, .vs-selectable * { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default; }
+img { -webkit-user-drag: none; }
